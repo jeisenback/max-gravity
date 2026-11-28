@@ -53,6 +53,7 @@ const Mods = {
   list: [],
   hooks: {},     // event or filter name -> [{ mod, fn }]
   actions: {},
+  DRAWN: Object.freeze({}),  // an action's handler that does its own save and redraw (or wants neither) returns this, and UI.act does not add its own (#1339)
   storyActions: {},  // named code actions storylets can run (M.addAction, the `do` effect)
 
   register(def) {
@@ -137,9 +138,10 @@ const Mods = {
   // Returns true when a mod handled the button.
   act(action, arg) {
     const a = this.actions[action];
-    if (!a || a.mod.failed) return false;
-    this.guard(a.mod, `action ${action}`, () => a.fn(arg));
-    return true;
+    if (!a || a.mod.failed || !role().mayAct(action)) return false;  // the role's rule, asked here for every action (role.js, #1339)
+    let r;
+    this.guard(a.mod, `action ${action}`, () => { r = a.fn(arg); });
+    return r === this.DRAWN ? r : true;
   },
 
   guard(mod, where, fn) {

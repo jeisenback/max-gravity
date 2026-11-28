@@ -371,135 +371,147 @@ const UI = {
     }));
   },
 
+  // The one way a player action runs (#1339): a button's click, a test's press, a page's own call. The action's handler is an M.action
+  // (mods.js), which asks the role whether the action is the player's; then the game is saved and a landed page with nothing over it is redrawn,
+  // unless the handler returned Mods.DRAWN, having done its own.
   act(action, arg) {
-    if (!role().mayAct(action)) return;  // not yours to do on the captain's ship
-    const st = G.state, p = this.planet, s = ship();
-    switch (action) {
-      case 'tab': this.tab = arg; this.pageOpen = true; this.tradeNote = null; break;
-      case 'closePage': this.pageOpen = false; break;  // the view has the stage (shell.js, #1132)
-      case 'choose': { const title = G.dialog.event.title, before = G.state, kept = G.dialog.choices[Number(arg)].keep; G.shifts = []; const text = chooseEvent(Number(arg)), shifts = G.shifts;
-        G.shifts = null; if (G.state !== before || G.mode === 'title') return;  /* a new game began (stakes.js): its first scene is up; or the choice went to the title (hired.js chapterOverScene) */
-        if (kept) { if (text) this.redraw(text); else finishEvent(); return; }  // keep: the choice returned the event to show next, drawn in place of this one
-        if (text == null && G.nextEvent) { finishEvent(); return; }  // nothing to show, and a scene to go on to: it opens at once (the picker of Sit with someone)
-        this.showEventResult(title, text, shifts); return; }
-      case 'continue': finishEvent(); return;
-      case 'epilogue': openEvent(epilogueEvent()); return;
-      case 'takeoff': takeOff(); return;
-      case 'map': openMap(); return;
-      case 'load': loadGame(); return;
-      case 'newgame':  // from the death screen: the New game page of the title screen
-        Menu.showTitle(); Menu.view = 'new'; Menu.render();
-        return;
-      case 'refuel': {
-        const amt = Math.min(s.fuel - st.fuel, Math.floor(st.credits / FUEL_PRICE));
-        st.fuel += amt; st.credits -= amt * FUEL_PRICE;
-        break;
-      }
-      case 'repair': {
-        const amt = Math.min(s.armor - st.armor, Math.floor(st.credits / REPAIR_PRICE));
-        st.armor += amt; st.credits -= amt * REPAIR_PRICE;
-        break;
-      }
-      case 'buy':
-      case 'buymax': {
-        let qty = action === 'buy' ? 1 : cargoFree();
-        while (qty > 0 && tradeTotal(p, arg, qty, 1) > st.credits) qty--;
-        qty = Math.min(qty, cargoFree());
-        const cost = tradeTotal(p, arg, qty, 1);
-        recordTrade(p, arg, qty, 1);
-        st.cargo[arg] = (st.cargo[arg] || 0) + qty;
-        st.paid[arg] = (st.paid[arg] || 0) + cost;
-        st.credits -= cost;
-        this.tradeNote = null;
-        break;
-      }
-      case 'sell':
-      case 'sellall': {
-        const held = Math.max(0, (st.cargo[arg] || 0) - freightHeld(arg)), qty = action === 'sell' ? 1 : held;  // a shipper's freight in the hold is not for sale (ownerboard.js)
-        if (!held || price(p, arg) === null) break;  // a double tap after the last ton went
-        const income = tradeTotal(p, arg, qty, -1), cost = (st.paid[arg] || 0) * qty / held;
-        recordTrade(p, arg, qty, -1);
-        const profit = income - cost;
-        st.cargo[arg] -= qty;
-        st.paid[arg] -= cost;
-        st.credits += income;
-        const name = goodName(arg);
-        this.tradeNote = `Sold ${qty}t of ${name} for ${fmt(income)} cr (${profit >= 0 ? `profit +${fmt(profit)}` : `loss ${fmt(-profit)}`} cr).`;
-        break;
-      }
-      case 'accept': {
-        const m = G.offers.splice(Number(arg), 1)[0];
-        m.id = st.nextId++;
-        if (m.person) {
-          m.pid = registerPerson(m.person).id;
-          delete m.person;
-        }
-        st.missions.push(m);
-        break;
-      }
-      case 'hire': {
-        const c = arg.startsWith('bar:') ? registerPerson(G.bar.splice(Number(arg.slice(4)), 1)[0]) : CREW[arg];
-        st.credits -= c.fee;
-        st.crew.push(c.id || arg);
-        break;
-      }
-      case 'dismiss': {
-        const [id] = st.crew.splice(Number(arg), 1);
-        if (!CREW[id]) {
-          st.people[id].location = p.name;
-          like(st.people[id], -1, sceneSay('scene:screens', 'dismiss.memory', { planet: p.name }));
-        }
-        break;
-      }
-      case 'abort': {
-        const [m] = st.missions.splice(Number(arg), 1);
-        if (m.pid) {
-          st.people[m.pid].location = p.name;
-          like(st.people[m.pid], -3, sceneSay('scene:screens', 'abort.memory', { planet: p.name }));
-        }
-        break;
-      }
-      case 'buyship': {
-        const cost = SHIPS[arg].price - Math.round(s.price * 0.6);
-        st.credits -= cost;
-        st.shipId = arg;
-        st.fuel = ship().fuel;
-        st.armor = ship().armor;
-        break;
-      }
-      case 'buyout': {
-        const armor = ship().armor;
-        st.credits -= OUTFITS[arg].price;
-        st.outfits[arg] = (st.outfits[arg] || 0) + 1;
-        st.armor += ship().armor - armor;  // new plating arrives intact
-        this.tradeNote = `Fitted: ${OUTFITS[arg].name}.`;
-        break;
-      }
-      case 'sellout': {
-        st.outfits[arg] -= 1;
-        const s2 = ship();
-        if (cargoUsed() > s2.cargo || berthsUsed() > s2.berths) {
-          st.outfits[arg] += 1;
-          this.tradeNote = `Cannot remove the ${OUTFITS[arg].name}: clear some cargo or berths first.`;
-          break;
-        }
-        st.credits += OUTFITS[arg].price / 2;
-        st.armor = Math.min(st.armor, s2.armor);
-        st.fuel = Math.min(st.fuel, s2.fuel);
-        this.tradeNote = `Removed: ${OUTFITS[arg].name}.`;
-        break;
-      }
-    }
-    save();
-    this.render();
+    const r = Mods.act(action, arg);
+    if (r && r !== Mods.DRAWN) { save(); if (G.mode === 'landed' && !G.dialog && !G.paused) this.render(); }
   },
 };
+
+// The port screen's own actions, the ones that were UI.act's switch (#1339). Each keeps the switch's own ending: the page's changes are saved and
+// drawn (`shown`), or a scene or the flight takes over and nothing is (Mods.DRAWN), and UI.act adds nothing after them.
+const shown = () => { save(); UI.render(); return Mods.DRAWN; };
+Mods.register({
+  id: 'port', name: 'The port screen', builtin: true,
+  init(M) {
+    M.action('tab', arg => { UI.tab = arg; UI.pageOpen = true; UI.tradeNote = null; return shown(); });
+    M.action('closePage', () => { UI.pageOpen = false; return shown(); });  // the view has the stage (shell.js, #1132)
+    M.action('choose', arg => {
+      const title = G.dialog.event.title, before = G.state, kept = G.dialog.choices[Number(arg)].keep; G.shifts = []; const text = chooseEvent(Number(arg)), shifts = G.shifts;
+      G.shifts = null; if (G.state !== before || G.mode === 'title') return Mods.DRAWN;  /* a new game began (stakes.js): its first scene is up; or the choice went to the title (hired.js chapterOverScene) */
+      if (kept) { if (text) UI.redraw(text); else finishEvent(); return Mods.DRAWN; }  // keep: the choice returned the event to show next, drawn in place of this one
+      if (text == null && G.nextEvent) { finishEvent(); return Mods.DRAWN; }  // nothing to show, and a scene to go on to: it opens at once (the picker of Sit with someone)
+      UI.showEventResult(title, text, shifts);
+      return Mods.DRAWN;
+    });
+    M.action('continue', () => { finishEvent(); return Mods.DRAWN; });
+    M.action('epilogue', () => { openEvent(epilogueEvent()); return Mods.DRAWN; });
+    M.action('takeoff', () => { takeOff(); return Mods.DRAWN; });
+    M.action('map', () => { openMap(); return Mods.DRAWN; });
+    M.action('load', () => { loadGame(); return Mods.DRAWN; });
+    M.action('newgame', () => { Menu.showTitle(); Menu.view = 'new'; Menu.render(); return Mods.DRAWN; });  // from the death screen: the New game page of the title screen
+    M.action('refuel', () => {
+      const st = G.state, amt = Math.min(ship().fuel - st.fuel, Math.floor(st.credits / FUEL_PRICE));
+      st.fuel += amt; st.credits -= amt * FUEL_PRICE;
+      return shown();
+    });
+    M.action('repair', () => {
+      const st = G.state, amt = Math.min(ship().armor - st.armor, Math.floor(st.credits / REPAIR_PRICE));
+      st.armor += amt; st.credits -= amt * REPAIR_PRICE;
+      return shown();
+    });
+    const buy = all => arg => {
+      const st = G.state, p = UI.planet;
+      let qty = all ? cargoFree() : 1;
+      while (qty > 0 && tradeTotal(p, arg, qty, 1) > st.credits) qty--;
+      qty = Math.min(qty, cargoFree());
+      const cost = tradeTotal(p, arg, qty, 1);
+      recordTrade(p, arg, qty, 1);
+      st.cargo[arg] = (st.cargo[arg] || 0) + qty;
+      st.paid[arg] = (st.paid[arg] || 0) + cost;
+      st.credits -= cost;
+      UI.tradeNote = null;
+      return shown();
+    };
+    M.action('buy', buy(false));
+    M.action('buymax', buy(true));
+    const sell = all => arg => {
+      const st = G.state, p = UI.planet, held = Math.max(0, (st.cargo[arg] || 0) - freightHeld(arg)), qty = all ? held : 1;  // a shipper's freight in the hold is not for sale (ownerboard.js)
+      if (!held || price(p, arg) === null) return shown();  // a double tap after the last ton went
+      const income = tradeTotal(p, arg, qty, -1), cost = (st.paid[arg] || 0) * qty / held;
+      recordTrade(p, arg, qty, -1);
+      const profit = income - cost;
+      st.cargo[arg] -= qty;
+      st.paid[arg] -= cost;
+      st.credits += income;
+      UI.tradeNote = `Sold ${qty}t of ${goodName(arg)} for ${fmt(income)} cr (${profit >= 0 ? `profit +${fmt(profit)}` : `loss ${fmt(-profit)}`} cr).`;
+      return shown();
+    };
+    M.action('sell', sell(false));
+    M.action('sellall', sell(true));
+    M.action('accept', arg => {
+      const st = G.state, m = G.offers.splice(Number(arg), 1)[0];
+      m.id = st.nextId++;
+      if (m.person) {
+        m.pid = registerPerson(m.person).id;
+        delete m.person;
+      }
+      st.missions.push(m);
+      return shown();
+    });
+    M.action('hire', arg => {
+      const st = G.state, c = arg.startsWith('bar:') ? registerPerson(G.bar.splice(Number(arg.slice(4)), 1)[0]) : CREW[arg];
+      st.credits -= c.fee;
+      st.crew.push(c.id || arg);
+      return shown();
+    });
+    M.action('dismiss', arg => {
+      const st = G.state, p = UI.planet, [id] = st.crew.splice(Number(arg), 1);
+      if (!CREW[id]) {
+        st.people[id].location = p.name;
+        like(st.people[id], -1, sceneSay('scene:screens', 'dismiss.memory', { planet: p.name }));
+      }
+      return shown();
+    });
+    M.action('abort', arg => {
+      const st = G.state, p = UI.planet, [m] = st.missions.splice(Number(arg), 1);
+      if (m.pid) {
+        st.people[m.pid].location = p.name;
+        like(st.people[m.pid], -3, sceneSay('scene:screens', 'abort.memory', { planet: p.name }));
+      }
+      return shown();
+    });
+    M.action('buyship', arg => {
+      const st = G.state, cost = SHIPS[arg].price - Math.round(ship().price * 0.6);
+      st.credits -= cost;
+      st.shipId = arg;
+      st.fuel = ship().fuel;
+      st.armor = ship().armor;
+      return shown();
+    });
+    M.action('buyout', arg => {
+      const st = G.state, armor = ship().armor;
+      st.credits -= OUTFITS[arg].price;
+      st.outfits[arg] = (st.outfits[arg] || 0) + 1;
+      st.armor += ship().armor - armor;  // new plating arrives intact
+      UI.tradeNote = `Fitted: ${OUTFITS[arg].name}.`;
+      return shown();
+    });
+    M.action('sellout', arg => {
+      const st = G.state;
+      st.outfits[arg] -= 1;
+      const s2 = ship();
+      if (cargoUsed() > s2.cargo || berthsUsed() > s2.berths) {
+        st.outfits[arg] += 1;
+        UI.tradeNote = `Cannot remove the ${OUTFITS[arg].name}: clear some cargo or berths first.`;
+        return shown();
+      }
+      st.credits += OUTFITS[arg].price / 2;
+      st.armor = Math.min(st.armor, s2.armor);
+      st.fuel = Math.min(st.fuel, s2.fuel);
+      UI.tradeNote = `Removed: ${OUTFITS[arg].name}.`;
+      return shown();
+    });
+  },
+});
 
 UI.el.addEventListener('click', e => {
   const b = e.target.closest('[data-action]');
   if (b && !b.disabled) {
     Mods.emit('uiClick', b.dataset.action, b.dataset.arg);
-    if (Mods.act(b.dataset.action, b.dataset.arg)) { save(); if (G.mode === 'landed' && !G.dialog && !G.paused) UI.render(); } else UI.act(b.dataset.action, b.dataset.arg);
+    UI.act(b.dataset.action, b.dataset.arg);
   }
 });
 
