@@ -125,3 +125,33 @@ If a target cannot be met by tuning, the work stops and the gap goes to the owne
 - The crewed post's held trim.
 - The exact words, in the voice.
 - Where the parting scene's line goes, if it fits.
+
+## Measured, and the open gap (2026-11-28)
+
+Measured at the starting numbers (`GUNS` in `js/guns.js`): start 0.5, offset -1 at trim 0 and +1 at full.
+
+**Target 1, the guns matter.** Good ends under the radar fight tool's answer policy, 300 fights a type, at each level offset:
+
+| Offset | Raider | Corsair | Cutter | Raider pair |
+|---|---|---|---|---|
+| -2 | 96.0% | 45.7% | 36.7% | 25.3% |
+| -1 (trim 0) | 96.7% | 52.0% | 49.7% | 34.3% |
+| 0 (trim 0.5) | 96.3% | 68.3% | 65.0% | 45.0% |
+| +1 (full trim) | 97.3% | 81.7% | 83.3% | 57.7% |
+
+From trim 0 to full trim, good ends rise by 29.7 points against a corsair, 33.6 against a cutter and 23.4 against a raider pair. Against a lone raider they stay near 97% at every offset, even at -2, so no tuning of the trim moves them 10 points. **This target is not met for the lone raider, and goes to the owner.**
+
+**Targets 2 to 4.** Forty chapters per slot policy, the trim at each fight's start scored at its offset:
+
+| Policy | Fights | Good ends | Mean trim | Later-half median | Finished | Died |
+|---|---|---|---|---|---|---|
+| mixed | 154 | 77.6% | 0.90 | 0.99 | 40/40 | 0 |
+| guns | 170 | 79.7% | 0.98 | 1.00 | 40/40 | 0 |
+| practise | 151 | 62.8% | 0.22 | 0.00 | 40/40 | 0 |
+| crew | 146 | 62.6% | 0.20 | 0.00 | 38/40 | 0 |
+| never | 166 | 62.7% | 0.21 | 0.00 | 40/40 | 0 |
+| random | 155 | 76.0% | 0.83 | 0.99 | 39/40 | 0 |
+
+- No policy dominates: all guns is 2.1 points over mixed.
+- No trap: never keeping the guns finishes 40 of 40 with no deaths.
+- It moves: mixed keeps the guns near full, and never keeping them falls to 0 by mid-chapter.
