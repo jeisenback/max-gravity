@@ -293,6 +293,20 @@ read lets you hit them first or turn away (the captain's regard and 2 experience
 leave it. A hostile patrol costs 8 standing with her faction to fight, and a hired hand can heave to and let the ship pay a
 quarter of its fund.
 
+#### The guns' trim
+
+The guns have a trim, from 0 to 1: how true the mounts are (`js/guns.js`, `docs/superpowers/specs/2026-11-28-gunner-keeps-the-guns-design.md`). In the fight
+it is an offset on the gunner's level, `GUNS.LEVEL_ZERO` (-1) at trim 0 to `GUNS.LEVEL_FULL` (+1) at full trim, which is what the old boresight order gave
+(the owner, 2026-11-28). The offset is kept on the fight's state as `shift`, so it reaches both the spread (`radarSpread`) and the guns' damage floor
+(the side's `skill`); the level never goes below 0. The fight wears the trim by its shots and overheats, a burn by its hard share, and the gunner keeps
+it in a burn's downtime slot ("Keep the guns"), which competes with practice and the crew for the slot. A crewed gunner post fights on the crew's held
+trim. At a fight's start, guns at or above `GUNS.KEPT` count as kept and below `GUNS.LET_GO` as let go, on the record and in the captain's regard.
+
+Measured (`tests/distribution/guns.test.js`, the answer policy, 300 fights a type): from trim 0 to full trim, good ends rise 29.7 points against a
+corsair, 33.6 against a cutter and 23.4 against a raider pair. A lone raider is won about 97% at any level, and is left out of that target (the
+owner, 2026-11-28). Over forty chapters a policy, keeping the guns when the trim is under a half scores 77.6% good ends at its fights' trims, all slots
+on the guns 79.7%, and never keeping them 62.7%, with every chapter finished and no hand lost.
+
 ### The deck fight
 
 Boarding, both ways, is fought spot by spot on the ship's decks (`js/deckplan.js`, the rules, pure; `js/deckplanui.js`, the page;

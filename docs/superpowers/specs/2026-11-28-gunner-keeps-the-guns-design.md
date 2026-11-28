@@ -95,7 +95,7 @@ These are distribution checks in `npm run soak` (a new file beside `tests/distri
 
 The chapter has too few fights to count good ends in it (about 0.3 raids a run in chapter two's soak), so the measurement is a hybrid (my call): the chapter soak (`tools/soak.js`) plays slot policies and records the trim at each fight's start, and the radar fight harness (`tests/distribution/radarfights.test.js`, where "good ends" is defined) plays fights at those trims.
 
-1. **The guns matter.** Fights at full trim against fights at 0, with everything else the same: good ends differ by at least 10 points against each foe type.
+1. **The guns matter.** Fights at full trim against fights at 0, with everything else the same: good ends differ by at least 10 points against a corsair, a cutter and a raider pair. (The lone raider is left out: the owner, 2026-11-28; see Measured.)
 2. **No slot policy dominates.** Three hands play a chapter with fixed slot policies: all slots on the guns, all on practice, all on the crew's activities. None of them wins over 5 points more good ends than a mixed policy (keep the guns when the trim is under a half, else practice).
 3. **No trap.** The never-keep hand finishes the chapter (buys the ship) in at least the share of seeds the current build does, and the hand dies no more often than today, both within the soak's tolerance. (My call on what "no trap" means.)
 4. **It moves.** Over a chapter, the trim of a hand that keeps the guns when under a half spends most fights between 0.5 and 1, and the never-keep hand's falls under 0.3 by mid-chapter.
@@ -126,7 +126,7 @@ If a target cannot be met by tuning, the work stops and the gap goes to the owne
 - The exact words, in the voice.
 - Where the parting scene's line goes, if it fits.
 
-## Measured, and the open gap (2026-11-28)
+## Measured (2026-11-28)
 
 Measured at the starting numbers (`GUNS` in `js/guns.js`): start 0.5, offset -1 at trim 0 and +1 at full.
 
@@ -139,7 +139,7 @@ Measured at the starting numbers (`GUNS` in `js/guns.js`): start 0.5, offset -1 
 | 0 (trim 0.5) | 96.3% | 68.3% | 65.0% | 45.0% |
 | +1 (full trim) | 97.3% | 81.7% | 83.3% | 57.7% |
 
-From trim 0 to full trim, good ends rise by 29.7 points against a corsair, 33.6 against a cutter and 23.4 against a raider pair. Against a lone raider they stay near 97% at every offset, even at -2, so no tuning of the trim moves them 10 points. **This target is not met for the lone raider, and goes to the owner.**
+From trim 0 to full trim, good ends rise by 29.7 points against a corsair, 33.6 against a cutter and 23.4 against a raider pair. Against a lone raider they stay near 97% at every offset, even at -2, so no tuning of the trim moves them 10 points. **The owner's ruling, 2026-11-28: the lone raider is left out of this target.** It stays the chapter's easy fight, and the target holds against the corsair, the cutter and the raider pair.
 
 **Targets 2 to 4.** Forty chapters per slot policy, the trim at each fight's start scored at its offset:
 

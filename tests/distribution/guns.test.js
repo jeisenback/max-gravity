@@ -19,7 +19,7 @@ const { load } = require('../nodecontext');
 after(closeBrowser);
 
 const { GUNS, trimLevel } = load(['js/guns.js'], { ACTIVITIES: {} }, ['GUNS', 'trimLevel']);
-const TYPES = ['raider', 'corsair', 'cutter', 'raider pair'], FSEEDS = [1, 2, 3], N = 100, GOOD = ['crippled', 'broke', 'escaped'];
+const TYPES = ['raider', 'corsair', 'cutter', 'raider pair'], MATTER = ['corsair', 'cutter', 'raider pair'], FSEEDS = [1, 2, 3], N = 100, GOOD = ['crippled', 'broke', 'escaped'];
 const CSEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 
 // Good ends, as a share, at a level offset: per type, and over the types.
@@ -45,9 +45,10 @@ async function policy(slots) {
 const trimsOf = runs => runs.flatMap(r => r.trims);
 const scored = trims => trims.reduce((s, t) => s + goodAt(trimLevel(Math.round(t * 10) / 10)).all, 0) / trims.length;
 
-test('the guns matter: full trim against none moves good ends by 10 points or more against each type', () => {
+// A lone raider is won about 97% at any gunner level, so it is left out of this target (the owner, 2026-11-28); it stays the chapter's easy fight.
+test('the guns matter: full trim against none moves good ends by 10 points or more against a corsair, a cutter and a raider pair', () => {
   const full = goodAt(trimLevel(1)), none = goodAt(trimLevel(0));
-  for (const ty of TYPES) assert.ok(full[ty] - none[ty] >= 0.10, `${ty}: ${(100 * full[ty]).toFixed(1)}% at full trim, ${(100 * none[ty]).toFixed(1)}% at none`);
+  for (const ty of MATTER) assert.ok(full[ty] - none[ty] >= 0.10, `${ty}: ${(100 * full[ty]).toFixed(1)}% at full trim, ${(100 * none[ty]).toFixed(1)}% at none`);
 });
 
 test('no slot policy dominates: spending every slot one way wins no more than 5 points over the mixed policy', async () => {
