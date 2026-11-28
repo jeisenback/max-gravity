@@ -175,3 +175,19 @@ test('an old save with no trim shows the starting trim on the Weapons console', 
   await done();
   assert.equal(r.shown, r.want);
 });
+
+test('a pilot hand whose crew gunner is laid up does not have the guns marked against them, or worn', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(helpers);
+  const r = await ev(() => {
+    fightGame('pilot'); hired().guns = { trim: 0.1 };
+    const gunner = roleHolder('gunner'); G.state.injured = { ...(G.state.injured || {}), [gunner.id]: 99 };  // laid up (crew.js roleHolder skips the injured)
+    const mode = postMode('gunner'), s = battle(); s.state.shots = 9; endAs(s, 'crippled');
+    const rec = recordOf(hired());
+    return { mode, trim: hired().guns.trim, letGo: rec.gunsLetGo || 0, kept: rec.gunsKept || 0 };
+  });
+  await done();
+  assert.equal(r.mode, 'manual', 'the guns are the hand\'s to work, with the gunner laid up');
+  assert.equal(r.trim, 0.1, 'not worn: the guns are not the hand\'s post');
+  assert.deepEqual([r.kept, r.letGo], [0, 0], 'and not marked against them');
+});

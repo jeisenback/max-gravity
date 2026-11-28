@@ -43,7 +43,7 @@ const POLICIES = {
 // Returns its end, cycles and the cycles that paused it by themselves.
 // `shift` is the guns' trim on the gunner's level (js/guns.js trimLevel): on the spread through the fight's state, and on the guns' damage through the side's skill, as the game's start puts it (fightui.js).
 function radarTrial({ type, post, policy, level = 2, crew = 2, sensors = 1, fit = {}, shift = 0, rand }) {
-  const t = TYPES[type], me = R.shipSide({ ...R.SHIPS.freighter, dmgMult: 1, pdc: true, launcher: true }, { skill: Math.max(0, crew + shift), launcher: true, torps: 2 });
+  const t = TYPES[type], me = R.shipSide({ ...R.SHIPS.freighter, dmgMult: 1, pdc: true, launcher: true }, { skill: Math.max(0, (post === 'gunner' ? level : crew) + shift), launcher: true, torps: 2 });  // the gunner's level is the hand's when the hand is the gunner, as in the game (fightui.js)
   const foes = t.foes.map(id => R.shipSide({ dmgMult: 1, ...R.SHIPS[id] }, { ...R.FOE_TYPES[id], torps: (R.FOE_TYPES[id] || {}).torps || 0 }));
   let s = R.radarFight({ me, foes, nerve: 3, types: t.foes, opening: t.opening, fit, sensors, shift, rand });
   const levels = { pilot: crew, gunner: crew, engineer: crew, comms: crew, [post]: level }, play = POLICIES[post][policy], paused = [];

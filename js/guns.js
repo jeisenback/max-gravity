@@ -29,7 +29,7 @@ const crewTrim = level => clampTrim(GUNS.CREW + GUNS.CREW_LEVEL * level);
 const trimMark = trim => (trim >= GUNS.KEPT ? 'kept' : trim < GUNS.LET_GO ? 'letGo' : null);
 
 // At the game's edge (read G): whether the hand is on the guns, the trim the fight uses, and the captain noticing guns kept or let go at a fight's start.
-const handOnGuns = () => !!hired() && postMode('gunner') !== 'crewed';
+const handOnGuns = () => !!hired() && hired().post === 'gunner' && postMode('gunner') !== 'crewed';  // the guns are the hand's own post: a pilot covering for a laid-up gunner is not marked on them
 const fightTrim = () => (handOnGuns() ? gunTrim(hired()) : crewTrim(roleSkill('gunner')));
 function gunsNoticed(trim) {
   const mark = trimMark(trim), cap = hiredCaptain();

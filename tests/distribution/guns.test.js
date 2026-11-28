@@ -7,7 +7,8 @@
 //
 // Profiles:  attentive (tools/soak.js SOAK_PROFILES, #1199): a player who takes a pick every slot, spent by the policy under test.
 // Sample:    chapters: seeds 1 to 40 for each slot policy (fights played, --frames), 2 to 4 ship fights a chapter; fights: the radar tool's answer policy,
-//            seeds 1 to 3, 100 fights a type a seed, at each trim's offset (trims rounded to a tenth).
+//            seeds 1 to 3, 100 fights a type a seed at full trim and at none (target 1), and 50 a type a seed for each fight of a chapter at the hand's
+//            gunner level then and its trim's offset (trims rounded to a tenth), so what practice earns is scored as well as what the guns do.
 // Tolerance: as each target says.
 
 const { test, after } = require('node:test');
@@ -24,10 +25,10 @@ const CSEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 
 // Good ends, as a share, at a level offset: per type, and over the types.
 const atShift = {};
-function goodAt(shift) {
-  const key = shift.toFixed(2);
+function goodAt(shift, level = 2, n = N) {
+  const key = `${shift.toFixed(2)}|${level}|${n}`;
   if (!atShift[key]) {
-    const t = radarSum(FSEEDS.map(seed => radarFights({ seed, n: N, post: 'gunner', policies: ['answer'], types: TYPES, shift })));
+    const t = radarSum(FSEEDS.map(seed => radarFights({ seed, n, post: 'gunner', level, policies: ['answer'], types: TYPES, shift })));
     const share = type => { const c = t[`answer|${type}`]; return GOOD.reduce((s, e) => s + (c[e] || 0), 0) / c.n; };
     atShift[key] = { ...Object.fromEntries(TYPES.map(ty => [ty, share(ty)])), all: TYPES.reduce((s, ty) => s + share(ty), 0) / TYPES.length };
   }
@@ -43,7 +44,8 @@ async function policy(slots) {
   return chapters[slots];
 }
 const trimsOf = runs => runs.flatMap(r => r.trims);
-const scored = trims => trims.reduce((s, t) => s + goodAt(trimLevel(Math.round(t * 10) / 10)).all, 0) / trims.length;
+// Each fight at the hand's gunner level then (the level practice earns, and the marksman pick) and its trim's offset.
+const scored = runs => { const fights = runs.flatMap(r => r.trims.map((t, i) => ({ t, level: r.levels[i] }))); return fights.reduce((s, f) => s + goodAt(trimLevel(Math.round(f.t * 10) / 10), Math.min(6, f.level), 50).all, 0) / fights.length; };
 
 // A lone raider is won about 97% at any gunner level, so it is left out of this target (the owner, 2026-11-28); it stays the chapter's easy fight.
 test('the guns matter: full trim against none moves good ends by 10 points or more against a corsair, a cutter and a raider pair', () => {
@@ -52,9 +54,10 @@ test('the guns matter: full trim against none moves good ends by 10 points or mo
 });
 
 test('no slot policy dominates: spending every slot one way wins no more than 5 points over the mixed policy', async () => {
-  const mixed = scored(trimsOf(await policy('mixed')));
+  for (const runs of [await policy('mixed'), await policy('practise')]) assert.ok(runs.every(r => Array.isArray(r.levels) && r.levels.length === r.trims.length), 'the soak records the gunner\'s level at each fight');
+  const mixed = scored(await policy('mixed'));
   for (const slots of ['guns', 'practise', 'crew']) {
-    const s = scored(trimsOf(await policy(slots)));
+    const s = scored(await policy(slots));
     assert.ok(s - mixed <= 0.05, `${slots}: ${(100 * s).toFixed(1)}% good against mixed ${(100 * mixed).toFixed(1)}%`);
   }
 });

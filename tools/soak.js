@@ -54,7 +54,7 @@ async function soak({ seed = 1, legs = 40, scope = 'earth-hired', captainKey = n
 // when the transit update reaches it. The port hook is played at every landing (the day ashore, the buy-in); the chapter ends when the hand has bought a ship.
 // `slots` is how a downtime slot is spent (the guns' trim, docs/superpowers/specs/2026-11-28-gunner-keeps-the-guns-design.md): 'random' among its picks, as before;
 // 'guns', 'practise' or 'crew' (the picks other than those and the figures) when one is offered, else at random (never the guns, but for 'guns'); 'never' never keeps the guns; 'mixed' keeps them
-// when the trim is under a half and else practises. `trims` is the trim at each ship fight's start.
+// when the trim is under a half and else practises. `trims` and `levels` are the trim and the hand's gunner level at each ship fight's start.
 async function chapter([maxLegs, key, real, postKey, play, order, takeJobs, hooksName, deckSrc, profile = 'attentive', slots = 'random']) {
     const H = hooksName ? window[hooksName] : null, live = !!(H && H.live);
     const deckAnswer = deckSrc ? (0, eval)(`(${deckSrc})`) : null;  // the deck fight's plan each turn, as the fight tool's answer policy plays it (tools/answer.js answerPlan); without it, the page's plan as it stands
@@ -101,8 +101,8 @@ async function chapter([maxLegs, key, real, postKey, play, order, takeJobs, hook
     const LIVE_SECONDS = 20, LIVE_STEP = 0.05;  // the live flight played in each system with --frames (#656): the frame step is the game's own cap
     const fr = { raids: 0, scrams: 0, hull: 0, fuel: 0, planned: 0, seen: 0, live: 0, lost: 0 };
     const lose = loseBurnDays; loseBurnDays = (t, n) => { fr.lost += n; return lose(t, n); };  // the days a run adds to a burn (engage.js) are counted, so the days as sailed can be told from them
-    const trims = [];
-    if (play) for (const name of ['startShipFight', 'overload']) { const real = window[name]; window[name] = function (...a) { fr[name === 'startShipFight' ? 'raids' : 'scrams']++; if (name === 'startShipFight') trims.push(gunTrim(hired())); return real.apply(this, a); }; }
+    const trims = [], levels = [];  // at each ship fight's start: the guns' trim, and the hand's gunner level (the marksman pick in it), so what practice earns is scored too
+    if (play) for (const name of ['startShipFight', 'overload']) { const real = window[name]; window[name] = function (...a) { fr[name === 'startShipFight' ? 'raids' : 'scrams']++; if (name === 'startShipFight') { trims.push(gunTrim(hired())); levels.push(skillLevel('gunner') + (handPerk('marksman') ? 1 : 0)); } return real.apply(this, a); }; }
     const target = typeof HIRED_TARGET === 'undefined' ? 190000 : HIRED_TARGET;
     // The deck fights (deckplanui.js planFightEvent) begun: each is played to its close (planClose sets s.won) or to the hand's death, or the run is bad (below).
     const decks = [];
@@ -289,7 +289,7 @@ async function chapter([maxLegs, key, real, postKey, play, order, takeJobs, hook
     delete work.current; delete bar.in;
     if (hired()) freight.standing = { ...(hired().standing || {}) };  // each shipper's regard for the ship at the chapter's end (shippers.js)
     const deck = { begun: decks.length, settled: decks.filter(s => 'won' in s).length, died: decks.filter(s => !('won' in s) && s.handDied).length };
-    return { trims, messages, frames: fr, deck, hand, work, bar, nights, plans, freight, landings: landed.mix, losses, ending: ending.v, runs, days: st.day, credits: st.credits, reached, stuck, scenes, byId, byTitle, bad, beatDays, xoDays, waits, burns, introRun, firstOfficers: Object.keys(CAST).filter(k => CAST[k].xo), offerDay,
+    return { trims, levels, messages, frames: fr, deck, hand, work, bar, nights, plans, freight, landings: landed.mix, losses, ending: ending.v, runs, days: st.day, credits: st.credits, reached, stuck, scenes, byId, byTitle, bad, beatDays, xoDays, waits, burns, introRun, firstOfficers: Object.keys(CAST).filter(k => CAST[k].xo), offerDay,
       avgPayPerRun: avg(paid.reduce((a, b) => a + b, 0), paid.length), avgDaysPerRun: Math.round(10 * st.day / Math.max(1, runs)) / 10 };
 }
 
