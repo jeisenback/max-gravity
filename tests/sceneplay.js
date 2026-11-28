@@ -530,6 +530,11 @@ const playScenes = () => {
       for (const shipId of ['raider', 'corsair', 'cutter']) for (const day of [0, 1]) panel(start(shipId, { day }));  // the openings, by style and by the day
       { fresh(); hired().moves = Object.keys(FIGHT_MOVES); rec.plays.push({ card: fightCard().replace(/<[^>]+>/g, ' ') }); }  // the moves learned, by name, on the bridge's Weapons card
       panel(start('raider', { edge: 1 })); panel(start('raider', { edge: -1 }));  // the head start, each way
+      for (const trim of [1, 0]) {  // the guns kept and let go (guns.js): the captain's memory of it, and the log's line when they are let go
+        fresh(); hired().raidTold = true; hired().guns = { trim }; const cap = person(hired().captain), m0 = (cap.memories || []).length;
+        G.nextEvent = null; startShipFight({ kind: 'pirate', gov: 'Arcology Pact', shipId: 'raider' }, false); const ev = G.nextEvent; G.nextEvent = null;
+        panel(ev); rec.plays.push({ guns: trim, mem: (cap.memories || []).slice(m0) });
+      }
       // each end, by style: she breaks off, she boards, she is lost astern, she is crippled; a navy ship crippled breaks off
       for (const shipId of ['raider', 'corsair', 'cutter']) {
         end(start(shipId).fight, 'broke');

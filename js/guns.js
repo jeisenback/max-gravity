@@ -5,7 +5,7 @@
 // an offset on the gunner's level, a level up at full trim (what a boresight gave, the owner's choice, 2026-11-28) and below a plain gunner at 0.
 // These take the trim and return one, so they run in plain Node (tests/guns.test.js).
 const GUNS = {
-  START: 0.8,        // a new hand's trim, as the yard leaves the guns; also an old save's, which has none
+  START: 0.5,        // a new hand's trim, as the yard leaves the guns (a plain gunner's: offset 0); also an old save's, which has none
   LEVEL_FULL: 1,     // the level offset at full trim: today's boresight (fixed by the owner)
   LEVEL_ZERO: -1,    // the level offset at trim 0 (tuned)
   SHOT: 0.01,        // trim a shot wears
@@ -27,3 +27,13 @@ const trimHard = (trim, hard = 0) => clampTrim(trim - GUNS.HARD * hard);
 const trimKept = (trim, level = 0) => clampTrim(trim + GUNS.KEEP + GUNS.KEEP_LEVEL * level);
 const crewTrim = level => clampTrim(GUNS.CREW + GUNS.CREW_LEVEL * level);
 const trimMark = trim => (trim >= GUNS.KEPT ? 'kept' : trim < GUNS.LET_GO ? 'letGo' : null);
+
+// At the game's edge (read G): whether the hand is on the guns, the trim the fight uses, and the captain noticing guns kept or let go at a fight's start.
+const handOnGuns = () => !!hired() && postMode('gunner') !== 'crewed';
+const fightTrim = () => (handOnGuns() ? gunTrim(hired()) : crewTrim(roleSkill('gunner')));
+function gunsNoticed(trim) {
+  const mark = trimMark(trim), cap = hiredCaptain();
+  if (!mark) return;
+  recordHand(mark === 'kept' ? 'gunsKept' : 'gunsLetGo');
+  if (cap) like(cap, mark === 'kept' ? 1 : -1, lifeSay(mark === 'kept' ? 'guns.kept.memory' : 'guns.letgo.memory'));
+}

@@ -40,21 +40,12 @@ function deadInSpaceScene(s) {
   };
 }
 
-// The guns are boresighted (the Gunner's order below) until the next port: in a fight the hand shoots as a level better (fightui.js).
-const boresighted = () => !!postState('gunner').sighted;
-
-// The Gunner's orders, for a hired Gunner (the other posts have theirs in stations.js, comms.js): a drill that teaches, and a
-// stance that pays in the next fight. Each uses up the day, like the others (giveOrder, stations.js).
+// The Gunner's orders, for a hired Gunner (the other posts have theirs in stations.js, comms.js): a drill that teaches. It uses up the day, like the
+// others (giveOrder, stations.js). Keeping the guns true is downtime on a burn now (guns.js, hired.js ACTIVITIES.guns), not an order.
 const GUNNER_ORDERS = [
   { id: 'drill', name: 'Run the range sim', desc: 'Tracking drills on the sim. Once a day.',
     run: ok => (ok ? 'You spend the watch on the range sim, leading a drone that dodges on a timer. By the end the lead lands inside the ring three times in four.'
       : 'You spend the watch on the range sim. The drone dodges on a timer you can\'t read, and you log fourteen misses.') },
-  { id: 'boresight', name: 'Boresight the guns', desc: 'Walk the guns onto a target plate. Your guns hit as if you were a level better in the next fight, until the next port. Once a day.',
-    run(ok) {
-      if (!ok) return 'You hang the plate and the mounts won\'t agree. Two settle. The third drifts a finger\'s width and stays there.';
-      postState('gunner').sighted = true;
-      return 'You hang a target plate at four hundred meters and walk the guns onto it, one mount at a time, until the plate has one hole in it.';
-    } },
 ];
 
 // What a choice can cost, said before it is picked (#293, #364): its odds, and its worst outcome in a few words, built from what the choice declares.
@@ -159,7 +150,6 @@ Mods.register({
   id: 'gunner-orders', name: 'The Gunner\'s orders', builtin: true,
   init(M) {
     M.filter('orders', (list, id) => (id === 'gunner' && hired() ? list.concat(GUNNER_ORDERS) : list));
-    M.on('landed', () => { if (hired()) postState('gunner').sighted = false; });  // the guns are boresighted until the next port
   },
 });
 

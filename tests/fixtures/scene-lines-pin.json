@@ -25447,6 +25447,28 @@
     "labels": []
    },
    {
+    "title": "Battle Stations",
+    "text": "A raider's plume, short and white, closing on your quarter the way they come when they mean to board.",
+    "labels": []
+   },
+   {
+    "guns": 1,
+    "mem": [
+     "9 Jul 2214: The guns were true when it counted."
+    ]
+   },
+   {
+    "title": "Battle Stations",
+    "text": "A raider's plume, short and white, closing on your quarter the way they come when they mean to board.</p><p>The mounts are out of true. The first rounds go wide of where the board puts her.",
+    "labels": []
+   },
+   {
+    "guns": 0,
+    "mem": [
+     "9 Jul 2214: The guns were out of true when we needed them."
+    ]
+   },
+   {
     "end": "broke",
     "next": {
      "title": "Battle Stations",

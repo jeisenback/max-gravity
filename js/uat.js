@@ -189,11 +189,11 @@ function uatShipFight(spec, { ship, grade = 0, pack = false } = {}) {
   const e = G.nextEvent; G.nextEvent = null; openEvent(e);
 }
 const uatRaider = () => Object.assign(makeEnemy({ kind: 'pirate' }), { shipId: 'raider', armor: SHIPS.raider.armor, maxArmor: SHIPS.raider.armor });
-// Late in the chapter (about 240 days on): the gunner at the top level with the guns boresighted, the valve keys carried, and a crew who are friends and a level better.
+// Late in the chapter (about 240 days on): the gunner at the top level with the guns kept true (guns.js), the valve keys carried, and a crew who are friends and a level better.
 function uatLate() {
   const st = G.state, c = career();
   c.skill = { ...(c.skill || {}), gunner: SKILL_STEPS[SKILL_STEPS.length - 1] }; c.kit = ['valve-keys'];
-  postState('gunner').sighted = true; st.day += 240;
+  hired().guns = { trim: 1 }; st.day += 240;
   for (const p of st.crew.map(person).filter(Boolean)) { p.opinion = Math.max(p.opinion, OPINION.FRIEND); p.skill = Math.min(3, (p.skill || 1) + 1); }
 }
 // Each fight, early and late: the late one meets a crew a grade better (up to the top), as the lanes get worse.
@@ -214,7 +214,7 @@ const UAT_FIGHTS = [
   { id: 'deck-assault', title: 'Boarding a crippled ship', check: 'Dead in space gives her count, and Board her opens a fight of that count. On her decks your crew push from her lock to her bridge, and a corsair sets her charge from the deck over or under ours.',
     run: g => openEvent(deadInSpaceScene({ spec: { kind: 'pirate' }, foe: uatRaider(), grade: g, pack: false })) },
 ];
-const UAT_LATE_CHECK = ' Late in the chapter: the gunner\'s level and the boresight show in your damage ranges, the valve keys add cover where you stand on the decks, and a crewmate who is a friend takes the first hit meant for you in the ship fight.';
+const UAT_LATE_CHECK = ' Late in the chapter: the gunner\'s level and the guns kept true show in your damage ranges, the valve keys add cover where you stand on the decks, and a crewmate who is a friend takes the first hit meant for you in the ship fight.';
 // One of the fights, early or late, from a fresh hand (at `post`, the gunner unless asked): the fight's own loadout (`prep`), then `ready` once the hand is set up and before
 // the fight starts (the editor's preview sets the day and the turret there, and counts what the fight changes from it).
 function uatFight(f, late, ready = () => {}, post = 'gunner') {

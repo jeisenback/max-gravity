@@ -71,13 +71,13 @@ const radarUnit = d => ({ x: Math.sin(d * Math.PI / 180), y: Math.cos(d * Math.P
 // A fight at the meeting: our ship at the centre and still, each foe on a bearing (0 with no `rand`; with it, from the dice, a pair's second a little
 // round from the first) closing at CLOSING km a cycle. `me` and `foes` are shipSide's sides and `types` their kinds (FOE_TYPES); `fit` the fire-control
 // upgrades; `sensors` the ship's sensors' condition, 0 to 1.
-function radarFight({ me, foes, nerve, types = foes.map(() => 'raider'), opening = 'long', fit = { accuracy: false, resilience: false }, sensors = 1, rand = null }) {
+function radarFight({ me, foes, nerve, types = foes.map(() => 'raider'), opening = 'long', fit = { accuracy: false, resilience: false }, sensors = 1, shift = 0, rand = null }) {
   const at = opening === 'short' ? RADAR.MEET_SHORT : RADAR.MEET, closing = RADAR.CLOSING / RADAR.TURN_S, bearing = rand ? rand() * 360 : 0;
   const theirs = foes.map((f, i) => { const b = radarNorm(bearing + 12 * i), u = radarUnit(b); return { p: { x: u.x * at, y: u.y * at }, v: { x: -u.x * closing, y: -u.y * closing }, a: { x: 0, y: 0 }, facing: radarNorm(b + 180) }; });
   return {
-    kind: 'radar', me: radarClone(me), foes: radarClone(foes), types: [...types], nerve, opening, fit: { ...fit }, sensors,
+    kind: 'radar', me: radarClone(me), foes: radarClone(foes), types: [...types], nerve, opening, fit: { ...fit }, sensors, shift,  // shift: the guns' trim on the gunner's level (guns.js trimLevel)
     t: 0, step: 0, cycle: 0, ships: [{ p: { x: 0, y: 0 }, v: { x: 0, y: 0 }, a: { x: 0, y: 0 }, facing: 0 }, ...theirs],
-    torps: [], nextTorp: 1, heat: 0, locked: false, lockedAt: null, fired: 0, torpFired: false, order: 'hold', fc: 'gun', pdcArc: { dir: 0, width: 90 }, power: { drive: 2, guns: 2, pdc: 2 },
+    torps: [], nextTorp: 1, heat: 0, locked: false, lockedAt: null, fired: 0, shots: 0, overheats: 0, torpFired: false, order: 'hold', fc: 'gun', pdcArc: { dir: 0, width: 90 }, power: { drive: 2, guns: 2, pdc: 2 },
     foeOrders: [], armed: foes.map(() => false), herFired: foes.map(() => false), boarded: false, ranged: false,
     struck: false,  // her guns have hit us this fight
     lockOn: false, spoofing: false, herSpoof: false, blind: false,  // this cycle's comms: our lock on her, our spoof, her spoof (no foe spoofs yet), the board blind past BLIND
@@ -111,10 +111,11 @@ function radarAcross(a, b) {
   return Math.sqrt(Math.max(0, v.x * v.x + v.y * v.y - along * along));
 }
 
-// The spread of a shot, km: it grows with range, with our speed across her line relative to hers, and with the board's error, and the gunner's level takes some off.
+// The spread of a shot, km: it grows with range, with our speed across her line relative to hers, and with the board's error, and the gunner's level takes some off;
+// the guns' trim moves that level (state.shift, guns.js trimLevel), never below 0.
 function radarSpread(state, level, i = 1) {
   const raw = radarRange(state, i) * RADAR.SPREAD_KM + radarAcross(state.ships[0], state.ships[i]) * RADAR.SPREAD_BURN + radarError(state);
-  return raw * Math.max(0.2, 1 - RADAR.SPREAD_LEVEL * level);
+  return raw * Math.max(0.2, 1 - RADAR.SPREAD_LEVEL * Math.max(0, level + (state.shift || 0)));
 }
 const radarFalloff = km => (RADAR.FALLOFF.find(([past]) => km > past) || [0, 1])[1];
 const radarBand = km => (RADAR.AIM_BANDS.find(([under]) => km < under) || [0, 'long'])[1];
@@ -210,7 +211,7 @@ function radarStep(state, orders, rand) {
     else if (st.power.guns <= 0) { if (!st.spent.includes(`nopower:${st.cycle}`)) { st.spent.push(`nopower:${st.cycle}`); events.push({ at: at(), kind: 'noPower' }); } }  // an order that gives the guns nothing (break, evade)
     else if (!radarBears(st, target)) { if (!st.spent.includes(`nobear:${st.cycle}`)) { st.spent.push(`nobear:${st.cycle}`); events.push({ at: at(), kind: 'noBear', foe: target - 1 }); } }
     else {
-      st.fired++;
+      st.fired++; st.shots++;  // shots: the fight's, for the wear on the guns' trim (guns.js)
       st.heat += st.power.guns / 2;
       const her = st.ships[target], aimAt = o.aim && o.aim.at ? o.aim.at : her.p, spread = radarSpread(st, o.level || 0, target);
       const r = spread * Math.sqrt(rand()), th = rand() * 2 * Math.PI, land = { x: aimAt.x + r * Math.sin(th), y: aimAt.y + r * Math.cos(th) };
@@ -219,7 +220,7 @@ function radarStep(state, orders, rand) {
         const lo = FIGHT.GUN_DMG[0] + FIGHT.SKILL_DMG * st.me.skill, hi = FIGHT.GUN_DMG[1], roll = lo + rand() * (hi - lo);
         hits.push({ to: target, part, dmg: Math.round(roll * RADAR.GUN_DMG * st.me.dmgMult * (st.power.guns / RADAR.GUN_POWER) * radarFalloff(km) * radarAimMult(km, part)), km });  // more power to the guns hits harder, as an overcharge did (the owner, 2026-11-19), and runs hotter
       } else events.push({ at: at(), kind: 'miss', foe: target - 1, km });
-      if (st.heat > RADAR.HEAT_CAP && !st.locked) { st.locked = true; st.lockedAt = st.cycle; events.push({ at: at(), kind: 'overheat' }); }
+      if (st.heat > RADAR.HEAT_CAP && !st.locked) { st.locked = true; st.lockedAt = st.cycle; events.push({ at: at(), kind: 'overheat' }); st.overheats++; }
     }
   }
   if (o.torp !== undefined && o.torp !== null && !st.torpFired && st.me.torps > 0 && st.me.launcher && st.me.parts.launcher && st.me.parts.launcher.hp > 0 && st.ships[o.torp + 1]) {

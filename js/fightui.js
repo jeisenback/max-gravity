@@ -34,14 +34,17 @@ function startShipFight(spec, flee, o = {}) {
   const me = ship(), entry = captainEntry(), side = () => shipSide({ dmgMult: 1, ...SHIPS[foe.shipId], armor: foe.maxArmor }, { grade: s.grade, ...FOE_TYPES[foe.shipId], torps: (FOE_TYPES[foe.shipId] || {}).torps || 0, breakAt: hasTrait(hired(), 'hard-case') ? FIGHT.BREAK + 0.1 : undefined });  // Hard Case (traits.js): she breaks off a tenth sooner
   const fit = partFight(st), own = stationFight(hired());  // the fitted parts' and the hand's station's fight numbers (parts.js, #1135)
   const guard = perf('pd') * fit.armor * own.armor;  // the point defence's condition and parts scale what the hull can take (#1208)
-  const mine = shipSide({ ...me, dmgMult: me.dmgMult * perf('fire') * fit.dmgMult * own.dmgMult, armor: me.armor * guard }, { skill: (postMode('gunner') === 'crewed' ? roleSkill('gunner') : skillLevel('gunner')) + (boresighted() ? 1 : 0) + (handPerk('marksman') ? 1 : 0), launcher: me.launcher, torps: me.launcher ? Math.min(TORP_MAX, st.torpedoes || 0) : 0 });
+  s.trim = fightTrim(); const shift = trimLevel(s.trim);  // the guns' trim (guns.js): the hand's, or a crew gunner's held one
+  const mine = shipSide({ ...me, dmgMult: me.dmgMult * perf('fire') * fit.dmgMult * own.dmgMult, armor: me.armor * guard }, { skill: Math.max(0, (postMode('gunner') === 'crewed' ? roleSkill('gunner') : skillLevel('gunner')) + shift + (handPerk('marksman') ? 1 : 0)), launcher: me.launcher, torps: me.launcher ? Math.min(TORP_MAX, st.torpedoes || 0) : 0 });
   if (handPerk('pd-watch')) mine.pdcReach = RADAR.PDC_WATCH;  // the gunner's point defence watch (picks.js): the point defence reaches further
   mine.armor = Math.min(mine.maxArmor, Math.max(1, Math.round(st.armor * FIGHT.POOL * guard)));  // at least 1: a ship at its last armor still fights
   s.armor0 = { real: st.armor, fight: mine.armor, scale: FIGHT.POOL * guard };  // what fightTook measures the real loss from, and at what scale
   const met = Math.max(0, rangeAtContact(style) + (o.shift || 0) + (handPerk('lane-sense') ? 10 : 0) - (spec.kind === 'pirate' && hasTrait(hired(), 'runner') ? 10 : 0));  // lane-sense: her plume read ten km sooner; Runner (traits.js): pirates close ten km faster, a patrol does not
   const foes = s.pack ? [side(), side()] : [side()], nerve = entry ? entry.captain.nerve : 3;  // an owner who kept a post has no captain: the order is picked at a steady nerve
-  s.state = radarFight({ me: mine, foes, nerve, types: foes.map(() => foe.shipId), opening: bandIndex(met) < RANGE_BANDS.indexOf('long') ? 'short' : 'long', fit: radarFit(st), sensors: perf('sensors') });  // short: she is met inside mid range (a patrol, an ambush)
+  s.state = radarFight({ me: mine, foes, nerve, types: foes.map(() => foe.shipId), opening: bandIndex(met) < RANGE_BANDS.indexOf('long') ? 'short' : 'long', fit: radarFit(st), sensors: perf('sensors'), shift });  // short: she is met inside mid range (a patrol, an ambush)
   s.state.log = [o.open || fightSay(`open.${style}.${st.day % 2}`)];
+  if (s.trim < GUNS.LET_GO) s.state.log.push(fightSay('radar.trim.low'));  // the guns let go, said once
+  if (handOnGuns()) gunsNoticed(s.trim);
   if (s.edge) {
     const r = radarHeadStart(s.state, s.edge, bandIndex(met));
     s.state = r.state;
@@ -96,6 +99,7 @@ const fightBoarded = s => deckOpen(repelStart({ foe: s.foe, foeHp: 0, init: 'foe
 // and Stand down goes on to whatever the close queued (the captain lost on the bridge, the hand's ending).
 function shipFightEnd(s, end) {
   const st = G.state, post = lockPost(), cap = raidCap();
+  if (handOnGuns() && typeof s.trim === 'number') hired().guns = { trim: trimWorn(s.trim, { shots: s.state.shots || 0, overheats: s.state.overheats || 0 }) };  // the guns' work wears the trim (guns.js)
   if (['crippled', 'broke', 'away'].includes(end)) recordHand('fightsWon'); else if (['ran', 'escaped'].includes(end)) recordHand('fightsRan');  // the record (traits.js)
   const lead = (ev, line) => ({ ...ev, text: ev.text ? `${line}</p><p>${ev.text}` : line });  // the deck fight's scene has no text of its own unless some of the crew keep out
   const close = (text, next = null) => {

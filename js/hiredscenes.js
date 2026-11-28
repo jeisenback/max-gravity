@@ -381,7 +381,7 @@ const SCENE_LINES = {
     'offer.cast': '{first} has a minute', 'offer.captain': 'Captain {last} wants a word', 'offer.passenger': '{first} would like to talk',  // an offer's tag on the ship, before its scene is made (happenings.js, #1184)
     'offer.crew': '{first} has something to ask', 'offer.money': 'A word about money', 'offer.pair': '{first} and {other}', 'offer.trait': '{first} is about',  // the rest of the people's scenes (#1198)
     'offer.tradition': '{first} has an idea', 'offer.colour': 'Something in the galley', 'offer.arc': '{first} wants to talk',
-    'meal.label': 'Share a meal', 'meal.crew.memory': 'We shared a meal on a long burn.', 'meal.pax.memory': 'The captain shared a meal with us.',
+    'meal.label': 'Share a meal', 'meal.crew.memory': 'We shared a meal on a long burn.', 'guns.kept.memory': 'The guns were true when it counted.', 'guns.letgo.memory': 'The guns were out of true when we needed them.', 'meal.pax.memory': 'The captain shared a meal with us.',
     'meal.on': 'There\'s a pot on in the galley, and somebody has laid the table.',
     'meal.result.0': 'You cook something real out of the good stores: garlic, rice in the pressure pot, and the block of butter that has been missing a corner for a week. "Who had the butter?" "Nobody had the butter." "The butter has teeth marks." Everyone off watch comes to the galley, which seats five, and the rest eat standing with bowls passed over shoulders. The engineer eats in the doorway with one foot in the corridor, in case. Seconds run out before the last two get any, and the crust in the pot goes to whoever has the next watch.',
     'meal.result.1': 'You cook, and it goes wrong early. The stove smokes on its high setting, and the air handler takes forty seconds longer than it should to clear the galley. "Is it supposed to be that color?" "Eat it." Everybody eats it, goes back for the bread, and the bread runs out. By the second bowl the lamp is fogged with steam and the talk has moved on to whether the water at the last port tasted of pipe.',
@@ -835,6 +835,7 @@ const SCENE_LINES = {
     'radar.why.call': 'Someone\'s calling you.', 'radar.why.gunRange': 'She\'s in gun range.', 'radar.why.plan': 'The captain\'s changed the plan.',
     'radar.range': 'Her range {km} km, {way}', 'radar.closing': 'closing', 'radar.opening': 'opening', 'radar.arming': 'She\'s arming',
     'radar.threat': '{n} inbound, first in {lo} to {hi} cycles', 'radar.threat.none': 'Nothing inbound',
+    'radar.trim.low': 'The mounts are out of true. The first rounds go wide of where the board puts her.',  // the guns let go (guns.js), said once at the start
     'radar.call': 'Your call, from the next cycle', 'radar.call.auto': 'Leave it to the crew',  // the hand's own bridge (#1376): the order, if they give it
     'radar.order': 'Order: {order}', 'radar.order.engage': 'close and engage', 'radar.order.hold': 'hold at 20 km', 'radar.order.open': 'open the range', 'radar.order.break': 'break off', 'radar.order.evade': 'evade',
     'radar.hulls': 'Hull {me}%, hers {her}%, heat {heat} of {cap}',

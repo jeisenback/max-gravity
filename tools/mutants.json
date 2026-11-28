@@ -154,5 +154,11 @@
     "file": "js/mods.js",
     "find": "if (!a || a.mod.failed || !role().mayAct(action)) return false;",
     "replace": "if (!a || a.mod.failed) return false;"
+  },
+  {
+    "name": "trim-ignored-in-fight",
+    "file": "js/fightui.js",
+    "find": "s.trim = fightTrim(); const shift = trimLevel(s.trim);",
+    "replace": "s.trim = fightTrim(); const shift = 0;"
   }
 ]
