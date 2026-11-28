@@ -187,6 +187,7 @@ async function chapter([maxLegs, key, real, postKey, play, order, takeJobs, hook
         await takePortOffers();
         await talk();
         while (stayOf(hired()) && !ending.v) { if (!passNight()) break; nights++; await answer(); await talk(); }  // a stay in port (the yard, a wait for the market) or the shifts on a rock (icerun.js)  // a stay in port (the yard, a wait for the market): each night, the bar again and what the dock brings
+        if (ending.v) break;  // a scene in port ended the chapter (Put Ashore, say, on a night of a stay): there is no sail to try
         if (order) Object.assign(power(), POWER_PRESETS[order].to);  // the order, before every sail
         const armor0 = st.armor;
         if (!sail()) { stuck++; st.day += 1; continue; }
