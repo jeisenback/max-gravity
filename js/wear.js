@@ -103,7 +103,7 @@ Mods.register({
     M.on('damage', o => { if (o === G.player) wear('pd', 0.3); });  // a hit is one the point defence did not stop
     M.action('overhaul', arg => {  // `${system}:${source}` (parts.js); a bare system is a yard part, as before
       const [part, source = 'yard'] = String(arg).split(':'), o = G.mode === 'landed' && partsOffers(G.state, currentPlanet(), part, G.state.day).find(x => x.source === source);
-      if (!o || !role().mayAct('overhaul') || G.state.credits < o.price) return;
+      if (!o || G.state.credits < o.price) return;
       G.state.credits -= o.price;
       fitPart(G.state, part, o.source, o.quirk, G.state.day);
     });

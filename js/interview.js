@@ -59,7 +59,7 @@ Mods.register({
     M.action('interviewAsk', i => { const c = candidateOf(G.viewPerson); if (c && !hired()) (c.asked = c.asked || [])[Number(i)] = true; });
     M.action('interviewHire', () => {
       const st = G.state, c = candidateOf(G.viewPerson);
-      if (!c || hired() || berthsFree() <= 0 || st.credits < c.fee) return;
+      if (!c || berthsFree() <= 0 || st.credits < c.fee) return;
       G.bar.splice(Number(G.viewPerson.slice(4)), 1);
       registerPerson(c);
       st.credits -= c.fee;
