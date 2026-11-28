@@ -1,6 +1,6 @@
 # The gunner keeps the guns
 
-Date: 2026-11-28. Status: draft. The owner's question is answered (full trim is worth today's boresight); the design is waiting for the owner's approval.
+Date: 2026-11-28. Status: approved by the owner, 2026-11-28.
 
 ## Intent
 
