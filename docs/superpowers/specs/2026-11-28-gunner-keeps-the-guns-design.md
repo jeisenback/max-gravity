@@ -1,6 +1,6 @@
 # The gunner keeps the guns
 
-Date: 2026-11-28. Status: draft. One question is open with the owner (what full trim is worth against today's boresight); the design is not approved yet.
+Date: 2026-11-28. Status: draft. The owner's question is answered (full trim is worth today's boresight); the design is waiting for the owner's approval.
 
 ## Intent
 
@@ -20,7 +20,7 @@ The rule it adopts: a system gets a new feature only when the feature feeds anot
 
 1. **The guns have a trim.** It is a kept number from 0 to 1, how true the mounts are. It is not on or off.
 2. **Keeping the guns costs the gunner's time.** Trim is restored by a downtime activity, "Keep the guns", in the same burn slots as practice, the figures and the crew's activities. Every burn is a choice between the guns, your level and the people.
-3. **The fight reads the trim.** A low trim widens every shot's spread, in `radarSpread` beside the board's error.
+3. **The fight reads the trim.** The trim moves the gunner's effective level in the fight: at full trim, one level up, what a boresight gives today; at 0, below the plain gunner. Through the level it touches both the spread and the guns' damage.
 4. **The fight wears the trim.** How hard the guns worked (shots fired, heat run high) wears it down, and so does a hard burn, a little.
 5. **The captain notices.** A gunner who goes into fights with the guns kept, and one who lets them go, are seen. It shows in the captain's regard and in the hand's record (`recordHand`), and a scene may read it.
 
@@ -68,7 +68,8 @@ Within approach 1, keeping the guns is a real cost that shares the burn's slots 
 
 ### The fight reads it
 
-- `radarFight` takes the trim (a new field on the call, like `sensors`), and `radarSpread` adds a term that is 0 at full trim and largest at 0, beside `radarError`. The size is tuned (below).
+- The trim sets an offset on the gunner's level where `startShipFight` (`js/fightui.js`) builds our side's `skill`, in place of today's `+ (boresighted() ? 1 : 0)`. At trim 1 the offset is +1, exactly today's boresight; it falls with the trim to a negative offset at 0 (its size tuned, below). The owner's choice, 2026-11-28: full trim is worth today's boresight.
+- Since the level feeds both `radarSpread` (`SPREAD_LEVEL * level`) and the gun's damage floor (`FIGHT.GUN_DMG[0] + FIGHT.SKILL_DMG * skill`, `js/radar.js`), the trim touches both through the one offset, and `radarSpread` gets no separate term. The offset may be fractional; the builder checks that both uses take a non-integer level, and that the level stays at 0 or above.
 - The crew gunner (the post crewed, the hand elsewhere): the trim still applies, but the crew gunner keeps it between fights at their level, with no slots spent by the player. A builder's call: hold the trim at a level-scaled value for a crewed post.
 - The fight's log says so once when the trim is low ("the third mount throws wide"), from the scene's lines.
 
@@ -106,7 +107,7 @@ If a target cannot be met by tuning, the work stops and the gap goes to the owne
 - A journey test (`tests/journey-*.test.js`, on `tests/journey.js`): a burn, the downtime picker, "Keep the guns" pressed, the Weapons console's trim readout seen to rise; then a fight, and the readout seen to fall. On the screen only.
 - Node tests for the trim's arithmetic (drift, restore, the spread term) through `tests/nodecontext.js`, with the numbers asserted through their constants.
 - The new action is pressed by a test (`tests/actions.test.js`).
-- One planted bug in `tools/mutants.json`: the spread ignores the trim.
+- One planted bug in `tools/mutants.json`: the fight ignores the trim (the offset is always 0).
 - The scene pin and lines tests are rewritten for the new and removed lines. Every new line is read by a test (`tests/scenelines.test.js`).
 - The boresight's tests move to the trim.
 - `COMBAT.md` gets the trim's part in the spread and the measured table. `ROADMAP.md` gets a line.
@@ -120,7 +121,7 @@ If a target cannot be met by tuning, the work stops and the gap goes to the owne
 
 ## Left to the builder
 
-- Every number: the starting trim, the drift per shot and heat cycle, the hard-burn wear, the restore step and its scaling with level, the spread term's size, the kept and let-go marks, and the regard's size. Each is a named constant, tuned to the targets above.
+- Every number: the negative offset at trim 0 and the curve between, the starting trim, the drift per shot and heat cycle, the hard-burn wear, the restore step and its scaling with level, the spread term's size, the kept and let-go marks, and the regard's size. Each is a named constant, tuned to the targets above.
 - The crewed post's held trim.
 - The exact words, in the voice.
 - Where the parting scene's line goes, if it fits.
