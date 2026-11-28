@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./nodecontext');
 
-const { GUNS, gunTrim, trimLevel, trimWorn, trimHard, trimKept, crewTrim, trimMark } = load(['js/guns.js'], {}, ['GUNS', 'gunTrim', 'trimLevel', 'trimWorn', 'trimHard', 'trimKept', 'crewTrim', 'trimMark']);
+const { GUNS, gunTrim, trimLevel, trimWorn, trimHard, trimKept, crewTrim, trimMark } = load(['js/guns.js'], { ACTIVITIES: {} }, ['GUNS', 'gunTrim', 'trimLevel', 'trimWorn', 'trimHard', 'trimKept', 'crewTrim', 'trimMark']);
 const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-9, `${why}: ${a} against ${b}`);
 
 test('gunTrim reads the record, and an old save with no guns reads the start', () => {

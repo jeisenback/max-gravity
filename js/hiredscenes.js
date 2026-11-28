@@ -540,6 +540,9 @@ const SCENE_LINES = {
     'figures.found.memory': 'You found the house\'s software billing us twice.',
     'figure.said': 'Captain {last} writes the run in the notebook, on the line under her estimate, and the two figures are the same. "On the figure," she says.',
     'figure.memory': 'You brought another run in on my figure.',
+    'guns.label': 'Keep the guns (the mounts are {state})', 'guns.on': 'Walking the guns onto a target plate',  // keeping the guns true (guns.js): the slot's pick, with the trim in words
+    'guns.state.true': 'true', 'guns.state.off': 'a finger\'s width off', 'guns.state.wide': 'wandering',
+    'guns.result': 'You hang a target plate at four hundred meters and walk the guns onto it, one mount at a time. They were {before}. Now they are {after}.',
     'practise.label': 'Practice at your post', 'practise.none': 'There\'s nothing to practice.', 'practise.learn': '(+{n} experience at the {post} post.)',
     'practise.on': 'The {post} post is clear for an hour if you want it.',
     'practise.pilot': 'You run the flip drill on the sim: cut the drive, swing the ship end over end, and light it again on the new heading, smoothly enough that nothing loose aboard moves. That is what the sim scores. The first flip puts a tool roll and two bulbs of coffee into the air on the sim\'s deck plan. After that most of the ship stays put, and the sim flags the restart as two seconds late every time.',

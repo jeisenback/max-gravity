@@ -37,3 +37,20 @@ function gunsNoticed(trim) {
   recordHand(mark === 'kept' ? 'gunsKept' : 'gunsLetGo');
   if (cap) like(cap, mark === 'kept' ? 1 : -1, lifeSay(mark === 'kept' ? 'guns.kept.memory' : 'guns.letgo.memory'));
 }
+
+// The trim in words, for the slot's pick and the Weapons console (the lines of scene:screens, hired.js practiceSay).
+const trimWord = trim => practiceSay(`guns.state.${trim >= GUNS.KEPT ? 'true' : trim < GUNS.LET_GO ? 'wide' : 'off'}`);
+
+// Keeping the guns: a hand gunner's downtime on a burn (shiplife.js ACTIVITIES), offered while the trim is under 1, restoring it by the gunner's level.
+ACTIVITIES.guns = {
+  hiredOnly: true,
+  get label() { return practiceSay('guns.label', { state: trimWord(gunTrim(hired())) }); },
+  can: () => !!hired() && hired().post === 'gunner' && gunTrim(hired()) < 1,
+  on: () => practiceSay('guns.on'),
+  get where() { return hired() ? postOf(POSTS.gunner.role) : undefined; },
+  run() {
+    const before = gunTrim(hired()), after = trimKept(before, skillLevel('gunner'));
+    hired().guns = { trim: after };
+    return practiceSay('guns.result', { before: trimWord(before), after: trimWord(after) });
+  },
+};

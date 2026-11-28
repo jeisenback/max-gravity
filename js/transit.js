@@ -320,6 +320,7 @@ function enterTransit() {
     times: Array.from({ length: count }, (_, i) => total * (i + rand(0.3, 0.8)) / count),
     chatter: rand(5, 10), chattered: 0,
   };
+  if (handOnGuns()) hired().guns = { trim: trimHard(gunTrim(hired()), G.transit.hard) };  // a hard burn wears the guns' trim (guns.js)
   G.mode = 'transit'; G.speed = G.speedBefore = 1;  // each burn starts at normal speed, and a pause on it resumes there (#992)
   G.cam = null;  // each burn starts with the camera snapped to where the player left it, or the hand's deck on a first look (camAim, #1182)
   G.npcs = []; G.shots = []; G.target = null;

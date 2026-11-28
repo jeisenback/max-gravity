@@ -1425,8 +1425,10 @@ function downtimeFive() {
   const kept = (t.lifeShown[half] || []).map(l => every.find(a => activityLabel(a) === l)).filter(Boolean);
   if (kept.length) return kept;
   const turn = st.lifeTurn = (st.lifeTurn || 0) + 1;
-  const due = lanes[0].find(a => a === ACTIVITIES.teach);  // a move the crew would show you (moves.js) is never left out of the five: the rotation could hide it for a chapter (#850)
-  const out = due ? [due, ...menuFive(lanes.map(l => l.filter(a => a !== due)), turn)].slice(0, MENU_SHOWN) : menuFive(lanes, turn);
+  // A move the crew would show you (moves.js) is never left out of the five: the rotation could hide it for a chapter (#850); nor is keeping the guns while
+  // they are out of true (guns.js), or the burn's choice between the guns, practice and the crew would come and go with the rotation.
+  const due = lanes[0].filter(a => a === ACTIVITIES.teach || a === ACTIVITIES.guns);
+  const out = due.length ? [...due, ...menuFive(lanes.map(l => l.filter(a => !due.includes(a))), turn)].slice(0, MENU_SHOWN) : menuFive(lanes, turn);
   t.lifeShown[half] = out.map(activityLabel);
   return out;
 }

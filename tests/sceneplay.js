@@ -270,6 +270,8 @@ const playScenes = () => {
   run('hand:restock', {}, () => ({ ...alone(), choices: [{ label: 'x', run: () => restockTorps(G.state, hired(), currentPlanet(), ship().launcher) }] }), { prep() { G.state.torpedoes = 0; hired().fund = 100000; } });
   run('hand:torps-kept', {}, () => ({ ...alone(), choices: [{ label: 'x', run: () => fightCard().replace(/<[^>]+>/g, ' ') }] }));  // the Gunnery page's torpedo count on a captain's ship (#956)
   run('hand:practise:owner', { mode: undefined }, () => ({ ...alone(), choices: [{ label: 'x', run: () => String(ACTIVITIES.practise.run()) }] }));
+  for (const trim of [0.1, 0.5, 0.95]) run(`hand:guns:${trim}`, { post: 'gunner' }, () => ({ ...alone(), choices: [{ label: ACTIVITIES.guns.label, run: () => String(ACTIVITIES.guns.run()) }] }), { prep() { hired().guns = { trim }; }, extra: () => hired().guns });  // keeping the guns (guns.js): its label and result in each of the trim's words
+  run('hand:guns:on', { post: 'gunner' }, () => ({ ...alone(), choices: [{ label: 'x', run: () => String(ACTIVITIES.guns.on()) }] }));
   // a taught move shown on a burn (moves.js): each by its teacher, trusted, with its pick taken and the moves before it known
   for (const [id, post, known] of [['vent', 'gunner', []], ['lead', 'gunner', ['vent']], ['split', 'gunner', ['vent', 'lead']], ['redline', 'pilot', []], ['hot-start', 'engineer', []], ['parley', 'comms', []]]) {
     run(`hand:teach:${id}`, { post }, () => ({ ...alone(), choices: [{ label: ACTIVITIES.teach.label, run: () => String(ACTIVITIES.teach.run()) }] }),

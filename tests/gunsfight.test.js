@@ -120,3 +120,58 @@ test('a hand killed in the fight leaves the trim as it was, and nothing throws',
   assert.equal(r.err, null);
   assert.equal(r.trim, 0.5);
 });
+
+// ---------- the quiet days: keeping the guns, a burn's wear, the console ----------
+
+test('keeping the guns is not offered at full trim, or to another post, and is otherwise', async () => {
+  const { ev, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    fightGame('gunner'); hired().guns = { trim: 0.3 }; const low = ACTIVITIES.guns.can();
+    hired().guns = { trim: 1 }; const full = ACTIVITIES.guns.can();
+    fightGame('pilot'); hired().guns = { trim: 0.3 }; const pilot = ACTIVITIES.guns.can();
+    return { low, full, pilot };
+  });
+  await done();
+  assert.deepEqual(r, { low: true, full: false, pilot: false });
+});
+
+test('keeping the guns restores the trim by the gunner\'s level, and is never left out of the slot\'s five', async () => {
+  const { ev, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    fightGame('gunner'); hired().guns = { trim: 0.2 };
+    const shown = Array.from({ length: 6 }, (_, i) => { G.transit.lifeShown = {}; G.state.lifeTurn = i; return downtimeFive().includes(ACTIVITIES.guns); });
+    const want = trimKept(0.2, skillLevel('gunner')); ACTIVITIES.guns.run();
+    return { shown, trim: hired().guns.trim, want };
+  });
+  await done();
+  assert.ok(r.shown.every(Boolean), `in the five on every turn: ${r.shown}`);
+  assert.ok(Math.abs(r.trim - r.want) < 1e-9, `${r.trim} against ${r.want}`);
+});
+
+test('a burn wears the trim by its hard share', async () => {
+  const { ev, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    fightGame('gunner'); G.transit = null; hired().guns = { trim: 0.9 };
+    uatBurn('Ceres Station', 'pallas');
+    return { trim: hired().guns.trim, want: trimHard(0.9, G.transit.hard), hard: G.transit.hard };
+  });
+  await done();
+  assert.ok(r.hard > 0, 'the burn has a hard share');
+  assert.ok(Math.abs(r.trim - r.want) < 1e-9, `${r.trim} against ${r.want}`);
+});
+
+test('an old save with no trim shows the starting trim on the Weapons console', async () => {
+  const { ev, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    fightGame('gunner'); delete hired().guns;
+    const d = document.createElement('div'); d.innerHTML = fightCard();
+    const row = [...d.querySelectorAll('.con-read')].find(x => x.firstElementChild.textContent === 'Gun trim');
+    return { shown: row && row.lastElementChild.textContent, want: trimWord(GUNS.START) };
+  });
+  await done();
+  assert.equal(r.shown, r.want);
+});
