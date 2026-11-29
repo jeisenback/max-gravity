@@ -528,3 +528,12 @@ test('a crew gunner who turns to the point defence sets its arc on the torpedo c
   const none = plain(radarCrew(place(fight(), { x: 0, y: 30 }), 'gunner', 2, 'hold', LOW));
   assert.deepEqual(none.pdcArc, { dir: 0, width: 90 }, 'with none coming, at her');
 });
+
+test('the fight counts its shots and overheats, for the wear on the guns\' trim (js/guns.js)', () => {
+  const s = held(fight(), { x: 0, y: 10 }), hot = { fire: true, power: { drive: 0, guns: 6, pdc: 0 } };
+  assert.equal(s.shots, 0); assert.equal(s.overheats, 0);
+  const one = cycles(s, hot, 1, LOW);
+  assert.equal(one.state.shots, one.events.filter(e => e.kind === 'hit' || e.kind === 'miss').length, 'a shot counted for each that flew');
+  assert.equal(one.state.overheats, one.events.filter(e => e.kind === 'overheat').length);
+  assert.ok(one.state.overheats >= 1);
+});

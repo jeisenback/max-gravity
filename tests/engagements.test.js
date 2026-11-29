@@ -359,35 +359,25 @@ test('a save from before the explanation has no flag, and its first fight goes s
   await done();
 });
 
-test('a hired Gunner has two orders: a drill that teaches, and boresighting that makes the guns hit as a level better in the next fight, until the next port', async () => {
+test('a hired Gunner has one order, a drill that teaches; keeping the guns true is downtime on a burn now (guns.js)', async () => {
   const { ev, done } = await open({ scope: 'earth-hired' });
   await ev(helpers);
   const r = await ev(() => {
     raid('gunner'); const out = {};
-    const skill = () => { G.dialog = null; G.nextEvent = null; startDuel({ kind: 'pirate' }, false); const s = G.nextEvent.fight; G.nextEvent = null; return s.state.me.skill; };
     out.ids = postOrders('gunner').map(o => o.id);
-    const real = Math.random;
-    out.base = skill();
-    const xp = skillXp('gunner');
-    Math.random = () => 0.9; const miss = giveOrder('gunner', 'boresight'); Math.random = real;
-    out.missed = { text: miss, skill: skill(), busy: postState('gunner').busy, xp: skillXp('gunner') - xp };
+    const real = Math.random, xp = skillXp('gunner');
+    Math.random = () => 0.9; const miss = giveOrder('gunner', 'drill'); Math.random = real;
+    out.missed = { text: miss, busy: postState('gunner').busy, xp: skillXp('gunner') - xp };
     out.again = giveOrder('gunner', 'drill');
-    postState('gunner').busy = false;
-    Math.random = () => 0.01; const hit = giveOrder('gunner', 'boresight'); Math.random = real;
-    out.hit = { text: hit, skill: skill() };
     postState('gunner').busy = false;
     Math.random = () => 0.01; const drill = giveOrder('gunner', 'drill'); Math.random = real;
     out.drill = { text: drill, xp: skillXp('gunner') - xp };
-    Mods.emit('landed', currentPlanet());
-    out.landed = skill();
     return out;
   });
-  assert.deepEqual(r.ids, ['drill', 'boresight']);
-  assert.match(r.missed.text, /the third drifts a finger/i); assert.equal(r.missed.skill, r.base, 'a failed boresight changes nothing'); assert.equal(r.missed.busy, true); assert.equal(r.missed.xp, 1, 'your own work teaches');
+  assert.deepEqual(r.ids, ['drill']);
+  assert.match(r.missed.text, /fourteen misses/); assert.equal(r.missed.busy, true); assert.equal(r.missed.xp, 1, 'your own work teaches');
   assert.equal(r.again, null, 'one order a day');
-  assert.match(r.hit.text, /target plate at four hundred meters/); assert.equal(r.hit.skill, r.base + 1, 'a level better');
-  assert.match(r.drill.text, /three times in four/); assert.equal(r.drill.xp, 3, 'a miss, a hit and a drill each taught one');
-  assert.equal(r.landed, r.base, 'the next port clears it');
+  assert.match(r.drill.text, /three times in four/); assert.equal(r.drill.xp, 2, 'a miss and a drill each taught one');
   await done();
 });
 

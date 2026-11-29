@@ -435,8 +435,8 @@ test('the tester panel drops a hired hand into each kind of fight, early and lat
     item('deck-assault').setup(); out.dead = G.dialog.event.title; const n = /(\d+) of yours against (\d+) of hers/.exec(G.dialog.event.text);
     chooseEvent(G.dialog.choices.findIndex(c => /Board/.test(c.label))); const e = G.nextEvent; G.nextEvent = null; openEvent(e);
     out.assault = { kind: now().state.kind, assault: now().state.assault, stated: n && Number(n[2]), began: now().state.began };
-    // Late in the chapter: the same fights a grade harder, with the gunner at the top, the guns boresighted, the keys carried, and friends aboard.
-    item('late-fight-raider').setup(); out.late = { grade: now().grade, skill: now().state.me.skill, level: skillLevel('gunner'), sighted: boresighted(), kit: career().kit.slice(), friends: G.state.crew.map(person).every(p => p.opinion >= OPINION.FRIEND) };
+    // Late in the chapter: the same fights a grade harder, with the gunner at the top, the guns kept true (guns.js), the keys carried, and friends aboard.
+    item('late-fight-raider').setup(); out.late = { grade: now().grade, skill: now().state.me.skill, level: skillLevel('gunner'), trim: gunTrim(hired()), kit: career().kit.slice(), friends: G.state.crew.map(person).every(p => p.opinion >= OPINION.FRIEND) };
     item('late-deck-repel').setup(); out.lateRepel = now().state.grade;
     out.lateIds = UAT_ITEMS.filter(i => i.group === 'Turn-based fights, late chapter').map(i => i.id);
     return out;
@@ -451,7 +451,7 @@ test('the tester panel drops a hired hand into each kind of fight, early and lat
   assert.ok(r.navy.gov && /Turn 1 of 8\./.test(r.navy.board), 'its own cap (PLAN.NAVY_TURNS)');
   assert.equal(r.dead, 'Dead in Space');
   assert.deepEqual([r.assault.kind, r.assault.assault], ['plan', true]); assert.equal(r.assault.stated, r.assault.began, 'the count she states is the fight that opens');
-  assert.deepEqual(r.late, { grade: 1, skill: 6, level: 5, sighted: true, kit: ['valve-keys'], friends: true }, 'the late hand: the top of the ladder, level 5, and boresighted (skill 6 in the fight), the keys, friends aboard, and a raider a grade better');
+  assert.deepEqual(r.late, { grade: 1, skill: 6, level: 5, trim: 1, kit: ['valve-keys'], friends: true }, 'the late hand: the top of the ladder, level 5, and the guns at full trim (skill 6 in the fight, a level up: guns.js GUNS.LEVEL_FULL), the keys, friends aboard, and a raider a grade better');
   assert.equal(r.lateRepel, 2);
   assert.deepEqual(r.lateIds, ['late-fight-raider', 'late-fight-pack', 'late-fight-veteran', 'late-fight-patrol', 'late-deck-repel', 'late-deck-navy', 'late-deck-assault']);
   await done();

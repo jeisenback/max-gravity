@@ -1509,11 +1509,11 @@ test('the Gunnery sheet opens with the post\'s orders in view, above the diagram
   await ev(helpers);
   const r = await ev(() => {
     burn(); G.bridgeOpen = 'weapons'; syncBridge(true);
-    const body = document.querySelector('#bsheet .bsheet-body'), b = document.querySelector('#bsheet [data-action="postOrder"][data-arg="gunner:boresight"]');
+    const body = document.querySelector('#bsheet .bsheet-body'), b = document.querySelector('#bsheet [data-action="postOrder"][data-arg="gunner:drill"]');
     return { scrolled: body.scrollTop, inView: b.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom, first: !!(b.compareDocumentPosition(document.querySelector('#bsheet .con-grid')) & Node.DOCUMENT_POSITION_FOLLOWING) };
   });
   assert.equal(r.scrolled, 0);
-  assert.equal(r.inView, true, 'Boresight the guns can be pressed without scrolling the sheet');
+  assert.equal(r.inView, true, 'the range sim can be pressed without scrolling the sheet');
   assert.ok(r.first, 'the orders come before the diagram and the readouts');
   await done();
 });

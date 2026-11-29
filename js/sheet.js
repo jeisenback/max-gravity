@@ -8,7 +8,7 @@
 //
 // The rule: check(stat, skill, difficulty, edge) is the odds a roll goes the hand's way, from even odds at the base stat with no
 // skill: a twentieth for each point of stat above or below the base, a tenth for each level of the skill, less the scene's
-// difficulty, plus whatever edge the scene gives (a crew member's help, the captain's trust, the boresighted guns), clamped so no
+// difficulty, plus whatever edge the scene gives (a crew member's help, the captain's trust), clamped so no
 // roll is hopeless or sure. The difficulties are set so a roll at the base stat lands where its own formula did before the sheet
 // (#679): the post's own move even, the solo roll a twentieth under, a job and a word with the captain three twentieths under.
 

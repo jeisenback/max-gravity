@@ -5,7 +5,7 @@
 // earns, once and for the run, named on the hand's page, said once when it lands (hired.js traitNote), and opening a door or turning a reading at its site.
 // Pure: it reads no G, so it runs in plain Node (tests/traits.test.js). Loaded after picks.js. TRAITS is the crew's personalities; this table is HAND_TRAITS.
 
-const RECORD_KEYS = ['haulsClean', 'haulsBad', 'repelsHeld', 'repelsLost', 'boardingsWon', 'boardingsLost', 'fightsWon', 'fightsRan', 'fled', 'hurts', 'matesHurt', 'matesLost', 'onTime', 'late', 'fines', 'ranFromNavy', 'barWon', 'barLost', 'rocksFound', 'wrecksCut', 'salvageDone', 'rocksSurveyed'];  // the last three: the co-op's salvage and surveys (salvage.js, #965)
+const RECORD_KEYS = ['haulsClean', 'haulsBad', 'repelsHeld', 'repelsLost', 'boardingsWon', 'boardingsLost', 'fightsWon', 'fightsRan', 'fled', 'hurts', 'matesHurt', 'matesLost', 'onTime', 'late', 'fines', 'ranFromNavy', 'barWon', 'barLost', 'rocksFound', 'wrecksCut', 'salvageDone', 'rocksSurveyed', 'gunsKept', 'gunsLetGo'];  // rocksFound to rocksSurveyed: the co-op's salvage and surveys (salvage.js, #965); the last two: fights with the guns kept and let go (guns.js)
 const recordOf = h => (h && h.record) || {};
 const count = (r, key) => r[key] || 0;
 

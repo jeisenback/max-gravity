@@ -39,10 +39,10 @@ const SOAK_STALL = 900000;
 // At a port with a view, a landing's business is taken by every profile, as a player takes the yard and the agent; its people and the port's own
 // are offers like the burn's (#1192).
 const SOAK_PROFILES = ['attentive', 'hurried', 'between'];
-async function soak({ seed = 1, legs = 40, scope = 'earth-hired', captainKey = null, realDraw = false, post = 'gunner', frames = false, engineer = null, jobs = false, profile = 'attentive' } = {}) {
+async function soak({ seed = 1, legs = 40, scope = 'earth-hired', captainKey = null, realDraw = false, post = 'gunner', frames = false, engineer = null, jobs = false, profile = 'attentive', slots = 'random' } = {}) {
   if (!SOAK_PROFILES.includes(profile)) throw new Error(`no soak profile '${profile}': ${SOAK_PROFILES.join(', ')}`);
   const { ev, errors, ctx } = await open({ scope, seed, debt: true, brief: true, stall: SOAK_STALL });  // the chapter's economy includes the hiring hall's bond
-  const r = await ev(chapter, [legs, captainKey, realDraw, post, frames, engineer, jobs, null, answerPlan.toString(), profile]);
+  const r = await ev(chapter, [legs, captainKey, realDraw, post, frames, engineer, jobs, null, answerPlan.toString(), profile, slots]);
   await ctx.close();
   return { seed, ...r, errors };
 }
@@ -52,7 +52,10 @@ async function soak({ seed = 1, legs = 40, scope = 'earth-hired', captainKey = n
 // burn, landing and port (scene, result, burn, port), it stops the chapter (done), and between the steps of a burn or of the flight it yields to the page's frames (tick), so
 // the game draws what is happening. With hooks.live a burn's events are not drawn up front: they are left on the burn's clock and the burn's contact on its own, and each opens
 // when the transit update reaches it. The port hook is played at every landing (the day ashore, the buy-in); the chapter ends when the hand has bought a ship.
-async function chapter([maxLegs, key, real, postKey, play, order, takeJobs, hooksName, deckSrc, profile = 'attentive']) {
+// `slots` is how a downtime slot is spent (the guns' trim, docs/superpowers/specs/2026-11-28-gunner-keeps-the-guns-design.md): 'random' among its picks, as before;
+// 'guns', 'practise' or 'crew' (the picks other than those and the figures) when one is offered, else at random (never the guns, but for 'guns'); 'never' never keeps the guns; 'mixed' keeps them
+// when the trim is under a half and else practises. `trims` and `levels` are the trim and the hand's gunner level at each ship fight's start.
+async function chapter([maxLegs, key, real, postKey, play, order, takeJobs, hooksName, deckSrc, profile = 'attentive', slots = 'random']) {
     const H = hooksName ? window[hooksName] : null, live = !!(H && H.live);
     const deckAnswer = deckSrc ? (0, eval)(`(${deckSrc})`) : null;  // the deck fight's plan each turn, as the fight tool's answer policy plays it (tools/answer.js answerPlan); without it, the page's plan as it stands
     const planRules = { PLAN, planChoices, planUp, planAt, planHeld, spotLinks, spotPath, spotHatch };  // what the answer reads of the rules (tools/planfights.js passes the same names)
@@ -98,7 +101,8 @@ async function chapter([maxLegs, key, real, postKey, play, order, takeJobs, hook
     const LIVE_SECONDS = 20, LIVE_STEP = 0.05;  // the live flight played in each system with --frames (#656): the frame step is the game's own cap
     const fr = { raids: 0, scrams: 0, hull: 0, fuel: 0, planned: 0, seen: 0, live: 0, lost: 0 };
     const lose = loseBurnDays; loseBurnDays = (t, n) => { fr.lost += n; return lose(t, n); };  // the days a run adds to a burn (engage.js) are counted, so the days as sailed can be told from them
-    if (play) for (const name of ['startShipFight', 'overload']) { const real = window[name]; window[name] = function (...a) { fr[name === 'startShipFight' ? 'raids' : 'scrams']++; return real.apply(this, a); }; }
+    const trims = [], levels = [];  // at each ship fight's start: the guns' trim, and the hand's gunner level (the marksman pick in it), so what practice earns is scored too
+    if (play) for (const name of ['startShipFight', 'overload']) { const real = window[name]; window[name] = function (...a) { fr[name === 'startShipFight' ? 'raids' : 'scrams']++; if (name === 'startShipFight') { trims.push(gunTrim(hired())); levels.push(skillLevel('gunner') + (handPerk('marksman') ? 1 : 0)); } return real.apply(this, a); }; }
     const target = typeof HIRED_TARGET === 'undefined' ? 190000 : HIRED_TARGET;
     // The deck fights (deckplanui.js planFightEvent) begun: each is played to its close (planClose sets s.won) or to the hand's death, or the run is bad (below).
     const decks = [];
@@ -183,6 +187,7 @@ async function chapter([maxLegs, key, real, postKey, play, order, takeJobs, hook
         await takePortOffers();
         await talk();
         while (stayOf(hired()) && !ending.v) { if (!passNight()) break; nights++; await answer(); await talk(); }  // a stay in port (the yard, a wait for the market) or the shifts on a rock (icerun.js)  // a stay in port (the yard, a wait for the market): each night, the bar again and what the dock brings
+        if (ending.v) break;  // a scene in port ended the chapter (Put Ashore, say, on a night of a stay): there is no sail to try
         if (order) Object.assign(power(), POWER_PRESETS[order].to);  // the order, before every sail
         const armor0 = st.armor;
         if (!sail()) { stuck++; st.day += 1; continue; }
@@ -223,7 +228,11 @@ async function chapter([maxLegs, key, real, postKey, play, order, takeJobs, hook
           for (let k = 0; k < n && profile !== 'hurried' && G.transit === t; k++) {
             t.left = t.total * (1 - (k + 0.5) / n); t.flipped = (k + 0.5) / n >= 0.5;
             const e = downtimeScene(), able = e.choices.filter(c => !c.can || c.can());
-            if (able.length && (profile === 'attentive' || offersSeen++ % 2 === 0)) { openEvent({ ...e, choices: able }); await answer(); }
+            const is = (c, a) => ACTIVITIES[a] && c.label === activityLabel(ACTIVITIES[a]), want = slots === 'mixed' ? (gunTrim(hired()) < 0.5 ? 'guns' : 'practise') : slots;
+            const chosen = slots === 'random' ? able : slots === 'never' ? able.filter(c => !is(c, 'guns')) : slots === 'crew' ? able.filter(c => !['guns', 'practise', 'figures'].some(a => is(c, a)))
+              : able.filter(c => is(c, want));
+            const offered = chosen.length ? chosen : ['never', 'practise', 'crew'].includes(slots) ? able.filter(c => !is(c, 'guns')) : able;  // a policy that does not keep the guns never falls back on them
+            if (offered.length && (profile === 'attentive' || offersSeen++ % 2 === 0)) { openEvent({ ...e, choices: offered }); await answer(); }
           }
           if (G.transit === t) Object.assign(t, was); }
         const rs = relationshipScene(); if (rs) { openEvent(rs); await answer(); }
@@ -280,7 +289,7 @@ async function chapter([maxLegs, key, real, postKey, play, order, takeJobs, hook
     delete work.current; delete bar.in;
     if (hired()) freight.standing = { ...(hired().standing || {}) };  // each shipper's regard for the ship at the chapter's end (shippers.js)
     const deck = { begun: decks.length, settled: decks.filter(s => 'won' in s).length, died: decks.filter(s => !('won' in s) && s.handDied).length };
-    return { messages, frames: fr, deck, hand, work, bar, nights, plans, freight, landings: landed.mix, losses, ending: ending.v, runs, days: st.day, credits: st.credits, reached, stuck, scenes, byId, byTitle, bad, beatDays, xoDays, waits, burns, introRun, firstOfficers: Object.keys(CAST).filter(k => CAST[k].xo), offerDay,
+    return { trims, levels, messages, frames: fr, deck, hand, work, bar, nights, plans, freight, landings: landed.mix, losses, ending: ending.v, runs, days: st.day, credits: st.credits, reached, stuck, scenes, byId, byTitle, bad, beatDays, xoDays, waits, burns, introRun, firstOfficers: Object.keys(CAST).filter(k => CAST[k].xo), offerDay,
       avgPayPerRun: avg(paid.reduce((a, b) => a + b, 0), paid.length), avgDaysPerRun: Math.round(10 * st.day / Math.max(1, runs)) / 10 };
 }
 

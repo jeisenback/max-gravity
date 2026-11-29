@@ -41,10 +41,11 @@ const POLICIES = {
 
 // One fight to its end: the crew's orders each cycle at `crew` level, the hand's post by the policy at `level` (a pilot's burn lands by the hand's scatter).
 // Returns its end, cycles and the cycles that paused it by themselves.
-function radarTrial({ type, post, policy, level = 2, crew = 2, sensors = 1, fit = {}, rand }) {
-  const t = TYPES[type], me = R.shipSide({ ...R.SHIPS.freighter, dmgMult: 1, pdc: true, launcher: true }, { skill: crew, launcher: true, torps: 2 });
+// `shift` is the guns' trim on the gunner's level (js/guns.js trimLevel): on the spread through the fight's state, and on the guns' damage through the side's skill, as the game's start puts it (fightui.js).
+function radarTrial({ type, post, policy, level = 2, crew = 2, sensors = 1, fit = {}, shift = 0, rand }) {
+  const t = TYPES[type], me = R.shipSide({ ...R.SHIPS.freighter, dmgMult: 1, pdc: true, launcher: true }, { skill: Math.max(0, (post === 'gunner' ? level : crew) + shift), launcher: true, torps: 2 });  // the gunner's level is the hand's when the hand is the gunner, as in the game (fightui.js)
   const foes = t.foes.map(id => R.shipSide({ dmgMult: 1, ...R.SHIPS[id] }, { ...R.FOE_TYPES[id], torps: (R.FOE_TYPES[id] || {}).torps || 0 }));
-  let s = R.radarFight({ me, foes, nerve: 3, types: t.foes, opening: t.opening, fit, sensors, rand });
+  let s = R.radarFight({ me, foes, nerve: 3, types: t.foes, opening: t.opening, fit, sensors, shift, rand });
   const levels = { pilot: crew, gunner: crew, engineer: crew, comms: crew, [post]: level }, play = POLICIES[post][policy], paused = [];
   for (let k = 0; k < 4 * R.RADAR.TURNS; k++) {
     const end = R.radarEnd(s);
@@ -60,12 +61,12 @@ function radarTrial({ type, post, policy, level = 2, crew = 2, sensors = 1, fit 
 
 // A seed's trials: `n` fights of each type for each policy at the post, every policy on the same dice for a type (common random numbers), so that two
 // policies that play alike score alike and a difference between them is the play's. Returns tallies by `policy|type`, to be summed over seeds.
-function radarFights({ seed = 1, n = 100, post = 'gunner', level = 2, crew = 2, sensors = 1, fit = {}, policies = Object.keys(POLICIES[post]), types = Object.keys(TYPES) } = {}) {
+function radarFights({ seed = 1, n = 100, post = 'gunner', level = 2, crew = 2, sensors = 1, fit = {}, shift = 0, policies = Object.keys(POLICIES[post]), types = Object.keys(TYPES) } = {}) {
   const out = {};
   for (const policy of policies) for (const type of types) {
     const rand = seeded(seed * 1000 + types.indexOf(type)), t = out[`${policy}|${type}`] = { n: 0, cycles: 0, capped: 0, gaps: [] };
     for (let k = 0; k < n; k++) {
-      const f = radarTrial({ type, post, policy, level, crew, sensors, fit, rand });
+      const f = radarTrial({ type, post, policy, level, crew, sensors, fit, shift, rand });
       t.n++; t[f.end] = (t[f.end] || 0) + 1; t.cycles += f.cycles;
       if (f.capped) t.capped++;
       for (let j = 1; j < f.paused.length; j++) t.gaps.push(f.paused[j] - f.paused[j - 1]);
