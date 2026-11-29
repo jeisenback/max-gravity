@@ -115,7 +115,7 @@ function fightCard() {
   const me = ship(), moves = knownMoves(career());
   return conCard('The fight', [
     conRead('Guns', `${me.guns}, aimed at her hull or a part by a mark on her contact`),
-    conRead('Gun trim', trimWord(fightTrim()), `style="color:${condColor(fightTrim() * 100)}"`),  // the guns' trim (guns.js): the hand's, or the crew gunner's held one
+    conRead('Gun trim', trimWord(fightTrim()), `style="color:${condColor({ kept: 100, letGo: 0 }[trimMark(fightTrim())] ?? 50)}"`),  // the guns' trim (guns.js): the hand's, or the crew gunner's held one, colored by the marks its word is (#1413)
     conRead('Heat', `over ${RADAR.HEAT_CAP} the gun locks until it bleeds off, ${FIGHT.HEAT_VENT} a cycle`),
     ...(me.launcher ? [conRead('Torpedoes', role().canTrade ? `${Math.min(TORP_MAX, G.state.torpedoes || 0)} of ${TORP_MAX}` : `${torpsShown()}, ${sceneSay('scene:screens', 'torps.kept', { n: HAND_TORPS })}`)] : []),  // on a captain's ship, hers (#956)
     conRead('Point defence', me.pdc ? `reaches ${handPerk('pd-watch') ? RADAR.PDC_WATCH : RADAR.PDC_R} km; the fire control runs the gun or it each cycle, never both` : 'none fitted'),

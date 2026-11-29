@@ -191,3 +191,44 @@ test('a pilot hand whose crew gunner is laid up does not have the guns marked ag
   assert.equal(r.trim, 0.1, 'not worn: the guns are not the hand\'s post');
   assert.deepEqual([r.kept, r.letGo], [0, 0], 'and not marked against them');
 });
+
+// ---------- #1413: the record declares the trim; the slot's five keep the guns; the console's color follows the word ----------
+
+test('a new hand\'s record declares the guns\' trim at the start (#1413)', async () => {
+  const { ev, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => { startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); return { guns: hired().guns, start: GUNS.START }; });  // at sign-on, before any burn wears it
+  await done();
+  assert.deepEqual(r.guns, { trim: r.start });
+});
+
+test('a fight in a slot that moves the trim across a mark leaves "Keep the guns" in the slot\'s five (#1413)', async () => {
+  const { ev, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    fightGame('gunner'); hired().guns = { trim: 0.8 }; G.transit.lifeShown = {};
+    const before = downtimeFive(), word0 = trimWord(gunTrim(hired()));
+    hired().guns = { trim: 0.5 };  // as a fight in the slot would wear it: "true" to "a finger's width off"
+    const after = downtimeFive(), word1 = trimWord(gunTrim(hired()));
+    return { remembered: Object.keys(G.transit.lifeShown).length, before: before.includes(ACTIVITIES.guns), after: after.includes(ACTIVITIES.guns), crossed: word0 !== word1, n: after.length };
+  });
+  await done();
+  assert.ok(r.remembered > 0, 'the slot remembers its five');
+  assert.ok(r.crossed, 'the trim crossed a mark');
+  assert.deepEqual([r.before, r.after], [true, true]);
+});
+
+test('the Weapons console colors the trim by the same marks as its word (#1413)', async () => {
+  const { ev, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    fightGame('gunner');
+    const color = trim => { hired().guns = { trim }; const d = document.createElement('div'); d.innerHTML = fightCard(); const row = [...d.querySelectorAll('.con-read')].find(x => x.firstElementChild.textContent === 'Gun trim'); return row.lastElementChild.style.color; };
+    const css = c => { const d = document.createElement('b'); d.style.color = c; return d.style.color; };
+    return { between: color(GUNS.KEPT - 0.03), kept: color(GUNS.KEPT), low: color(GUNS.LET_GO - 0.01), warn: css(condColor(50)), good: css(condColor(100)), bad: css(condColor(0)) };
+  });
+  await done();
+  assert.equal(r.between, r.warn, 'under the kept mark is not green, whatever condColor makes of it');
+  assert.equal(r.kept, r.good);
+  assert.equal(r.low, r.bad);
+});
