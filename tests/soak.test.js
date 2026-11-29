@@ -117,3 +117,11 @@ test('with --frames the soak plays the burn, and an order for the drive costs re
 });
 
 after(closeBrowser);
+
+test('the soak records the guns\' trim only for a ship fight fought with the hand on the guns (#1414)', async () => {
+  const pilot = await soak({ seed: 1, legs: 12, post: 'pilot', frames: true }), gunner = await soak({ seed: 1, legs: 12, frames: true });
+  assert.ok(pilot.frames.raids > 0, `the pilot's chapter meets a raid: ${pilot.frames.raids}`);
+  assert.deepEqual(pilot.trims, [], 'a pilot hand fights on the crew gunner\'s trim: none of the hand\'s is recorded');
+  assert.equal(gunner.trims.length, gunner.levels.length);
+  assert.ok(gunner.trims.length <= gunner.frames.raids, `a recorded trim for each fight fought, at most one a raid: ${gunner.trims.length} of ${gunner.frames.raids}`);
+});

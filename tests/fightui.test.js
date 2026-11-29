@@ -451,7 +451,7 @@ test('the tester panel drops a hired hand into each kind of fight, early and lat
   assert.ok(r.navy.gov && /Turn 1 of 8\./.test(r.navy.board), 'its own cap (PLAN.NAVY_TURNS)');
   assert.equal(r.dead, 'Dead in Space');
   assert.deepEqual([r.assault.kind, r.assault.assault], ['plan', true]); assert.equal(r.assault.stated, r.assault.began, 'the count she states is the fight that opens');
-  assert.deepEqual(r.late, { grade: 1, skill: 6, level: 5, trim: 1, kit: ['valve-keys'], friends: true }, 'the late hand: the top of the ladder, level 5, and the guns at full trim (skill 6 in the fight, a level up: guns.js GUNS.LEVEL_FULL), the keys, friends aboard, and a raider a grade better');
+  assert.deepEqual(r.late, { grade: 1, skill: 6, level: 5, trim: 1, kit: ['valve-keys'], friends: true }, 'the late hand: the top of the ladder, level 5, and the guns at full trim (skill 6 in the fight, a level up: guns.js GUNS.LEVEL_FULL, the owner\'s choice in #1412), the keys, friends aboard, and a raider a grade better');
   assert.equal(r.lateRepel, 2);
   assert.deepEqual(r.lateIds, ['late-fight-raider', 'late-fight-pack', 'late-fight-veteran', 'late-fight-patrol', 'late-deck-repel', 'late-deck-navy', 'late-deck-assault']);
   await done();

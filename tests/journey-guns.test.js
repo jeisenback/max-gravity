@@ -7,7 +7,7 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { open, closeBrowser } = require('./helpers');
-const { waitText, button } = require('./journey');
+const { waitText, button, answerScenes } = require('./journey');
 
 after(closeBrowser);
 
@@ -33,6 +33,30 @@ test('journey: on a burn, keep the guns, and see the Weapons console\'s trim com
   await row.waitFor({ state: 'visible', timeout: 20000 });
   const after = (await row.innerText()).trim();
   assert.doesNotMatch(after, /wander/i, `the guns are no longer wandering: ${after}`);
+  assert.deepEqual(errors, []);
+  await done();
+});
+
+// The fall (#1414): a raider's fight with the guns just kept true, played through the page to its end and its scenes; the console then reads lower. The burn's
+// keys are not shown while a fight is up, so the word before the fight is the setup's, returned before the first action.
+const fight = () => {
+  startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+  const st = G.state; st.tutorial = null; st.story.next = 1e9; hired().raidTold = true;
+  uatBurn('Ceres Station', 'pallas'); G.transit.times = []; G.transit.event = null; G.dialog = null; hired().guns = { trim: GUNS.KEPT + 0.01 };
+  G.nextEvent = null; startShipFight({ kind: 'pirate', gov: 'Arcology Pact', shipId: 'raider' }, false); const e = G.nextEvent; G.nextEvent = null; openEvent(e);
+  return trimWord(GUNS.KEPT + 0.01);
+};
+
+test('journey: a fight wears the guns, and the Weapons console reads lower after it', async () => {
+  const { page, ev, errors, done } = await open({ seed: 1 });
+  const before = await ev(fight);
+  assert.equal(before, 'true', 'the guns go in just kept true');
+  await answerScenes(page);
+  await page.locator('#bkeys [data-bst="weapons"]').click();
+  const row = page.locator('#bsheet .con-read', { hasText: 'Gun trim' });
+  await row.waitFor({ state: 'visible', timeout: 20000 });
+  const after = (await row.innerText()).replace('Gun trim', '').trim();
+  assert.notEqual(after, before, `the fight wore them: ${after}`);
   assert.deepEqual(errors, []);
   await done();
 });
