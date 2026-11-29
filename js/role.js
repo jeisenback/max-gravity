@@ -26,6 +26,7 @@ const ROLES = {
     canDie: true,  // a fight can end the hand's story (stakes.js)
     captain: 'npc',  // the ship has a captain person, whose regard, words and range in a fight are hers (#1045)
     hatch: true,  // the hand argues at an inspection by their post (inspection.js)
+    record: true,  // the player keeps a hand's record: the HUD shows its readouts (readouts.js) and keeps calm when the ship is docked or on a burn (game.js, #1341)
   },
   // The co-op (chapter two, #891): the player is the hull's captain (#1045), flies, trades and fights her and makes every call, on the co-op's fund; the hull is
   // the co-op's only one, so no ship is bought, and the company, the stakes and hiring are not the co-op's (who joins is the members' vote).
@@ -42,6 +43,7 @@ const ROLES = {
     canDie: true,
     captain: 'you',  // the hand holds the bridge (#1045, docs/bible/chapter-2.md): no captain person, and the range in a fight is the player's
     hatch: true,
+    record: true,  // still the hand, with the hand's record and readouts
   },
   // An owner: everything is theirs, and the money is their own.
   owner: {
@@ -56,6 +58,7 @@ const ROLES = {
     canDie: false,  // the owner is hurt and laid up, and the game goes on
     captain: 'you',
     hatch: false,  // an owner, even one who kept a post, only pays an inspector
+    record: false,  // an owner's HUD shows the credits and the cargo, and the radar and Nav whenever she flies
   },
 };
 

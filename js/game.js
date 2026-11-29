@@ -992,7 +992,7 @@ function drawHudCompact(W) {
   ctx.fillStyle = '#cfe3ff';
   const from = G.transit ? G.transit.to : st.systemId;
   const burn = st.dest ? ` · Burn ${placeOf(st.dest).name} ${travelDays(from, st.dest)}d/${burnFuel(from, st.dest)}rm` : '';
-  if (hired()) { ctx.fillText(wrapText(stripText(['Hull', 'Savings']), w)[0], x, 72); G.hudStrip = { x, y: 62, w, h: 14 }; }  // the hull and the savings are the bar and the figure above (readouts.js)
+  if (role().record) { ctx.fillText(wrapText(stripText(['Hull', 'Savings']), w)[0], x, 72); G.hudStrip = { x, y: 62, w, h: 14 }; }  // the hull and the savings are the bar and the figure above (readouts.js)
   else ctx.fillText(wrapText(`Cargo ${cargoUsed()}/${s.cargo}t${s.launcher ? ` · Torp ${st.torpedoes || 0}` : ''}${burn}`, w)[0], x, 72);
   if (G.target && p && !inTransit) {
     ctx.fillStyle = npcColor(G.target);
@@ -1002,7 +1002,7 @@ function drawHudCompact(W) {
 
 // A hired hand who is docked or on a burn does not fly or target anything: the radar, the Nav and Target blocks and the key
 // legend stay for flight (a pilot-post hand takes the ship out by hand). The same while the crewed pilot flies her out (G.auto, autopilot.js, #692).
-const hudCalm = () => hired() && (G.mode === 'landed' || G.mode === 'transit' || (G.mode === 'flight' && !!G.auto));
+const hudCalm = () => role().record && (G.mode === 'landed' || G.mode === 'transit' || (G.mode === 'flight' && !!G.auto));
 
 function drawHud(W, H) {
   if (!G.hudW) return drawHudCompact(W);
@@ -1032,7 +1032,7 @@ function drawHud(W, H) {
   ctx.fillStyle = '#9ab';
   ctx.fillText(inTransit ? `To ${placeOf(G.transit.to).name}` : atDock ? `At the dock, clamps ${G.dock.clamps ? 'on' : 'off'}` : `${sys.gov}`, x, y += 16);
   ctx.fillText(dateOf(inTransit ? transitNow(G.transit) : st.day), x, y += 16);  // the burn's today, not the departure (#946)
-  if (hired() && hiredCaptain()) ctx.fillText(`Capt. ${hiredCaptain().first} ${hiredCaptain().last}`, x, y += 16);
+  if (hiredCaptain()) ctx.fillText(`Capt. ${hiredCaptain().first} ${hiredCaptain().last}`, x, y += 16);
 
   y += 26;
   if (p) {
@@ -1043,10 +1043,10 @@ function drawHud(W, H) {
 
   y += 36;
   ctx.fillStyle = '#cfe3ff';
-  if (!hired()) { ctx.fillText(`Credits: ${fmt(st.credits)}`, x, y); y += 18; }  // a hand's money is the strip's Fund and Savings, below
+  if (!role().record) { ctx.fillText(`Credits: ${fmt(st.credits)}`, x, y); y += 18; }  // the owner's purse (role.js); a hand's money is the strip's Fund and Savings, below
   ctx.fillText(`Cargo:   ${cargoUsed()}/${s.cargo}t`, x, y);
   if (s.launcher) ctx.fillText(`Torps:   ${torpsShown()} (F)`, x, y += 18);  // the magazine's size is the owner's (#956)
-  if (hired()) {  // the hand's readouts (readouts.js): the hull is the bar above
+  if (role().record) {  // the hand's readouts (readouts.js): the hull is the bar above
     const y0 = y + 6;
     for (const [k, v] of stripNow().filter(([k]) => k !== 'Hull')) for (const l of wrapText(`${k}: ${v}`, w)) ctx.fillText(l, x, y += 18);
     G.hudStrip = { x, y: y0, w, h: y + 6 - y0 };
