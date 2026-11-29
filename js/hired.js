@@ -177,6 +177,7 @@ function setupHired(o) {
     asked: 0,
     raidTold: false,
     deckTold: false,  // the first deck fight's briefing is given (captains.js deckExplanation, #850)
+    guns: { trim: GUNS.START },  // the guns' trim (guns.js): how true the mounts are, 0 to 1; an old save without it reads GUNS.START (#1413)
     debt: o.debt !== undefined ? o.debt : HIRED_DEBT
   };  // o.debt: a hand put ashore carries what is left (stakes.js)
   applyPapers(st, st.hired, !!(o.putOffBy || o.captainLost || o.carried));  // a hand back at the sign-on after a ship (stakes.js)

@@ -1416,20 +1416,22 @@ function menuFive(lanes, turn) {
   for (let i = 0; out.length < MENU_SHOWN && spun.some(l => l.length > i); i++) for (const l of spun) if (l[i] && out.length < MENU_SHOWN) out.push(l[i]);
   return out;
 }
+// How the slot remembers what it showed: by label, but keeping the guns by a fixed key, since its label says the trim, which a fight in the slot can move (#1413).
+const shownKey = a => (a === ACTIVITIES.guns ? 'guns' : activityLabel(a));
 const baseActivities = () => Object.entries(ACTIVITIES).filter(([id, a]) => role().mayDowntime(id, a, hired() && hired().post)).map(([, a]) => a);  // role.js
 function downtimeFive() {
   const t = G.transit, st = G.state, half = lifeSlot(), ok = a => !a.can || a.can();
   const lanes = [baseActivities().filter(ok), handDowntime().filter(ok), onNow().filter(ok)], every = lanes.flat();
   if (every.length <= MENU_SHOWN) return every;
   t.lifeShown = t.lifeShown || {};
-  const kept = (t.lifeShown[half] || []).map(l => every.find(a => activityLabel(a) === l)).filter(Boolean);
+  const kept = (t.lifeShown[half] || []).map(l => every.find(a => shownKey(a) === l)).filter(Boolean);
   if (kept.length) return kept;
   const turn = st.lifeTurn = (st.lifeTurn || 0) + 1;
   // A move the crew would show you (moves.js) is never left out of the five: the rotation could hide it for a chapter (#850); nor is keeping the guns while
   // they are out of true (guns.js), or the burn's choice between the guns, practice and the crew would come and go with the rotation.
   const due = lanes[0].filter(a => a === ACTIVITIES.teach || a === ACTIVITIES.guns);
   const out = due.length ? [...due, ...menuFive(lanes.map(l => l.filter(a => !due.includes(a))), turn)].slice(0, MENU_SHOWN) : menuFive(lanes, turn);
-  t.lifeShown[half] = out.map(activityLabel);
+  t.lifeShown[half] = out.map(shownKey);
   return out;
 }
 
