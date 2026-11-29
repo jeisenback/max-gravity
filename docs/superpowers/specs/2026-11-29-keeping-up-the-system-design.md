@@ -1,6 +1,6 @@
 # Keeping up the system: the part hunt and the field repair
 
-Date: 2026-11-29. Status: draft, for the owner's approval. Closes the idea in #928, the owner's player report: "Maintaining the post a person is accountable for seems like an interesting system and source of scenes and missions".
+Date: 2026-11-29. Status: approved by the owner, 2026-11-29. Closes the idea in #928, the owner's player report: "Maintaining the post a person is accountable for seems like an interesting system and source of scenes and missions".
 
 ## Intent
 
