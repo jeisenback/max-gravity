@@ -18,7 +18,7 @@ test('gunTrim reads the record, and an old save with no guns reads the start', (
 });
 
 test('full trim is worth today\'s boresight', () => {
-  assert.equal(GUNS.LEVEL_FULL, 1, 'a level up at full trim: the owner\'s choice, 2026-11-28');
+  assert.equal(GUNS.LEVEL_FULL, 1, 'a level up at full trim: the owner\'s choice, 2026-11-28 (#1412)');
   assert.equal(trimLevel(1), GUNS.LEVEL_FULL);
   assert.equal(trimLevel(0), GUNS.LEVEL_ZERO);
   near(trimLevel(0.5), (GUNS.LEVEL_FULL + GUNS.LEVEL_ZERO) / 2, 'halfway between');

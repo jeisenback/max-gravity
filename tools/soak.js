@@ -102,7 +102,10 @@ async function chapter([maxLegs, key, real, postKey, play, order, takeJobs, hook
     const fr = { raids: 0, scrams: 0, hull: 0, fuel: 0, planned: 0, seen: 0, live: 0, lost: 0 };
     const lose = loseBurnDays; loseBurnDays = (t, n) => { fr.lost += n; return lose(t, n); };  // the days a run adds to a burn (engage.js) are counted, so the days as sailed can be told from them
     const trims = [], levels = [];  // at each ship fight's start: the guns' trim, and the hand's gunner level (the marksman pick in it), so what practice earns is scored too
-    if (play) for (const name of ['startShipFight', 'overload']) { const real = window[name]; window[name] = function (...a) { fr[name === 'startShipFight' ? 'raids' : 'scrams']++; if (name === 'startShipFight') { trims.push(gunTrim(hired())); levels.push(skillLevel('gunner') + (handPerk('marksman') ? 1 : 0)); } return real.apply(this, a); }; }
+    if (play) for (const name of ['startShipFight', 'overload']) { const real = window[name]; window[name] = function (...a) { fr[name === 'startShipFight' ? 'raids' : 'scrams']++; if (name !== 'startShipFight') return real.apply(this, a);
+      const trim = gunTrim(hired()), level = skillLevel('gunner') + (handPerk('marksman') ? 1 : 0), had = G.nextEvent, out = real.apply(this, a);
+      if (handOnGuns() && G.nextEvent && G.nextEvent !== had) { trims.push(trim); levels.push(level); }  // a fight fought (a run that got away opens none), with the hand on the guns (#1414)
+      return out; }; }
     const target = typeof HIRED_TARGET === 'undefined' ? 190000 : HIRED_TARGET;
     // The deck fights (deckplanui.js planFightEvent) begun: each is played to its close (planClose sets s.won) or to the hand's death, or the run is bad (below).
     const decks = [];
