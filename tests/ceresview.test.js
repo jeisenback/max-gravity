@@ -48,7 +48,7 @@ test('at Ceres the view is drawn: Ceres time on its clock, the crater floor flat
   assert.equal(r.tag, 'yard', 'business at the yard gate: the co-op\'s office is Ceres\'s `yard` (ports.md, Its scenes\' places)');
 });
 
-test('Ceres\'s own people each have three words for the day; Mei Tan sells a bowl, Yusuf\'s word opens the co-op\'s board, and the nurse sees to a hurt (#1265)', async () => {
+test('Ceres\'s own people each have three words for the day; Mei Tan sells a bowl, Yusuf offers the co-op\'s jobs, and the nurse sees to a hurt (#1265)', async () => {
   const { ev, errors, done } = await open();
   const r = await ev(() => {
     startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
@@ -69,6 +69,6 @@ test('Ceres\'s own people each have three words for the day; Mei Tan sells a bow
   for (const [k, n] of r.words) assert.equal(n, 3, `${k}: three words`);
   for (const [k, t] of Object.entries(r.texts)) { assert.equal(new Set(t).size, 3, `${k}: a different word each day`); for (const x of t) assert.doesNotMatch(x, /[{}]/, k); }
   assert.ok(r.bowl, 'Mei Tan sells a bowl'); assert.match(r.bowl.said, /Mei Tan/); assert.equal(r.bowl.paid, 120); assert.equal(r.bowl.again, true, 'one a day');
-  assert.ok(r.clerk.includes('Ask about work'), `the co-op's board (${r.clerk})`);
+  assert.ok(r.clerk.length > 1 && !r.clerk.includes('Ask about work'), `the co-op's clerk offers its jobs (${r.clerk})`);
   assert.ok(!r.nurseWell.some(l => /seen to/.test(l)), 'no care offered to the well'); assert.ok(r.nurseHurt.some(l => /seen to/.test(l)), 'care while hurt');
 });

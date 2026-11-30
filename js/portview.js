@@ -36,7 +36,7 @@ const PORT_LAYOUTS = {
       // The woman from Surulere's market (daydown.js, #1164): the bay between tenants is hers SELLER_DAYS after the hand mentions her to the yard clerk.
       { key: 'seller', names: 'women', job: 'phone-repair bay', room: 'market', x: 408, name: 'work', view: 'back', hours: [9, 19], due: st => st.sellerAt !== undefined && st.day - st.sellerAt >= SELLER_DAYS },  // `due`: whether they are on the Ring yet
       { key: 'repairer', job: 'repair bay', room: 'market', x: 490, name: 'work', view: 'back', hours: [8, 18] },
-      { key: 'keeper', job: 'keeper of the Gravity Well', room: 'bar', x: 700, name: 'stand', view: 'front', hours: [11, 26] },
+      { key: 'keeper', job: 'keeper of the Gravity Well', room: 'bar', x: 700, name: 'stand', view: 'front', hours: [11, 26], offer: 'round' },
       { key: 'clerk', job: 'yard clerk', room: 'yard', x: 420, name: 'work-sit', view: 'side', face: -1, hours: [7, 19], offer: 'work' },
       { key: 'nurse', job: 'clinic nurse', room: 'clinic', x: 540, name: 'stand', view: 'front', hours: [8, 20], offer: 'care' },
     ],
@@ -74,7 +74,7 @@ const PORT_LAYOUTS = {
     // The port's own people (ports.md, Ceres, Its people): the Warren's keeper, Mei Tan at the noodle stall under the co-op's stair (regulars.md), the co-op's
     // clerk, the lock's warden, Kaur's chief buyer (powers-people.md), the Guild's desk, the clinic's nurse and a stallholder in the market.
     folk: [
-      { key: 'c-keeper', job: 'keeper of the Warren', room: 'bar', x: 600, name: 'stand', view: 'front', hours: [10, 27] },
+      { key: 'c-keeper', job: 'keeper of the Warren', room: 'bar', x: 600, name: 'stand', view: 'front', hours: [10, 27], offer: 'round' },
       { key: 'c-noodles', first: 'Mei', last: 'Tan', job: 'noodle stall', room: 'yard', x: 150, name: 'work', view: 'back', hours: [6, 21], offer: 'bowl' },
       { key: 'c-clerk', first: 'Yusuf', last: 'Okonkwo-Reyes', job: 'the co-op\'s clerk', room: 'yard', x: 280, name: 'stand', view: 'front', hours: [7, 19], offer: 'work' },
       { key: 'c-warden', job: 'warden at the lock', room: 'lock', x: 400, name: 'stand', view: 'front', hours: [0, 24] },
@@ -283,7 +283,6 @@ const PORT_OFFERS = {
       'Mei Tan fills the bowl to the rim. "Last of the pot," she says. "Second shift will want a new one." She puts the water on.',
     ],
   },
-  work: { label: 'Ask about work' },
   care: {
     label: 'Have it seen to ({cost} cr)',
     result: [
@@ -313,9 +312,12 @@ function portWordEvent(f, p, st) {
     st.credits -= PORT_CARE; career().hurtUntil -= PORT_CARE_DAYS;
     return portOfferSay('care', 'result', p, day);
   } });
-  const board = RAIL.find(e => e.tab === 'missions');  // the clerk's word on work: the Missions page, when its entry on the rail is open here
-  if (f.offer === 'work' && board.ready(currentPlanet()) === true) choices.push({ label: portOfferSay('work', 'label', p, day), keep: true, run() { UI.tab = 'missions'; UI.pageOpen = true; return null; } });  // the scene closes onto it
+  if (f.offer === 'work' && hired()) for (const id of jobBoard().ids) {  // the clerk's work: the day's station jobs, the hand's as on the Missions page (jobs.js, #1426)
+    const j = JOBS.find(x => x.id === id);
+    choices.push({ label: `${jobTitle(j)} (${jobTermsLine(j)})`, ...gated(notYet(() => jobBoard().done, 'You have worked a job here today.')), run() { G.nextEvent = jobTake(id); return null; } });  // the scene closes onto the job's first stage
+  }
   if (f.key === 'clerk' && st.metSeller && st.sellerAt === undefined) choices.push({ label: lagosSay('seller.mention'), run() { st.sellerAt = day; return lagosSay('seller.clerk', { first: p.first }); } });  // the woman from Surulere (daydown.js, #1164), once
+  if (f.offer === 'round' && G.patrons && G.barState) choices.push({ label: sceneSay('scene:bar-round', 'label', { cost: fmt(roundCost()) }), ...gated(needCr(roundCost()), notYet(() => G.barState.round, sceneSay('scene:bar-round', 'label.done'))), run: () => buyRound(st) });  // the keeper's round, the Bar page's (bar.js, #1426)
   choices.push({ label: 'Leave them to it', keep: true, run: () => null });
   // A word that is for something the day down led to (daydown.js, #1164), once, which they have whatever you do next: the crayfish brought up from
   // Surulere for Ngozi, the seller's first word in her bay, and what the hand saw of the repairer's or the keeper's life below. Otherwise the day's word.
@@ -692,7 +694,7 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
     const lift = sag((rm.x0 + rm.x1) / 2, rm.level), top = oy + (layout.levels[rm.to !== undefined ? rm.to : rm.level] - 100 - lift) * zoom, floor = oy + (layout.levels[rm.level] - lift) * zoom;
     return { id: rm.id, page: rm.page || null, x: X(rm.x0), y: top, w: (rm.x1 - rm.x0) * zoom, h: floor - top };
   });
-  for (const c of cast) if (c.kind === 'folk') boxes.push({ who: c.who, x: X(c.x) - 14 * zoom, y: oy + (portFloor(layout, c.lv) - 88 - sag(c.x, c.lv)) * zoom, w: 28 * zoom, h: 88 * zoom });  // and the port's own people, for a click on one
+  for (const c of cast) if (c.kind === 'folk' || c.kind === 'patron') boxes.push({ who: c.who, x: X(c.x) - 14 * zoom, y: oy + (portFloor(layout, c.lv) - 88 - sag(c.x, c.lv)) * zoom, w: 28 * zoom, h: 88 * zoom });  // and the port's own people and the bar's patrons, for a click on one (#1426)
   for (const c of cast) boxes.push({ head: { id: c.who, x: X(c.x), y: oy + (portFloor(layout, c.lv) - 92 - sag(c.x, c.lv)) * zoom } });  // and where everyone's head is, for an offer's tag over them (#1192)
   // the room names on their plates, and the frame's bar, at screen size
   g.font = `600 12px ${roomFont}`; g.textBaseline = 'alphabetic';
@@ -824,7 +826,13 @@ Mods.register({
     // A click on one of the port's own people opens their word for the day (#1103), before the room they stand in.
     const point = (e, find) => { const c = e.target; if (!c || c.id !== 'vs' || !c.classList.contains('view') || G.mode !== 'landed' || G.dialog) return null; const r = c.getBoundingClientRect(); return find(G.portRooms, e.clientX - r.left, e.clientY - r.top); };
     const open = room => { const e = room && RAIL.find(x => x.tab === room.page); return e && (!e.shown || e.shown(UI.planet)) && e.ready(UI.planet) === true ? e : null; };
-    const word = b => { if (!b) return null; const planet = currentPlanet(), layout = portLayout(planet, G.state), f = layout && layout.folk.find(x => x.key === b.who); return f && PORT_WORDS[f.key] ? portWordEvent(f, portFolkPerson(planet, f), G.state) : null; };  // one with no words opens nothing  // nothing hit, nothing read (the title screen has no game)
+    const word = b => {
+      if (!b) return null;
+      const pat = b.who.startsWith('patron:') && (G.patrons || []).find(x => !x.cast && `patron:${x.p.id || x.p.first}` === b.who);  // a patron's talk, as the Bar page's Talk (#1426)
+      if (pat) return talkEvent(pat);
+      const planet = currentPlanet(), layout = portLayout(planet, G.state), f = layout && layout.folk.find(x => x.key === b.who);
+      return f && PORT_WORDS[f.key] ? portWordEvent(f, portFolkPerson(planet, f), G.state) : null;
+    };  // one with no words opens nothing  // nothing hit, nothing read (the title screen has no game)
     const tag = (boxes, x, y) => (boxes || []).find(b => b.offer && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) || null;  // an offer's tag (#1192)
     document.addEventListener('click', e => { const t = point(e, (b, x, y) => tag(G.portOfferBoxes, x, y)); if (t) return portOfferTake(t.offer); const ev = word(point(e, portFolkAtPoint)); if (ev) return openEvent(ev); const entry = open(point(e, portRoomAtPoint)); if (entry) UI.act('tab', entry.tab); });
     document.addEventListener('mousemove', e => { if (e.target && e.target.id === 'vs') e.target.style.cursor = point(e, (b, x, y) => tag(G.portOfferBoxes, x, y)) || point(e, portFolkAtPoint) || open(point(e, portRoomAtPoint)) ? 'pointer' : ''; });

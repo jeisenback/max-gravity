@@ -160,5 +160,17 @@
     "file": "js/fightui.js",
     "find": "s.trim = fightTrim(); const trimShift = trimLevel(s.trim);",
     "replace": "s.trim = fightTrim(); const trimShift = 0;"
+  },
+  {
+    "name": "clerk-job-not-once",
+    "file": "js/portview.js",
+    "find": "notYet(() => jobBoard().done",
+    "replace": "notYet(() => false"
+  },
+  {
+    "name": "keeper-round-twice",
+    "file": "js/portview.js",
+    "find": "notYet(() => G.barState.round",
+    "replace": "notYet(() => false"
   }
 ]

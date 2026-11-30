@@ -310,6 +310,23 @@ test('a click on one of the Ring\'s own people opens their word for the day, doc
   assert.deepEqual(errors, []);
 });
 
+test('a click on a patron in the Gravity Well opens their talk, as the Bar page\'s Talk does; a cast patron is never on the view (#1426)', async () => {
+  const { page, ev, errors, done } = await open({ viewport: { width: 1440, height: 900 } });
+  await ev(() => { startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent(); G.portHour = 20; G.portWalkers = null; UI.act('closePage'); });
+  await frames(page, 3);
+  const pt = await ev(() => { const c = document.getElementById('vs').getBoundingClientRect(), b = G.portRooms.find(x => x.who && x.who.startsWith('patron:')); return b && { x: c.left + b.x + b.w / 2, y: c.top + b.y + b.h / 2, who: b.who }; });
+  assert.ok(pt, 'a patron at the bar in the evening');
+  await page.mouse.click(pt.x, pt.y); await frames(page, 2);
+  const r = await ev(who => {
+    const id = x => `patron:${x.p.id || x.p.first}`, pat = G.patrons.find(x => id(x) === who);
+    return { title: G.dialog && G.dialog.event.title, want: talkEvent(pat).title, cast: G.patrons.filter(x => x.cast).map(id).filter(i => G.portRooms.some(b => b.who === i)) };
+  }, pt.who);
+  await done();
+  assert.equal(r.title, r.want, 'their talk opened');
+  assert.deepEqual(r.cast, [], 'a cast patron is never a box on the view');
+  assert.deepEqual(errors, []);
+});
+
 test('the Ring\'s own people sell the hand what they sell: a plate at Ngozi\'s once a day, which Tomas likes once a visit, and the nurse\'s care while the hand is hurt (#1103)', async () => {
   const { ev, errors, done } = await open();
   const r = await ev(() => {
@@ -345,20 +362,53 @@ test('the Ring\'s own people sell the hand what they sell: a plate at Ngozi\'s o
   assert.deepEqual(errors, []);
 });
 
-test('the yard clerk\'s word on work opens the Missions page, with the station\'s jobs on it (#1103)', async () => {
+test('the yard clerk offers the day\'s station jobs, one a day, in place of the Missions page; a job taken opens its first stage at once (#1426)', async () => {
   const { ev, errors, done } = await open({ viewport: { width: 1440, height: 900 } });
   const r = await ev(() => {
     startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
     UI.act('closePage');
-    const planet = currentPlanet(), f = portLayout(planet).folk.find(x => x.key === 'clerk'), e = portWordEvent(f, portFolkPerson(planet, f), G.state);
-    openEvent(e);
-    const labels = G.dialog.choices.map(c => c.label);
+    const planet = currentPlanet(), f = portLayout(planet).folk.find(x => x.key === 'clerk'), clerk = () => portWordEvent(f, portFolkPerson(planet, f), G.state);
+    const want = jobBoard().ids.map(id => { const j = JOBS.find(x => x.id === id); return `${jobTitle(j)} (${jobTermsLine(j)})`; });
+    openEvent(clerk());
+    const labels = G.dialog.choices.map(c => c.label), stage0 = jobStage(JOBS.find(x => x.id === jobBoard().ids[0]), 0).title;
     UI.act('choose', 0);
-    return { labels, open: !!G.dialog, tab: UI.tab, page: UI.pageOpen, body: (document.querySelector('.page .body') || {}).getAttribute('aria-label') };
+    const title = G.dialog && G.dialog.event.title, worked = jobBoard().done;
+    while (G.dialog) finishEvent();
+    const c = clerk().choices[0];
+    return { labels, want, title, stage0, worked, again: { can: c.can(), why: c.why() } };
   });
   await done();
-  assert.deepEqual(r.labels, ['Ask about work', 'Leave them to it']);
-  assert.deepEqual([r.open, r.tab, r.page, r.body], [false, 'missions', true, 'Missions'], 'the scene closes onto the Missions page');
+  assert.deepEqual(r.labels, [...r.want, 'Leave them to it'], 'the day\'s jobs, then leaving them to it');
+  assert.equal(r.title, r.stage0, 'the job\'s first stage opened at once');
+  assert.equal(r.worked, true);
+  assert.deepEqual(r.again, { can: false, why: 'You have worked a job here today.' });
+  assert.deepEqual(errors, []);
+});
+
+test('the keeper of the Gravity Well sells a round for the house, once a visit, as the Bar page does (#1426)', async () => {
+  const { ev, errors, done } = await open();
+  const r = await ev(() => {
+    startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+    const st = G.state, planet = currentPlanet(), f = portLayout(planet).folk.find(x => x.key === 'keeper'), keeper = () => portWordEvent(f, portFolkPerson(planet, f), st);
+    const isRound = c => /^Buy a round/.test(c.label), bought = sceneSay('scene:bar-round', 'label.done');
+    st.credits = 50000;
+    const e = keeper(), i = e.choices.findIndex(isRound), cost = roundCost(), c0 = st.credits;
+    const out = { label: i >= 0 && e.choices[i].label, want: sceneSay('scene:bar-round', 'label', { cost: fmt(cost) }) };
+    openEvent(e); UI.act('choose', i);
+    out.paid = c0 - st.credits; out.cost = cost; out.text = document.getElementById('event-result').textContent; out.note = G.barState.note; out.round = G.barState.round;
+    while (G.dialog) finishEvent();
+    const again = keeper().choices.find(isRound); out.again = { can: again.can(), why: again.why(), bought };
+    out.page = barHtml().includes(bought);
+    G.barState.round = false; st.credits = 100; out.poor = keeper().choices.find(isRound).why();
+    return out;
+  });
+  await done();
+  assert.equal(r.label, r.want, 'the Bar page\'s own button, at its price');
+  assert.equal(r.paid, r.cost, 'the round\'s cost, from the hand\'s savings');
+  assert.equal(r.text, r.note, 'what the room says'); assert.equal(r.round, true);
+  assert.deepEqual(r.again, { can: false, why: r.again.bought, bought: r.again.bought }, 'once a visit');
+  assert.equal(r.page, true, 'the Bar page shows it bought');
+  assert.match(r.poor, /this costs/);
   assert.deepEqual(errors, []);
 });
 
