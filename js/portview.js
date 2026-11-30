@@ -317,7 +317,7 @@ function portWordEvent(f, p, st) {
     choices.push({ label: `${jobTitle(j)} (${jobTermsLine(j)})`, ...gated(notYet(() => jobBoard().done, 'You have worked a job here today.')), run() { G.nextEvent = jobTake(id); return null; } });  // the scene closes onto the job's first stage
   }
   if (f.key === 'clerk' && st.metSeller && st.sellerAt === undefined) choices.push({ label: lagosSay('seller.mention'), run() { st.sellerAt = day; return lagosSay('seller.clerk', { first: p.first }); } });  // the woman from Surulere (daydown.js, #1164), once
-  if (f.offer === 'round') choices.push({ label: sceneSay('scene:bar-round', 'label', { cost: fmt(roundCost()) }), ...gated(needCr(roundCost()), notYet(() => G.barState.round, sceneSay('scene:bar-round', 'label.done'))), run: () => buyRound(st) });  // the keeper's round, the Bar page's (bar.js, #1426)
+  if (f.offer === 'round' && G.patrons && G.barState) choices.push({ label: sceneSay('scene:bar-round', 'label', { cost: fmt(roundCost()) }), ...gated(needCr(roundCost()), notYet(() => G.barState.round, sceneSay('scene:bar-round', 'label.done'))), run: () => buyRound(st) });  // the keeper's round, the Bar page's (bar.js, #1426)
   choices.push({ label: 'Leave them to it', keep: true, run: () => null });
   // A word that is for something the day down led to (daydown.js, #1164), once, which they have whatever you do next: the crayfish brought up from
   // Surulere for Ngozi, the seller's first word in her bay, and what the hand saw of the repairer's or the keeper's life below. Otherwise the day's word.
