@@ -143,7 +143,14 @@ const atJob = a => a.planet === G.state.planet && a.sid === G.state.systemId;
 // The far end: the job's first scene, in the landing's queue or now.
 function startAway(h, i) {
   const a = h.away.splice(i, 1)[0], ev = a.arc ? arcBeginning(a) : jobStage(awayJob(a), 0, a.ctx);  // an arc begins with its own first scene (arcs.js)
+  if (ev) ev.away = a;  // the job it is, for a tag on a port's view that lapses untaken (awayBack)
   offerScene('business', ev);  // at a landing, in its turn (#1096); from the Missions page, at once
+}
+// A job's first scene that waited as a tag on a port's view and lapsed untaken, at the night or as the ship sails, goes back on the Missions page,
+// still agreed: Go to it there, or the next landing at its port plays it again (#1430).
+function awayBack(ev) {
+  const a = ev && ev.away, h = a && hired();
+  if (h && !(h.away || []).includes(a)) (h.away = h.away || []).push(a);
 }
 
 // ---------- the board and the far end ----------
