@@ -24175,6 +24175,23 @@
    {
     "i": 0,
     "roll": 0.5,
+    "text": "You buy a round for the house. Someone at the bar lifts a glass to you, and leans over: \"Customs on The Rook seized a shipment of Medical Supplies. The buyers there are short.\"",
+    "mem": [
+     "9 Jul 2214: Visited their mother in Ebute Metta.",
+     "9 Jul 2214: You bought the room a round at The Gravity Well.",
+     "9 Jul 2214: You bought the room a round at The Gravity Well."
+    ],
+    "fx": {
+     "credits": -2000,
+     "p6": 1,
+     "p7": 1,
+     "p8": 1
+    },
+    "next": null
+   },
+   {
+    "i": 1,
+    "roll": 0.5,
     "text": null,
     "mem": [
      "9 Jul 2214: Visited their mother in Ebute Metta."
@@ -24188,6 +24205,7 @@
   "title": "Obinna Balogun",
   "text": "\"You saw my mother.\" Obinna puts a glass in front of you and doesn't charge for it. \"She sends me a message every Sunday to ask when I'm coming down. I'm coming down in June.\" Obinna wipes the copper. \"I've been coming down in June for three years.\"",
   "labels": [
+   "Buy a round for the house (2,000 cr)",
    "Leave them to it"
   ]
  },
@@ -24264,7 +24282,7 @@
      "title": "The Heat Sink: Kwame Haddad",
      "text": "Kwame Haddad nods at you.",
      "labels": [
-      "Ask Kwame about their work",
+      "Ask about Hermes Foundry",
       "Sit with Kwame and say nothing",
       "Buy Kwame a drink (200 cr)",
       "Leave them to their drink"
@@ -24274,28 +24292,25 @@
      {
       "j": 0,
       "roll": 0.5,
-      "text": "Kwame thinks about it. \"A company on Europa has bought up the local Water for a contract of its own.\" \"And,\" Kwame says, before you can answer, \"A trade fair on Titan brought in more Medical Supplies than anyone there can buy.\""
+      "text": "Kwame thinks about it. \"The governor's office on The Rook is buying Water for a reception, over the odds.\" \"And,\" Kwame says, before you can answer, \"A big output of Food on Juno Commons has the market there swamped.\""
      },
      {
       "j": 1,
       "roll": 0.5,
-      "text": "Kwame asks whether your hold gets inspected at every port, or just some.",
-      "mem": [
-       "9 Jul 2214: You bought me a drink at The Heat Sink."
-      ]
+      "text": "Kwame sets a photo on the bar between you, and you both look at it. Kwame talks over the end of it."
      },
      {
       "j": 2,
       "roll": 0.5,
-      "text": "Kwame asks whether your hold gets inspected at every port, or just some.",
+      "text": "\"I wasn't going to do this for long,\" Kwame says. \"That was nine years ago.\" Kwame tells the next table about it, and you're in the story.",
       "mem": [
-       "9 Jul 2214: You bought me a drink at The Heat Sink."
+       "9 Jul 2214: You asked about my work, and listened."
       ]
      },
      {
       "j": 3,
       "roll": 0.5,
-      "text": "\"If you're ever on Hermes Foundry,\" Kwame says, and doesn't finish."
+      "text": "\"Oh, one more thing,\" Kwame says, and it's three more things, and you're at the door before the last one."
      }
     ]
    },
@@ -24338,9 +24353,9 @@
      "title": "The Gravity Well: Grace Obi-Hartmann",
      "text": "Grace Obi-Hartmann nods at you. Since you were last here, Grace has the clinic's tender papers spread on the end of the bar and is reading every clause.",
      "labels": [
+      "Buy Grace a drink (200 cr)",
+      "Ask what's wrong",
       "Play Grace at cards (2000 cr) [50%]",
-      "Ask Grace about their work",
-      "Ask what they've heard",
       "Leave them to their drink"
      ]
     },
@@ -24348,28 +24363,28 @@
      {
       "j": 0,
       "roll": 0.5,
-      "text": "Grace leans in. \"Here's one for you,\" they say: \"A festival on Ceres Station has used up the Food, and the next shipment is a month out.\" Grace asks if your ship's taking on hands.",
-      "mem": [
-       "9 Jul 2214: You bought me a drink at The Gravity Well."
-      ]
+      "text": "Grace thinks about it. \"Word on Mars is that a batch of Food is contaminated. Nobody's shown it is, but the price there has dropped.\""
      },
      {
       "j": 1,
       "roll": 0.5,
-      "text": "Grace does sums on a pay slip for twenty minutes, and at the end underlines one figure twice. Grace smiles, the first time tonight.",
+      "text": "Grace points out the table where the agency man sits on Fridays, when he does the sign-ons. Grace smiles, the first time tonight.",
       "mem": [
-       "9 Jul 2214: You sat with me and didn't make me talk."
+       "9 Jul 2214: You asked about the place."
       ]
      },
      {
       "j": 2,
       "roll": 0.5,
-      "text": "Grace thinks about it. \"Word on Titan is that a batch of Medical Supplies is contaminated. Nobody's shown it is, but the price there has dropped.\""
+      "text": "Grace plays you a message from Hermes Foundry: an old man in a kitchen, reading out the football scores. \"My dad. He records them twice, in case the first one doesn't go.\"",
+      "mem": [
+       "9 Jul 2214: You let me go on about Hermes Foundry."
+      ]
      },
      {
       "j": 3,
       "roll": 0.5,
-      "text": "\"If you're ever on Hermes Foundry,\" Grace says, and doesn't finish."
+      "text": "\"Your round next time,\" Grace says."
      }
     ]
    },
@@ -24412,9 +24427,9 @@
      "title": "The Heat Sink: Kwame Haddad",
      "text": "Kwame Haddad nods at you.",
      "labels": [
-      "Ask about the posting",
+      "Buy Kwame a drink (200 cr)",
+      "Ask what they've heard",
       "Ask about Hermes Foundry",
-      "Sit with Kwame and say nothing",
       "Leave them to their drink"
      ]
     },
@@ -24422,17 +24437,26 @@
      {
       "j": 0,
       "roll": 0.5,
-      "text": "Kwame sets a photo on the bar between you, and you both look at it. Kwame talks over the end of it."
+      "text": "Kwame plays you a message from Hermes Foundry: an old man in a kitchen, reading out the football scores. \"My dad. He records them twice, in case the first one doesn't go.\"",
+      "mem": [
+       "9 Jul 2214: You let me go on about Hermes Foundry."
+      ]
      },
      {
       "j": 1,
       "roll": 0.5,
-      "text": "Kwame wins 2,000 cr, and puts it in an envelope with a name on it. You finish the glass."
+      "text": "Kwame asks whether your hold gets inspected at every port, or just some.",
+      "mem": [
+       "9 Jul 2214: You bought me a drink at The Heat Sink."
+      ]
      },
      {
       "j": 2,
       "roll": 0.5,
-      "text": "You ask, and Kwame puts down the glass."
+      "text": "Kwame asks whether your hold gets inspected at every port, or just some.",
+      "mem": [
+       "9 Jul 2214: You bought me a drink at The Heat Sink."
+      ]
      },
      {
       "j": 3,
@@ -24480,9 +24504,9 @@
      "title": "The Heat Sink: Ravi Achebe",
      "text": "Ravi Achebe nods at you.",
      "labels": [
-      "Buy Ravi a drink (200 cr)",
       "Sit with Ravi and say nothing",
-      "Ask what they've heard",
+      "Buy Ravi a drink (200 cr)",
+      "Ask Ravi about this place",
       "Leave them to their drink"
      ]
     },
@@ -24490,9 +24514,9 @@
      {
       "j": 0,
       "roll": 0.5,
-      "text": "Ravi asks about your ship: the drive, the crew, the run, what the captain pays. When you tell them what a hand clears after deductions, they work it out again on a napkin.",
+      "text": "\"I wasn't going to do this for long,\" Ravi says. \"That was nine years ago.\" Ravi asks a question about it, and then another.",
       "mem": [
-       "9 Jul 2214: You bought me a drink at The Heat Sink."
+       "9 Jul 2214: You asked about my work, and listened."
       ]
      },
      {
@@ -24506,7 +24530,7 @@
      {
       "j": 2,
       "roll": 0.5,
-      "text": "Ravi holds the glass in both hands. \"My contract's up at the next port,\" they say. \"They said they'd tell me by now.\"",
+      "text": "Ravi asks about your ship: the drive, the crew, the run, what the captain pays. When you tell them what a hand clears after deductions, they work it out again on a napkin.",
       "mem": [
        "9 Jul 2214: You bought me a drink at The Heat Sink."
       ]
@@ -24514,7 +24538,7 @@
      {
       "j": 3,
       "roll": 0.5,
-      "text": "\"Which way are you headed?\" Ravi asks, as you go."
+      "text": "Ravi half stands when you do, and sits again. \"Right. Yes. Safe burn.\""
      }
     ]
    },
@@ -24557,9 +24581,9 @@
      "title": "The Heat Sink: Kwame Haddad",
      "text": "Kwame Haddad nods at you.",
      "labels": [
-      "Ask Kwame about their work",
-      "Buy Kwame a drink (200 cr)",
+      "Ask what they've heard",
       "Sit with Kwame and say nothing",
+      "Play Kwame at cards (2000 cr) [50%]",
       "Leave them to their drink"
      ]
     },
@@ -24567,12 +24591,18 @@
      {
       "j": 0,
       "roll": 0.5,
-      "text": "You ask, and Kwame puts down the glass."
+      "text": "Kwame asks whether your hold gets inspected at every port, or just some.",
+      "mem": [
+       "12 Jul 2214: You bought me a drink at The Heat Sink."
+      ]
      },
      {
       "j": 1,
       "roll": 0.5,
-      "text": "You ask, and Kwame puts down the glass."
+      "text": "\"I wasn't going to do this for long,\" Kwame says. \"That was nine years ago.\" Kwame tells the next table about it, and you're in the story.",
+      "mem": [
+       "12 Jul 2214: You asked about my work, and listened."
+      ]
      },
      {
       "j": 2,
@@ -24582,7 +24612,7 @@
      {
       "j": 3,
       "roll": 0.5,
-      "text": "\"If you're ever on Hermes Foundry,\" Kwame says, and doesn't finish."
+      "text": "\"Oh, one more thing,\" Kwame says, and it's three more things, and you're at the door before the last one."
      }
     ]
    },
@@ -24654,9 +24684,9 @@
      "title": "The Heat Sink: Kwame Haddad",
      "text": "Kwame Haddad nods at you.",
      "labels": [
+      "Ask Kwame about this place",
       "Sit with Kwame and say nothing",
-      "Ask about Hermes Foundry",
-      "Ask Kwame about their work",
+      "Ask about the posting",
       "Leave them to their drink"
      ]
     },
@@ -24664,7 +24694,10 @@
      {
       "j": 0,
       "roll": 0.5,
-      "text": "Kwame thinks about it. \"Three haulers just unloaded Medical Supplies on Boneyard. Prices there are collapsing.\" \"And,\" Kwame says, before you can answer, \"A ship carrying Electronics to Titan was taken by raiders two weeks ago. Nothing's come in since.\""
+      "text": "Kwame plays you a message from Hermes Foundry: an old man in a kitchen, reading out the football scores. \"My dad. He records them twice, in case the first one doesn't go.\"",
+      "mem": [
+       "9 Jul 2214: You let me go on about Hermes Foundry."
+      ]
      },
      {
       "j": 1,
@@ -24677,12 +24710,12 @@
      {
       "j": 2,
       "roll": 0.5,
-      "text": "Kwame keeps talking, and keeps winning. \"Sorry, was that a raise? That's 2,000, then.\" You finish the glass."
+      "text": "You ask, and Kwame puts down the glass."
      },
      {
       "j": 3,
       "roll": 0.5,
-      "text": "\"Oh, one more thing,\" Kwame says, and it's three more things, and you're at the door before the last one."
+      "text": "\"If you're ever on Hermes Foundry,\" Kwame says, and doesn't finish."
      }
     ]
    },
@@ -24754,9 +24787,9 @@
      "title": "The Heat Sink: Kwame Haddad",
      "text": "Kwame Haddad nods at you.",
      "labels": [
-      "Ask about Hermes Foundry",
-      "Sit with Kwame and say nothing",
-      "Ask what they've heard",
+      "Buy Kwame a drink (200 cr)",
+      "Ask Kwame about their work",
+      "Ask Kwame about this place",
       "Leave them to their drink"
      ]
     },
@@ -24764,28 +24797,28 @@
      {
       "j": 0,
       "roll": 0.5,
+      "text": "You ask, and Kwame puts down the glass."
+     },
+     {
+      "j": 1,
+      "roll": 0.5,
       "text": "Kwame plays you a message from Hermes Foundry: an old man in a kitchen, reading out the football scores. \"My dad. He records them twice, in case the first one doesn't go.\"",
       "mem": [
        "20 Jul 2214: You let me go on about Hermes Foundry."
       ]
      },
      {
-      "j": 1,
-      "roll": 0.5,
-      "text": "\"I wasn't going to do this for long,\" Kwame says. \"That was nine years ago.\" Kwame tells the next table about it, and you're in the story.",
-      "mem": [
-       "20 Jul 2214: You asked about my work, and listened."
-      ]
-     },
-     {
       "j": 2,
       "roll": 0.5,
-      "text": "Kwame lasts about a minute. \"Sorry. Is this a quiet thing? I can do quiet.\" They last another minute. Kwame talks over the end of it."
+      "text": "Kwame plays you a message from Hermes Foundry: an old man in a kitchen, reading out the football scores. \"My dad. He records them twice, in case the first one doesn't go.\"",
+      "mem": [
+       "20 Jul 2214: You let me go on about Hermes Foundry."
+      ]
      },
      {
       "j": 3,
       "roll": 0.5,
-      "text": "\"If you're ever on Hermes Foundry,\" Kwame says, and doesn't finish."
+      "text": "\"Oh, one more thing,\" Kwame says, and it's three more things, and you're at the door before the last one."
      }
     ]
    },
@@ -24835,9 +24868,9 @@
      "title": "The Heat Sink: Kwame Haddad",
      "text": "Kwame Haddad nods at you.",
      "labels": [
-      "Ask about Hermes Foundry",
-      "Sit with Kwame and say nothing",
       "Ask Kwame about their work",
+      "Ask about the posting",
+      "Sit with Kwame and say nothing",
       "Leave them to their drink"
      ]
     },
@@ -24845,28 +24878,25 @@
      {
       "j": 0,
       "roll": 0.5,
-      "text": "Kwame takes 2,000 cr off you, and spends some of it on your next drink. You finish the glass."
+      "text": "Kwame thinks about it. \"A company on Pallas Refinery has bought up the local Electronics for a contract of its own.\" \"And,\" Kwame says, before you can answer, \"A ship carrying Medical Supplies to Titan was taken by raiders two weeks ago. Nothing's come in since.\""
      },
      {
       "j": 1,
       "roll": 0.5,
-      "text": "Kwame plays you a message from Hermes Foundry: an old man in a kitchen, reading out the football scores. \"My dad. He records them twice, in case the first one doesn't go.\"",
-      "mem": [
-       "9 Jul 2214: You let me go on about Hermes Foundry."
-      ]
+      "text": "Kwame thinks about it. \"A warehouse on Ironheart is being cleared in a hurry, and the Medical Supplies is going for whatever anyone will pay.\" \"And,\" Kwame says, before you can answer, \"A new import tax on Electronics at Pallas Refinery has the traders holding back, and the price there is up.\""
      },
      {
       "j": 2,
       "roll": 0.5,
-      "text": "Kwame plays you a message from Hermes Foundry: an old man in a kitchen, reading out the football scores. \"My dad. He records them twice, in case the first one doesn't go.\"",
+      "text": "Kwame asks whether your hold gets inspected at every port, or just some.",
       "mem": [
-       "9 Jul 2214: You let me go on about Hermes Foundry."
+       "9 Jul 2214: You bought me a drink at The Heat Sink."
       ]
      },
      {
       "j": 3,
       "roll": 0.5,
-      "text": "\"If you're ever on Hermes Foundry,\" Kwame says, and doesn't finish."
+      "text": "\"Oh, one more thing,\" Kwame says, and it's three more things, and you're at the door before the last one."
      }
     ]
    },
@@ -24909,9 +24939,9 @@
      "title": "The Heat Sink: Kwame Haddad",
      "text": "Kwame Haddad nods at you.",
      "labels": [
-      "Ask about the posting",
-      "Sit with Kwame and say nothing",
       "Ask about Hermes Foundry",
+      "Sit with Kwame and say nothing",
+      "Ask Kwame about this place",
       "Leave them to their drink"
      ]
     },
@@ -24927,15 +24957,18 @@
      {
       "j": 1,
       "roll": 0.5,
-      "text": "\"I wasn't going to do this for long,\" Kwame says. \"That was nine years ago.\" Kwame tells the next table about it, and you're in the story.",
+      "text": "Kwame plays you a message from Hermes Foundry: an old man in a kitchen, reading out the football scores. \"My dad. He records them twice, in case the first one doesn't go.\"",
       "mem": [
-       "6 Jan 2215: You asked about my work, and listened."
+       "6 Jan 2215: You let me go on about Hermes Foundry."
       ]
      },
      {
       "j": 2,
       "roll": 0.5,
-      "text": "Kwame lasts about a minute. \"Sorry. Is this a quiet thing? I can do quiet.\" They last another minute. Kwame talks over the end of it."
+      "text": "Kwame plays you a message from Hermes Foundry: an old man in a kitchen, reading out the football scores. \"My dad. He records them twice, in case the first one doesn't go.\"",
+      "mem": [
+       "6 Jan 2215: You let me go on about Hermes Foundry."
+      ]
      },
      {
       "j": 3,
@@ -24983,9 +25016,9 @@
      "title": "The Heat Sink: Kwame Haddad",
      "text": "Kwame Haddad nods at you.",
      "labels": [
-      "Ask what they've heard",
-      "Buy Kwame a drink (200 cr)",
       "Sit with Kwame and say nothing",
+      "Ask about Hermes Foundry",
+      "Buy Kwame a drink (200 cr)",
       "Leave them to their drink"
      ]
     },
@@ -24993,31 +25026,31 @@
      {
       "j": 0,
       "roll": 0.5,
-      "text": "Kwame plays you a message from Hermes Foundry: an old man in a kitchen, reading out the football scores. \"My dad. He records them twice, in case the first one doesn't go.\"",
+      "text": "Kwame asks whether your hold gets inspected at every port, or just some.",
       "mem": [
-       "16 Aug 2214: You let me go on about Hermes Foundry."
+       "16 Aug 2214: You bought me a drink at The Heat Sink."
       ]
      },
      {
       "j": 1,
       "roll": 0.5,
-      "text": "Kwame plays you a message from Hermes Foundry: an old man in a kitchen, reading out the football scores. \"My dad. He records them twice, in case the first one doesn't go.\"",
+      "text": "Kwame asks whether your hold gets inspected at every port, or just some.",
       "mem": [
-       "16 Aug 2214: You let me go on about Hermes Foundry."
+       "16 Aug 2214: You bought me a drink at The Heat Sink."
       ]
      },
      {
       "j": 2,
       "roll": 0.5,
-      "text": "Kwame plays you a message from Hermes Foundry: an old man in a kitchen, reading out the football scores. \"My dad. He records them twice, in case the first one doesn't go.\"",
+      "text": "Kwame asks whether your hold gets inspected at every port, or just some.",
       "mem": [
-       "16 Aug 2214: You let me go on about Hermes Foundry."
+       "16 Aug 2214: You bought me a drink at The Heat Sink."
       ]
      },
      {
       "j": 3,
       "roll": 0.5,
-      "text": "\"If you're ever on Hermes Foundry,\" Kwame says, and doesn't finish."
+      "text": "\"Oh, one more thing,\" Kwame says, and it's three more things, and you're at the door before the last one."
      }
     ]
    },
@@ -25060,9 +25093,9 @@
      "title": "The Heat Sink: Kwame Haddad",
      "text": "Kwame Haddad nods at you.",
      "labels": [
-      "Ask about Hermes Foundry",
-      "Play Kwame at cards (2000 cr) [50%]",
+      "Ask what they've heard",
       "Sit with Kwame and say nothing",
+      "Ask about Hermes Foundry",
       "Leave them to their drink"
      ]
     },
@@ -25070,23 +25103,20 @@
      {
       "j": 0,
       "roll": 0.5,
-      "text": "Kwame lasts about a minute. \"Sorry. Is this a quiet thing? I can do quiet.\" They last another minute. Kwame talks over the end of it."
+      "text": "\"I wasn't going to do this for long,\" Kwame says. \"That was nine years ago.\" Kwame tells the next table about it, and you're in the story.",
+      "mem": [
+       "9 Jul 2214: You asked about my work, and listened."
+      ]
      },
      {
       "j": 1,
       "roll": 0.5,
-      "text": "Kwame plays you a message from Hermes Foundry: an old man in a kitchen, reading out the football scores. \"My dad. He records them twice, in case the first one doesn't go.\"",
-      "mem": [
-       "9 Jul 2214: You let me go on about Hermes Foundry."
-      ]
+      "text": "Kwame sets a photo on the bar between you, and you both look at it. Kwame talks over the end of it."
      },
      {
       "j": 2,
       "roll": 0.5,
-      "text": "Kwame asks whether your hold gets inspected at every port, or just some.",
-      "mem": [
-       "9 Jul 2214: You bought me a drink at The Heat Sink."
-      ]
+      "text": "You ask, and Kwame puts down the glass."
      },
      {
       "j": 3,
@@ -25389,7 +25419,7 @@
    {
     "i": 0,
     "roll": 0.5,
-    "text": "Mateo signs off at the dock office with one bag and leaves the rest to go on in the hold, tagged for the next port. Hana is on the corridor deck that night with a bucket, at the plate where the fight was. The new slicer, Ravi, comes aboard with the hiring slip still in hand and has to step over the bucket.",
+    "text": "Mateo signs off at the dock office with one bag and leaves the rest to go on in the hold, tagged for the next port. Hana is on the corridor deck that night with a bucket, at the plate where the fight was. The new slicer, Nadia, comes aboard with the hiring slip still in hand and has to step over the bucket.",
     "mem": [
      "10 Jul 2214: Hana and I couldn't share a ship, and you let me go.",
      "10 Jul 2214: You kept me aboard when Mateo and I couldn't share a ship."
@@ -25410,7 +25440,7 @@
    {
     "i": 1,
     "roll": 0.5,
-    "text": "Hana signs off at the dock office with one bag and leaves the rest to go on in the hold, tagged for the next port. Mateo is on the corridor deck that night with a bucket, at the plate where the fight was. The new deckhand, Priya, comes aboard with the hiring slip still in hand and has to step over the bucket.",
+    "text": "Hana signs off at the dock office with one bag and leaves the rest to go on in the hold, tagged for the next port. Mateo is on the corridor deck that night with a bucket, at the plate where the fight was. The new deckhand, Daniel, comes aboard with the hiring slip still in hand and has to step over the bucket.",
     "mem": [
      "10 Jul 2214: You kept me aboard when Hana and I couldn't share a ship.",
      "10 Jul 2214: Mateo and I couldn't share a ship, and you let me go."
@@ -25457,7 +25487,7 @@
    {
     "i": 0,
     "roll": 0.5,
-    "text": "Mateo is down the ramp again in ten minutes with everything rolled in a blanket and walks off along the dock toward the tug office. Hana is already back up the ramp, asking the dock hand what time the fuel comes. By the next watch bell a new slicer, Ravi, has signed on for the berth.",
+    "text": "Mateo is down the ramp again in ten minutes with everything rolled in a blanket and walks off along the dock toward the tug office. Hana is already back up the ramp, asking the dock hand what time the fuel comes. By the next watch bell a new slicer, Aiko, has signed on for the berth.",
     "mem": [
      "11 Jul 2214: Hana and I couldn't share a ship, and you let me go.",
      "11 Jul 2214: You kept me aboard when Mateo and I couldn't share a ship."
@@ -25478,7 +25508,7 @@
    {
     "i": 1,
     "roll": 0.5,
-    "text": "Hana is down the ramp again in ten minutes with everything rolled in a blanket and walks off along the dock toward the tug office. Mateo is already back up the ramp, asking the dock hand what time the fuel comes. By the next watch bell a new deckhand, Ravi, has signed on for the berth.",
+    "text": "Hana is down the ramp again in ten minutes with everything rolled in a blanket and walks off along the dock toward the tug office. Mateo is already back up the ramp, asking the dock hand what time the fuel comes. By the next watch bell a new deckhand, Kwame, has signed on for the berth.",
     "mem": [
      "11 Jul 2214: You kept me aboard when Hana and I couldn't share a ship.",
      "11 Jul 2214: Mateo and I couldn't share a ship, and you let me go."
@@ -26067,99 +26097,19 @@
    {
     "i": 0,
     "roll": 0,
-    "text": "Battle stations. The Pirate \"Crimson Debt\" made the intercept.",
+    "text": "Battle stations. The Pirate \"Crimson Hook\" made the intercept.",
     "next": null
    },
    {
     "i": 0,
     "roll": 0.99,
-    "text": "Battle stations. The Pirate \"Rusted Vulture\" made the intercept.",
+    "text": "Battle stations. The Pirate \"Bitter Hook\" made the intercept.",
     "next": null
    },
    {
     "i": 1,
     "roll": 0,
-    "text": "Mate1 runs, but the Pirate \"Black Hook\" gets a burst in first. Battle stations.",
-    "next": null
-   },
-   {
-    "i": 1,
-    "roll": 0.99,
-    "text": "Mate1 winds the drive past the redline and opens the range. Their plume fades.",
-    "next": null
-   },
-   {
-    "i": 2,
-    "roll": 0,
-    "text": "You transfer 5,000 cr. Their plume swings away.",
-    "fx": {
-     "credits": -5000
-    },
-    "next": null
-   },
-   {
-    "i": 2,
-    "roll": 0.99,
-    "text": "You transfer 5,000 cr. Their plume swings away.",
-    "fx": {
-     "credits": -5000
-    },
-    "next": null
-   },
-   {
-    "i": 3,
-    "roll": 0,
-    "text": "{crew}'s fake transponder reads as one of their own. The plume swings away.",
-    "next": null
-   },
-   {
-    "i": 3,
-    "roll": 0.99,
-    "text": "They see through it. Battle stations. The Pirate \"Crimson Vulture\" made the intercept.",
-    "next": null
-   },
-   {
-    "i": 4,
-    "roll": 0,
-    "text": "The burst crosses her bow at a kilometer. She comes off her line, and on the open band a voice asks whether you are always this friendly. Her guns are still warm. Battle stations.",
-    "next": null
-   },
-   {
-    "i": 4,
-    "roll": 0.99,
-    "text": "The burst goes wide. She has your range by then, and her answer comes back across the hull in three places. Battle stations.",
-    "next": null
-   }
-  ],
-  "title": "Contact",
-  "text": "Sensors: a drive plume at 3,600 km, on an intercept course. No transponder. The plume signature says pirate.",
-  "labels": [
-   "Battle stations (you take the guns)",
-   "Burn hard to outrun them [52%; if it fails: hull damage, and the fight anyway]",
-   "Pay them off (10% of your credits, at least 5,000)",
-   "[{crew}] Spoof a pirate transponder",
-   "[Gunner] Put a burst across her bow [65%; opens the range]"
-  ]
- },
- {
-  "id": "scene:contact:pirate:pilot",
-  "plays": [
-   {
-    "i": 0,
-    "roll": 0,
-    "text": "Battle stations. The Pirate \"Bitter Vulture\" made the intercept.",
-    "next": null
-   },
-   {
-    "i": 0,
-    "roll": 0.99,
-    "text": "Battle stations. The Pirate \"Crimson Tooth\" made the intercept. Her crew have done this before.",
-    "next": null
-   },
-   {
-    "i": 1,
-    "roll": 0,
-    "text": "Mate1 runs, but the Pirate \"Black Debt\" gets a burst in first. Battle stations.",
+    "text": "Mate1 runs, but the Pirate \"Crimson Vulture\" gets a burst in first. Battle stations.",
     "next": null
    },
    {
@@ -26201,13 +26151,13 @@
    {
     "i": 4,
     "roll": 0,
-    "text": "You put the ship across her line before she has finished the turn and hold the burn at the edge of what the frame will take. She comes out of it two kilometers astern of where she meant to be, with her drive still swinging. Battle stations.",
+    "text": "The burst crosses her bow at a kilometer. She comes off her line, and on the open band a voice asks whether you are always this friendly. Her guns are still warm. Battle stations. Her crew have done this before.",
     "next": null
    },
    {
     "i": 4,
     "roll": 0.99,
-    "text": "You put the ship across her line a second late. She is already inside the turn, and her first burst takes the aft plating before the range opens enough to matter. Battle stations. Armor -21.",
+    "text": "The burst goes wide. She has your range by then, and her answer comes back across the hull in three places. Battle stations.",
     "next": null
    }
   ],
@@ -26218,34 +26168,34 @@
    "Burn hard to outrun them [52%; if it fails: hull damage, and the fight anyway]",
    "Pay them off (10% of your credits, at least 5,000)",
    "[{crew}] Spoof a pirate transponder",
-   "[Pilot] Take the helm and break her intercept [65%; opens the range; if it fails: hull damage, a crew casualty]"
+   "[Gunner] Put a burst across her bow [65%; opens the range]"
   ]
  },
  {
-  "id": "scene:contact:pirate:engineer",
+  "id": "scene:contact:pirate:pilot",
   "plays": [
    {
     "i": 0,
     "roll": 0,
-    "text": "Battle stations. The Pirate \"Silent Debt\" made the intercept. She is flown by a hard crew, with a captain who has done it for years.",
+    "text": "Battle stations. The Pirate \"Bitter Widow\" made the intercept.",
     "next": null
    },
    {
     "i": 0,
     "roll": 0.99,
-    "text": "Battle stations. The Pirate \"Rusted Tooth\" made the intercept.",
+    "text": "Battle stations. The Pirate \"Silent Hook\" made the intercept.",
     "next": null
    },
    {
     "i": 1,
     "roll": 0,
-    "text": "Mate1 runs, but the Pirate \"Silent Widow\" gets a burst in first. Battle stations. Her crew have done this before.",
+    "text": "Mate1 runs, but the Pirate \"Bitter Widow\" gets a burst in first. Battle stations. Her crew have done this before.",
     "next": null
    },
    {
     "i": 1,
     "roll": 0.99,
-    "text": "Mate1 runs, but the Pirate \"Crimson Debt\" gets a burst in first. Battle stations.",
+    "text": "Mate1 winds the drive past the redline and opens the range. Their plume fades.",
     "next": null
    },
    {
@@ -26275,7 +26225,87 @@
    {
     "i": 3,
     "roll": 0.99,
-    "text": "They see through it. Battle stations. The Pirate \"Black Hook\" made the intercept. Her crew have done this before.",
+    "text": "They see through it. Battle stations. The Pirate \"Rusted Debt\" made the intercept.",
+    "next": null
+   },
+   {
+    "i": 4,
+    "roll": 0,
+    "text": "You put the ship across her line before she has finished the turn and hold the burn at the edge of what the frame will take. She comes out of it two kilometers astern of where she meant to be, with her drive still swinging. Battle stations. She is flown by a hard crew, with a captain who has done it for years.",
+    "next": null
+   },
+   {
+    "i": 4,
+    "roll": 0.99,
+    "text": "You put the ship across her line a second late. She is already inside the turn, and her first burst takes the aft plating before the range opens enough to matter. Battle stations. Armor -21.",
+    "next": null
+   }
+  ],
+  "title": "Contact",
+  "text": "Sensors: a drive plume at 3,600 km, on an intercept course. No transponder. The plume signature says pirate.",
+  "labels": [
+   "Battle stations (you take the guns)",
+   "Burn hard to outrun them [52%; if it fails: hull damage, and the fight anyway]",
+   "Pay them off (10% of your credits, at least 5,000)",
+   "[{crew}] Spoof a pirate transponder",
+   "[Pilot] Take the helm and break her intercept [65%; opens the range; if it fails: hull damage, a crew casualty]"
+  ]
+ },
+ {
+  "id": "scene:contact:pirate:engineer",
+  "plays": [
+   {
+    "i": 0,
+    "roll": 0,
+    "text": "Battle stations. The Pirate \"Crimson Grin\" made the intercept.",
+    "next": null
+   },
+   {
+    "i": 0,
+    "roll": 0.99,
+    "text": "Battle stations. The Pirate \"Black Grin\" made the intercept. Her crew have done this before.",
+    "next": null
+   },
+   {
+    "i": 1,
+    "roll": 0,
+    "text": "Mate1 runs, but the Pirate \"Bitter Tooth\" gets a burst in first. Battle stations.",
+    "next": null
+   },
+   {
+    "i": 1,
+    "roll": 0.99,
+    "text": "Mate1 runs, but the Pirate \"Crimson Grin\" gets a burst in first. Battle stations.",
+    "next": null
+   },
+   {
+    "i": 2,
+    "roll": 0,
+    "text": "You transfer 5,000 cr. Their plume swings away.",
+    "fx": {
+     "credits": -5000
+    },
+    "next": null
+   },
+   {
+    "i": 2,
+    "roll": 0.99,
+    "text": "You transfer 5,000 cr. Their plume swings away.",
+    "fx": {
+     "credits": -5000
+    },
+    "next": null
+   },
+   {
+    "i": 3,
+    "roll": 0,
+    "text": "{crew}'s fake transponder reads as one of their own. The plume swings away.",
+    "next": null
+   },
+   {
+    "i": 3,
+    "roll": 0.99,
+    "text": "They see through it. Battle stations. The Pirate \"Black Debt\" made the intercept.",
     "next": null
    },
    {
@@ -26287,7 +26317,7 @@
    {
     "i": 4,
     "roll": 0.99,
-    "text": "You cut the drive, and the relight from cold takes forty seconds the coolant loop does not have. She sees the plume come back up and closes while the board is still red. Battle stations. Armor -21.",
+    "text": "You cut the drive, and the relight from cold takes forty seconds the coolant loop does not have. She sees the plume come back up and closes while the board is still red. Battle stations. Armor -21. Her crew have done this before.",
     "next": null
    }
   ],
@@ -26307,19 +26337,19 @@
    {
     "i": 0,
     "roll": 0,
-    "text": "Battle stations. The Pirate \"Hungry Vulture\" made the intercept.",
+    "text": "Battle stations. The Pirate \"Hungry Debt\" made the intercept.",
     "next": null
    },
    {
     "i": 0,
     "roll": 0.99,
-    "text": "Battle stations. The Pirate \"Silent Tooth\" made the intercept.",
+    "text": "Battle stations. The Pirate \"Bitter Knife\" made the intercept. Her crew have done this before.",
     "next": null
    },
    {
     "i": 1,
     "roll": 0,
-    "text": "Mate1 winds the drive past the redline and opens the range. Their plume fades.",
+    "text": "Mate1 runs, but the Pirate \"Crimson Widow\" gets a burst in first. Battle stations.",
     "next": null
    },
    {
