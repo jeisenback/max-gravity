@@ -172,5 +172,11 @@
     "file": "js/portview.js",
     "find": "notYet(() => G.barState.round",
     "replace": "notYet(() => false"
+  },
+  {
+    "name": "away-tag-lapses-lost",
+    "file": "js/portview.js",
+    "find": "for (const o of G.portOffers || []) awayBack(o.ev);",
+    "replace": ""
   }
 ]

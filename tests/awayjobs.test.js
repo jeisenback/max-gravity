@@ -148,3 +148,29 @@ test('pressing Put it to the captain opens the pitch, and Go to it, at the job\'
   assert.match(await page.textContent('#panel.event [role=dialog] h1'), new RegExp(dest), 'the job at its place');
   await done();
 });
+
+test('at a port with a view, a job whose tag is not taken before the night is not lost: it goes back on the Missions page as agreed, and a tag taken stays taken (#1430)', async () => {
+  const { ev, errors, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    const st = setup(), h = hired(), out = {};
+    const a = { tpl: AWAY[0].id, ctx: { dest: 'Ceres Station', from: st.planet, who: 'a broker', system: SYSTEMS.ceres.name, scale: 1 }, sid: 'ceres', planet: 'Ceres Station', days: 4, until: st.day + 20, pitched: null, booked: true };
+    st.systemId = 'ceres'; st.planet = 'Ceres Station'; UI.planet = currentPlanet();
+    const land = () => { h.away = [a]; G.portOffers = []; landingScenesOpen(); startAway(h, 0); landingScenesPlay(); return (G.portOffers || []).find(o => o.ev && o.ev.title.includes(a.ctx.dest)); };
+    const tag = land();
+    out.tag = !!tag && !h.away.includes(a);
+    portOffersLapse();
+    out.back = h.away.length === 1 && h.away[0] === a && a.booked;
+    out.go = /data-action="awayGo" data-arg="0"/.test(awayHtml());
+    portOfferTake(land()); G.dialog = null;
+    portOffersLapse();
+    out.taken = !h.away.includes(a);
+    return out;
+  });
+  await done();
+  assert.ok(r.tag, 'the landing puts the job on the view as a tag, off the page');
+  assert.ok(r.back, 'the night puts it back, still agreed');
+  assert.ok(r.go, 'the Missions page offers Go to it');
+  assert.ok(r.taken, 'a tag taken is not put back');
+  assert.deepEqual(errors, []);
+});

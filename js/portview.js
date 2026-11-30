@@ -762,8 +762,9 @@ function portOffersBack(planet) {
   G.portLater = (G.portLater || []).filter(o => !here.includes(o));
   return here;
 }
-// The port's day turns, or the ship sails: every offer goes, the people's kept to come round again.
+// The port's day turns, or the ship sails: every offer goes, the people's kept to come round again, and an away job's back on its page.
 function portOffersLapse() {
+  for (const o of G.portOffers || []) awayBack(o.ev);  // an away job's is put back on the Missions page (awayjobs.js, #1430)
   G.portLater = [...(G.portLater || []), ...(G.portOffers || []).filter(o => o.kind === 'people')];
   G.portOffers = [];
 }
