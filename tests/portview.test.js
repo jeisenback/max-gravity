@@ -310,6 +310,23 @@ test('a click on one of the Ring\'s own people opens their word for the day, doc
   assert.deepEqual(errors, []);
 });
 
+test('a click on a patron in the Gravity Well opens their talk, as the Bar page\'s Talk does; a cast patron is never on the view (#1426)', async () => {
+  const { page, ev, errors, done } = await open({ viewport: { width: 1440, height: 900 } });
+  await ev(() => { startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent(); G.portHour = 20; G.portWalkers = null; UI.act('closePage'); });
+  await frames(page, 3);
+  const pt = await ev(() => { const c = document.getElementById('vs').getBoundingClientRect(), b = G.portRooms.find(x => x.who && x.who.startsWith('patron:')); return b && { x: c.left + b.x + b.w / 2, y: c.top + b.y + b.h / 2, who: b.who }; });
+  assert.ok(pt, 'a patron at the bar in the evening');
+  await page.mouse.click(pt.x, pt.y); await frames(page, 2);
+  const r = await ev(who => {
+    const id = x => `patron:${x.p.id || x.p.first}`, pat = G.patrons.find(x => id(x) === who);
+    return { title: G.dialog && G.dialog.event.title, want: talkEvent(pat).title, cast: G.patrons.filter(x => x.cast).map(id).filter(i => G.portRooms.some(b => b.who === i)) };
+  }, pt.who);
+  await done();
+  assert.equal(r.title, r.want, 'their talk opened');
+  assert.deepEqual(r.cast, [], 'a cast patron is never a box on the view');
+  assert.deepEqual(errors, []);
+});
+
 test('the Ring\'s own people sell the hand what they sell: a plate at Ngozi\'s once a day, which Tomas likes once a visit, and the nurse\'s care while the hand is hurt (#1103)', async () => {
   const { ev, errors, done } = await open();
   const r = await ev(() => {
