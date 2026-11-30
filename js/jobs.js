@@ -185,6 +185,16 @@ function jobTerms(job) {
 }
 const jobTermsLine = job => { const t = jobTerms(job), who = t.posts.length > 1 ? `${t.posts.slice(0, -1).join(', ')} or ${t.posts[t.posts.length - 1]}` : t.posts[0]; return `${who ? `${who} \u00b7 ` : ''}up to ${fmt(t.pay)} cr`; };
 
+// Taking a job off the board: its first stage, and the day's job worked; null when it cannot be taken. The Missions page's Take it and the yard clerk on
+// a port's view (portview.js, #1426) both take one here.
+function jobTake(id) {
+  if (!hired() || G.mode !== 'landed') return null;
+  const board = jobBoard(), job = JOBS.find(j => j.id === id);
+  if (!job || board.done || !board.ids.includes(id)) return null;
+  board.done = true;
+  return jobStage(job, 0);
+}
+
 function jobsHtml() {
   const board = jobBoard();
   return String(h`<div class="post"><div class="eyebrow">Jobs on the station &middot; for ${role().purse}</div>
@@ -199,13 +209,6 @@ UI.views.missions = function () { return (hired() ? jobsHtml() : '') + jobsMissi
 Mods.register({
   id: 'jobs', name: 'Jobs on the station', builtin: true,
   init(M) {
-    M.action('takeJob', id => {
-      const h = hired();
-      if (!h || G.mode !== 'landed' || G.dialog) return;
-      const board = jobBoard(), job = JOBS.find(j => j.id === id);
-      if (!job || board.done || !board.ids.includes(id)) return;
-      board.done = true;
-      openEvent(jobStage(job, 0));
-    });
+    M.action('takeJob', id => { if (G.dialog) return; const ev = jobTake(id); if (ev) openEvent(ev); });
   },
 });

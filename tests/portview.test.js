@@ -362,20 +362,26 @@ test('the Ring\'s own people sell the hand what they sell: a plate at Ngozi\'s o
   assert.deepEqual(errors, []);
 });
 
-test('the yard clerk\'s word on work opens the Missions page, with the station\'s jobs on it (#1103)', async () => {
+test('the yard clerk offers the day\'s station jobs, one a day, in place of the Missions page; a job taken opens its first stage at once (#1426)', async () => {
   const { ev, errors, done } = await open({ viewport: { width: 1440, height: 900 } });
   const r = await ev(() => {
     startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
     UI.act('closePage');
-    const planet = currentPlanet(), f = portLayout(planet).folk.find(x => x.key === 'clerk'), e = portWordEvent(f, portFolkPerson(planet, f), G.state);
-    openEvent(e);
-    const labels = G.dialog.choices.map(c => c.label);
+    const planet = currentPlanet(), f = portLayout(planet).folk.find(x => x.key === 'clerk'), clerk = () => portWordEvent(f, portFolkPerson(planet, f), G.state);
+    const want = jobBoard().ids.map(id => { const j = JOBS.find(x => x.id === id); return `${jobTitle(j)} (${jobTermsLine(j)})`; });
+    openEvent(clerk());
+    const labels = G.dialog.choices.map(c => c.label), stage0 = jobStage(JOBS.find(x => x.id === jobBoard().ids[0]), 0).title;
     UI.act('choose', 0);
-    return { labels, open: !!G.dialog, tab: UI.tab, page: UI.pageOpen, body: (document.querySelector('.page .body') || {}).getAttribute('aria-label') };
+    const title = G.dialog && G.dialog.event.title, worked = jobBoard().done;
+    while (G.dialog) finishEvent();
+    const c = clerk().choices[0];
+    return { labels, want, title, stage0, worked, again: { can: c.can(), why: c.why() } };
   });
   await done();
-  assert.deepEqual(r.labels, ['Ask about work', 'Leave them to it']);
-  assert.deepEqual([r.open, r.tab, r.page, r.body], [false, 'missions', true, 'Missions'], 'the scene closes onto the Missions page');
+  assert.deepEqual(r.labels, [...r.want, 'Leave them to it'], 'the day\'s jobs, then leaving them to it');
+  assert.equal(r.title, r.stage0, 'the job\'s first stage opened at once');
+  assert.equal(r.worked, true);
+  assert.deepEqual(r.again, { can: false, why: 'You have worked a job here today.' });
   assert.deepEqual(errors, []);
 });
 

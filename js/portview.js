@@ -283,7 +283,6 @@ const PORT_OFFERS = {
       'Mei Tan fills the bowl to the rim. "Last of the pot," she says. "Second shift will want a new one." She puts the water on.',
     ],
   },
-  work: { label: 'Ask about work' },
   care: {
     label: 'Have it seen to ({cost} cr)',
     result: [
@@ -313,8 +312,10 @@ function portWordEvent(f, p, st) {
     st.credits -= PORT_CARE; career().hurtUntil -= PORT_CARE_DAYS;
     return portOfferSay('care', 'result', p, day);
   } });
-  const board = RAIL.find(e => e.tab === 'missions');  // the clerk's word on work: the Missions page, when its entry on the rail is open here
-  if (f.offer === 'work' && board.ready(currentPlanet()) === true) choices.push({ label: portOfferSay('work', 'label', p, day), keep: true, run() { UI.tab = 'missions'; UI.pageOpen = true; return null; } });  // the scene closes onto it
+  if (f.offer === 'work' && hired()) for (const id of jobBoard().ids) {  // the clerk's work: the day's station jobs, the hand's as on the Missions page (jobs.js, #1426)
+    const j = JOBS.find(x => x.id === id);
+    choices.push({ label: `${jobTitle(j)} (${jobTermsLine(j)})`, ...gated(notYet(() => jobBoard().done, 'You have worked a job here today.')), run() { G.nextEvent = jobTake(id); return null; } });  // the scene closes onto the job's first stage
+  }
   if (f.key === 'clerk' && st.metSeller && st.sellerAt === undefined) choices.push({ label: lagosSay('seller.mention'), run() { st.sellerAt = day; return lagosSay('seller.clerk', { first: p.first }); } });  // the woman from Surulere (daydown.js, #1164), once
   choices.push({ label: 'Leave them to it', keep: true, run: () => null });
   // A word that is for something the day down led to (daydown.js, #1164), once, which they have whatever you do next: the crayfish brought up from
