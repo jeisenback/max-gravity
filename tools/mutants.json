@@ -169,8 +169,8 @@
  },
  {
   "name": "keeper-round-twice",
-  "file": "js/bar.js",
-  "find": "if (G.barState.round || st.credits < cost) return null;",
-  "replace": "if (st.credits < cost) return null;"
+  "file": "js/portview.js",
+  "find": "notYet(() => G.barState.round",
+  "replace": "notYet(() => false"
  }
 ]
