@@ -166,5 +166,11 @@
   "file": "js/portview.js",
   "find": "notYet(() => jobBoard().done",
   "replace": "notYet(() => false"
+ },
+ {
+  "name": "keeper-round-twice",
+  "file": "js/bar.js",
+  "find": "if (G.barState.round || st.credits < cost) return null;",
+  "replace": "if (st.credits < cost) return null;"
  }
 ]

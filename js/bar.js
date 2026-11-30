@@ -488,7 +488,7 @@ function talkEvent(pat) {
 function barHtml() {
   const st = G.state, planet = currentPlanet();
   if (!G.patrons || G.barState.planet !== planet.name) fillBar(planet);
-  const b = barOf(planet), round = 250 * (4 + G.patrons.filter(x => !x.cast).length);
+  const b = barOf(planet), round = roundCost();
   const rows = listHtml(G.patrons, ({ p, known, cast, regular }, i) => h`<div class="mission">
       <div><b>${p.first} ${p.last}</b>${known ? h` <span class="hint">(${opinionWord(p.opinion)})</span>` : ''}
         <div class="hint">${cast ? 'Aboard with you, and at the bar tonight.' : known ? h`${regular ? 'A regular here.' : 'Someone you know.'} ${regular && p.gossip ?
@@ -513,20 +513,25 @@ function barHtml() {
     ${G.bar.length && !hired() ? h`<h3>Looking for a ship</h3>${hire}` : ''}`);
 }
 
+// A round for the house: its price, by the room (the cast are not the room), and buying it, once a visit; what the room says, or null when it is
+// bought already or the savings do not run to it. The Bar page's button and the keeper on a port's view (portview.js, #1426) both buy it here.
+const roundCost = () => 250 * (4 + G.patrons.filter(x => !x.cast).length);
+function buyRound(st) {
+  const cost = roundCost();
+  if (G.barState.round || st.credits < cost) return null;
+  G.barState.round = true;
+  st.credits -= cost;
+  for (const pat of G.patrons.filter(x => !x.cast)) { met(pat); like(pat.p, 1, sceneSay('scene:bar-round', 'memory', { bar: G.barState.name })); }
+  if (isFaction(localGov())) changeRep(localGov(), 1);
+  return (G.barState.note = sceneSay('scene:bar-round', 'note', { rumor: addRumor() }));
+}
+
 Mods.register({
   id: 'bar', name: 'Bars', builtin: true,
   init(M) {
     UI.views.bar = barHtml;
     M.on('landed', fillBar);
     M.action('barTalk', i => openEvent(talkEvent(G.patrons[Number(i)])));
-    M.action('barRound', () => {
-      const st = G.state, cost = 250 * (4 + G.patrons.filter(x => !x.cast).length);
-      if (G.barState.round || st.credits < cost) return;
-      G.barState.round = true;
-      st.credits -= cost;
-      for (const pat of G.patrons.filter(x => !x.cast)) { met(pat); like(pat.p, 1, sceneSay('scene:bar-round', 'memory', { bar: G.barState.name })); }
-      if (isFaction(localGov())) changeRep(localGov(), 1);
-      G.barState.note = sceneSay('scene:bar-round', 'note', { rumor: addRumor() });
-    });
+    M.action('barRound', () => { buyRound(G.state); });
   },
 });

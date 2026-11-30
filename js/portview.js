@@ -36,7 +36,7 @@ const PORT_LAYOUTS = {
       // The woman from Surulere's market (daydown.js, #1164): the bay between tenants is hers SELLER_DAYS after the hand mentions her to the yard clerk.
       { key: 'seller', names: 'women', job: 'phone-repair bay', room: 'market', x: 408, name: 'work', view: 'back', hours: [9, 19], due: st => st.sellerAt !== undefined && st.day - st.sellerAt >= SELLER_DAYS },  // `due`: whether they are on the Ring yet
       { key: 'repairer', job: 'repair bay', room: 'market', x: 490, name: 'work', view: 'back', hours: [8, 18] },
-      { key: 'keeper', job: 'keeper of the Gravity Well', room: 'bar', x: 700, name: 'stand', view: 'front', hours: [11, 26] },
+      { key: 'keeper', job: 'keeper of the Gravity Well', room: 'bar', x: 700, name: 'stand', view: 'front', hours: [11, 26], offer: 'round' },
       { key: 'clerk', job: 'yard clerk', room: 'yard', x: 420, name: 'work-sit', view: 'side', face: -1, hours: [7, 19], offer: 'work' },
       { key: 'nurse', job: 'clinic nurse', room: 'clinic', x: 540, name: 'stand', view: 'front', hours: [8, 20], offer: 'care' },
     ],
@@ -74,7 +74,7 @@ const PORT_LAYOUTS = {
     // The port's own people (ports.md, Ceres, Its people): the Warren's keeper, Mei Tan at the noodle stall under the co-op's stair (regulars.md), the co-op's
     // clerk, the lock's warden, Kaur's chief buyer (powers-people.md), the Guild's desk, the clinic's nurse and a stallholder in the market.
     folk: [
-      { key: 'c-keeper', job: 'keeper of the Warren', room: 'bar', x: 600, name: 'stand', view: 'front', hours: [10, 27] },
+      { key: 'c-keeper', job: 'keeper of the Warren', room: 'bar', x: 600, name: 'stand', view: 'front', hours: [10, 27], offer: 'round' },
       { key: 'c-noodles', first: 'Mei', last: 'Tan', job: 'noodle stall', room: 'yard', x: 150, name: 'work', view: 'back', hours: [6, 21], offer: 'bowl' },
       { key: 'c-clerk', first: 'Yusuf', last: 'Okonkwo-Reyes', job: 'the co-op\'s clerk', room: 'yard', x: 280, name: 'stand', view: 'front', hours: [7, 19], offer: 'work' },
       { key: 'c-warden', job: 'warden at the lock', room: 'lock', x: 400, name: 'stand', view: 'front', hours: [0, 24] },
@@ -317,6 +317,7 @@ function portWordEvent(f, p, st) {
     choices.push({ label: `${jobTitle(j)} (${jobTermsLine(j)})`, ...gated(notYet(() => jobBoard().done, 'You have worked a job here today.')), run() { G.nextEvent = jobTake(id); return null; } });  // the scene closes onto the job's first stage
   }
   if (f.key === 'clerk' && st.metSeller && st.sellerAt === undefined) choices.push({ label: lagosSay('seller.mention'), run() { st.sellerAt = day; return lagosSay('seller.clerk', { first: p.first }); } });  // the woman from Surulere (daydown.js, #1164), once
+  if (f.offer === 'round') choices.push({ label: sceneSay('scene:bar-round', 'label', { cost: fmt(roundCost()) }), ...gated(needCr(roundCost()), notYet(() => G.barState.round, sceneSay('scene:bar-round', 'label.done'))), run: () => buyRound(st) });  // the keeper's round, the Bar page's (bar.js, #1426)
   choices.push({ label: 'Leave them to it', keep: true, run: () => null });
   // A word that is for something the day down led to (daydown.js, #1164), once, which they have whatever you do next: the crayfish brought up from
   // Surulere for Ngozi, the seller's first word in her bay, and what the hand saw of the repairer's or the keeper's life below. Otherwise the day's word.

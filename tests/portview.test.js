@@ -385,6 +385,33 @@ test('the yard clerk offers the day\'s station jobs, one a day, in place of the 
   assert.deepEqual(errors, []);
 });
 
+test('the keeper of the Gravity Well sells a round for the house, once a visit, as the Bar page does (#1426)', async () => {
+  const { ev, errors, done } = await open();
+  const r = await ev(() => {
+    startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+    const st = G.state, planet = currentPlanet(), f = portLayout(planet).folk.find(x => x.key === 'keeper'), keeper = () => portWordEvent(f, portFolkPerson(planet, f), st);
+    const isRound = c => /^Buy a round/.test(c.label), bought = sceneSay('scene:bar-round', 'label.done');
+    st.credits = 50000;
+    const e = keeper(), i = e.choices.findIndex(isRound), cost = roundCost(), c0 = st.credits;
+    const out = { label: i >= 0 && e.choices[i].label, want: sceneSay('scene:bar-round', 'label', { cost: fmt(cost) }) };
+    openEvent(e); UI.act('choose', i);
+    out.paid = c0 - st.credits; out.cost = cost; out.text = document.getElementById('event-result').textContent; out.note = G.barState.note; out.round = G.barState.round;
+    while (G.dialog) finishEvent();
+    const again = keeper().choices.find(isRound); out.again = { can: again.can(), why: again.why(), bought };
+    out.page = barHtml().includes(bought);
+    G.barState.round = false; st.credits = 100; out.poor = keeper().choices.find(isRound).why();
+    return out;
+  });
+  await done();
+  assert.equal(r.label, r.want, 'the Bar page\'s own button, at its price');
+  assert.equal(r.paid, r.cost, 'the round\'s cost, from the hand\'s savings');
+  assert.equal(r.text, r.note, 'what the room says'); assert.equal(r.round, true);
+  assert.deepEqual(r.again, { can: false, why: r.again.bought, bought: r.again.bought }, 'once a visit');
+  assert.equal(r.page, true, 'the Bar page shows it bought');
+  assert.match(r.poor, /this costs/);
+  assert.deepEqual(errors, []);
+});
+
 test('the Ring keeps each room\'s still picture as an image, as the burn view does, and makes it again only when a bay opens or shuts; its screens and the port in the market floor still move (#1103 performance)', async () => {
   const { page, ev, errors, done } = await open({ viewport: { width: 1440, height: 900 } });
   await ev(() => { startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent(); G.portHour = 12; G.portWalkers = null; UI.act('closePage'); PORT_ROOM_IMAGES.clear(); });
