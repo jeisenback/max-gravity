@@ -723,12 +723,12 @@ const portFolkAtPoint = (boxes, x, y) => (boxes || []).find(b => b.who && x >= b
 const CIVIL = ['#8a6a4a', '#5a6a5a', '#7a5a6a', '#6a7a8a', '#9a8a6a', '#5a5a6a', '#8a4a3a', '#4a6a7a'];  // the port's own wear their own colours, not a ship's
 // Who is ashore to be cast: the bar's patrons and the ship's crew, each { id, role, p }.
 function portAshore(st, patrons) {
-  return { patrons: (patrons || []).filter(x => !x.cast).map(x => ({ id: `patron:${x.p.id || x.p.first}`, p: x.p })), crew: st.crew.map(person).filter(c => c && c.id && !c.dead).map(c => ({ id: c.id, role: c.role, p: c })) };
+  return { patrons: (patrons || []).filter(x => !x.cast).map(x => ({ id: patronKey(x), p: x.p })), crew: st.crew.map(person).filter(c => c && c.id && !c.dead).map(c => ({ id: c.id, role: c.role, p: c })) };
 }
 // The scene's people as the view knows them: one of the port's own by their key, a patron of the bar, or one of the crew by id.
 function portSceneWho(planet, people) {
   const folk = Object.fromEntries(Object.entries(((G.state.portFolk || {})[planet.name]) || {}).map(([k, id]) => [id, k]));
-  return people.flatMap(p => [folk[p.id], p.id, `patron:${p.id || p.first}`]).filter(Boolean);
+  return people.flatMap(p => { const pat = (G.patrons || []).find(x => x.p === p || (p.id && x.p.id === p.id)); return [folk[p.id], p.id, pat ? patronKey(pat) : `patron:${p.id || p.first}`]; }).filter(Boolean);
 }
 function portViewNow(planet, layout) {
   const st = G.state, hour = G.portHour === null ? arrivalHour(planet, st.day) : G.portHour;
@@ -797,7 +797,7 @@ function portOffersShown(offers, whoOf, castIds, castable, rooms) {
 // The view's offers now, from the game: who each is about, who the view has and can have.
 function portOffersNow(planet, layout, cast) {
   const st = G.state, castIds = cast.map(c => c.who);
-  const castable = [...layout.folk.map(f => f.key), ...st.crew, ...(G.patrons || []).filter(x => !x.cast).map(x => `patron:${x.p.id || x.p.first}`)];
+  const castable = [...layout.folk.map(f => f.key), ...st.crew, ...(G.patrons || []).filter(x => !x.cast).map(patronKey)];
   const standing = [...ashoreOffers(st, planet), ...downOffers(st, planet)];  // the day ashore's and the day down's, after the landing's (#1193)
   return portOffersShown([...(G.portOffers || []), ...standing], o => (o.ev ? portSceneWho(planet, scenePeople(o.ev)) : o.who ? [o.who] : []), castIds, castable, layout.rooms.map(r => r.id));
 }
@@ -829,7 +829,7 @@ Mods.register({
     const open = room => { const e = room && RAIL.find(x => x.tab === room.page); return e && (!e.shown || e.shown(UI.planet)) && e.ready(UI.planet) === true ? e : null; };
     const word = b => {
       if (!b) return null;
-      const pat = b.who.startsWith('patron:') && (G.patrons || []).find(x => !x.cast && `patron:${x.p.id || x.p.first}` === b.who);  // a patron's talk, as the Bar page's Talk (#1426)
+      const pat = b.who.startsWith('patron:') && (G.patrons || []).find(x => !x.cast && patronKey(x) === b.who);  // a patron's talk, as the Bar page's Talk (#1426)
       if (pat) return talkEvent(pat);
       const planet = currentPlanet(), layout = portLayout(planet, G.state), f = layout && layout.folk.find(x => x.key === b.who);
       return f && PORT_WORDS[f.key] ? portWordEvent(f, portFolkPerson(planet, f), G.state) : null;

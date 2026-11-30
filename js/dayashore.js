@@ -75,7 +75,7 @@ function ashoreOffers(st, planet) {
   const now = match ? { what: match.name, text: () => matchNight().text } : cast ? { what: cast.title, text: () => daySay('broadcast.result', { title: cast.title, blurb: cast.blurb }) }
     : show ? { what: show.title, text: () => daySay('show.result', { title: show.title, genre: GENRES[show.genre], when: daySay(show.premiere ? 'show.when.premiere' : show.finale ? 'show.when.finale' : 'show.when', { ep: show.ep }) }) } : null;
   return [
-    ...(regular ? [{ key: 'ashore:table', label: daySay('tag.table'), who: `patron:${regular.p.id || regular.p.first}`, take: scene(() => talkEvent(regular)) }] : []),
+    ...(regular ? [{ key: 'ashore:table', label: daySay('tag.table'), who: patronKey(regular), take: scene(() => talkEvent(regular)) }] : []),
     { key: 'ashore:walk', label: daySay('tag.walk', v), room: 'market', take: line(() => daySay(`walk.${walkKind(planet, rumored)}`, v)) },
     ...(mate ? [{ key: 'ashore:errand', label: daySay('tag.errand', { n: mate.first }), who: mate.id, take: scene(() => { mate.errandAt = day; return errandEvent(mate); }) }] : []),
     ...(keeper ? [{ key: 'ashore:room', label: daySay('tag.room'), who: keeper.id, room: 'bunks', take: scene(() => roomReturn(keeper)) }] : []),

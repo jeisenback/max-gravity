@@ -424,11 +424,15 @@ function fillBar(planet) {
     ...castPatrons(),  // the main characters with a scene due (castbar.js)
     ...regulars,
     ...known.map(p => ({ p, known: true })),
-    ...Array.from({ length: randInt(2, 4) }, () => ({ p: makePerson(Math.random() < 0.75 ? cultureOf(sid) : undefined), known: false })),
+    ...Array.from({ length: randInt(2, 4) }, (_, i) => ({ p: makePerson(Math.random() < 0.75 ? cultureOf(sid) : undefined), known: false, key: `stranger${i}` })),  // a stranger's key for the visit: no id until met, and a first name two may share (#1431)
   ];
   G.barState = { round: false, name: barOf(planet).name, planet: planet.name };
   barLeads(planet);
 }
+
+// Who a patron is on a port's view (portview.js) and to the day ashore's tags (dayashore.js): a stranger by their key for the visit, which stays when
+// they are met, and anyone else by their id; a first name only for a patron from a save made before the key (#1431).
+const patronKey = x => `patron:${x.key || x.p.id || x.p.first}`;
 
 // A stranger you deal with becomes someone you know.
 function met(pat) {
