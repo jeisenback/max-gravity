@@ -1,6 +1,6 @@
 # Port scenes from the people on the view (#1426)
 
-Date: 2026-11-30. Status: draft, for the owner's approval.
+Date: 2026-11-30. Status: approved by the owner, 2026-11-30. Amended in planning (below).
 
 ## Intent
 
@@ -27,10 +27,10 @@ The pages stay as a second way in.
 - **The clerk.** The clerk's scene (`portWordEvent`) offers today's station jobs as its choices, one per job on the board (`jobBoard()`). Each opens the job as the Missions page's Take it does (`takeJob`).
   - They are shut, with the reason, once a job has been worked today (`board.done`).
   - They replace "Ask about work", which opened the Missions page. The page is still reachable from the rail.
-- **The keeper.** The bar keeper's scene gains "Buy the bar a round ({cost} cr)". It runs the Bar page's round (`barRound`), and is shut, with the reason, once a round has been bought this visit or when the hand cannot pay.
-  - The round's logic moves out of its `M.action` into a function both use, `buyRound(st)`.
-- **A booked away job at its port.** It is one standing offer on the view (`portOffersNow`): "Go to it", at the room its job is about. That is the yard for the part hunt (#1420) and the market otherwise. It runs `startAway` as the Missions page's button does (`awayGo`), and takes one of the four places.
-- **Hand only.** All four are the hired hand's. The owner's pages are unchanged.
+- **The keeper.** The bar keeper's scene gains the Bar page's own button, "Buy a round for the house ({cost} cr)" (`scene:bar-round`, no new words). It runs the Bar page's round (`barRound`), and is shut, with the reason, once a round has been bought this visit or when the hand cannot pay.
+  - The round's logic moves out of its `M.action` into functions both use, `roundCost()` and `buyRound(st)`.
+- **A booked away job at its port: already there (found in planning).** On landing at the job's port, `startAway` (`js/awayjobs.js`) puts the job's first scene in the landing's queue as business, and at a port with a view business is a tag at the yard office (`portOfferPut`, `PORT_OFFER_ROOM`). Nothing is built for it. That tag lapses at the night like any business offer, and the job, already taken off `h.away`, is lost with it: filed as a follow-up, not fixed here.
+- **Who.** The jobs are the hand's, as on the Missions page (`jobBoard` is the hand's). The talk and the round are whoever's, as on the Bar page. The owner's pages are unchanged.
 
 ## Not in this
 
@@ -44,6 +44,5 @@ Browser tests:
 - a tap on a patron's box opens their talk;
 - the clerk's scene lists today's jobs and opens one, and they are shut after a job is worked;
 - the keeper's scene buys a round, shut once bought and when the hand cannot pay;
-- a booked away job at its port is a "Go to it" tag that starts the job.
 
 The golden copies of the pages are unchanged. Every new line is read, and `npm test` and `npm run test:editor` pass.
