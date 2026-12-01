@@ -615,6 +615,7 @@ const playScenes = () => {
     run(`scene:${id}`, {}, () => TRANSIT_EVENTS.find(e => e.id === id), { rolls: [0, 0.99], skip: id === 'pirates' ? [2, 4] : [], prep() { onBurn(); G.state.cargo = { water: 20 }; G.state.fuel = 200; } });
   }
   // a system gone bad, for each system, fixed, jury-rigged (won and lost) and nursed along
+  // the fire control is the gunner's own (the default post): its fix is the hand's check, played won and lost (#1421)
   for (const part of Object.keys(SHIP_PARTS)) run(`scene:trouble:${part}`, {}, () => breakdownEvent(part), { rolls: [0, 0.99], prep() { onBurn(); condition()[part] = 30; } });
   // a worn system's part in port (parts.js, #1135): the scene with each used part on offer, and the part the hand argued for at the last repair, held and broken
   for (const q of PART_QUIRKS) run(`scene:parts:${q.id}`, {}, () => { const real = usedPartAt; usedPartAt = () => q; try { return partsEvent(currentPlanet(), q.system); } finally { usedPartAt = real; } }, { rolls: [0, 0.99], prep() { condition()[q.system] = 70; } });

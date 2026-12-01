@@ -224,3 +224,25 @@ test('a part job past its until day leaves the Missions page, as other away jobs
   assert.deepEqual(r, { held: false, page: false });
   assert.deepEqual(errors, []);
 });
+
+// ---------- the field repair of the hand's own system (#1421) ----------
+
+test('a gunner\'s fire-control breakdown calls the gunner, and the careful fix is the hand\'s check: a win is +30, a loss +PART_HUNT.FIX_LOSE, a day\'s work either way; a drive breakdown is the engineer\'s, as before', async () => {
+  const { ev, errors, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    const roll = (part, x) => {
+      setup('gunner', part); uatBurn('Ceres Station', 'pallas'); G.transit.event = null; G.dialog = null; G.state.condition = { [part]: 40 };  // on a burn: the fix takes a watch of it
+      const e = breakdownEvent(part), real = Math.random; let first = true;
+      Math.random = () => { if (first) { first = false; return x; } return real(); };
+      try { e.choices[0].run(); } finally { Math.random = real; }
+      return { role: e.choices[0].role, label: e.choices[0].label, rise: G.state.condition[part] - 40 };
+    };
+    return { won: roll('fire', 0.01), lost: roll('fire', 0.99), drive: roll('drive', 0.99), driveWon: roll('drive', 0.01), lose: PART_HUNT.FIX_LOSE, own: sceneSay('scene:trouble', 'fix.post.label') };
+  });
+  await done();
+  assert.equal(r.won.role, 'gunner', 'the fire control is the gunner\'s'); assert.ok(r.won.label.startsWith(r.own), r.won.label); assert.match(r.won.label, /%/, 'its odds on the label');
+  assert.equal(r.won.rise, 30); assert.equal(r.lost.rise, r.lose, 'a lost check: the smaller gain');
+  assert.equal(r.drive.role, 'engineer'); assert.equal(r.drive.rise, 30); assert.equal(r.driveWon.rise, 30, 'the drive is not the gunner\'s: as before at any roll');
+  assert.deepEqual(errors, []);
+});
