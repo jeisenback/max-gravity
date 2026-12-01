@@ -28514,6 +28514,105 @@
   ]
  },
  {
+  "id": "scene:parts:lead",
+  "plays": [
+   {
+    "i": 0,
+    "roll": 0.5,
+    "text": "The clerk writes it on the back of a parts docket: a name, a lot number, and \"say I sent you\". It goes on your list of work elsewhere, and the captain will want to hear why the ship should go to Ceres Station.",
+    "next": null
+   },
+   {
+    "i": 1,
+    "roll": 0.5,
+    "text": "You thank the clerk and leave the docket on the counter.",
+    "next": null
+   }
+  ],
+  "title": "A Name at the Yard",
+  "text": "The yard has nothing used for the fire control today, and the clerk says so. Then, lower: \"There is a breaker on Ceres Station, out at Ceres, with one on the rack: a fire-control board from a Rook raider, the old tallies still scratched on the case.\" By the clerk's account it is easier to work with, but it never quite runs at full. It would be about 864 cr, and Ceres Station is 5 days from here. Where the ship goes is the captain's to say.",
+  "labels": [
+   "Take the name",
+   "Leave it"
+  ]
+ },
+ {
+  "id": "scene:parts:lead:full",
+  "plays": [
+   {
+    "i": 0,
+    "roll": 0.5,
+    "text": "You have as much work elsewhere as you can put to the captain.",
+    "next": null
+   }
+  ],
+  "title": "A Name at the Yard",
+  "text": "The yard has nothing used for the fire control today, and the clerk says so. Then, lower: \"There is a breaker on Ceres Station, out at Ceres, with one on the rack: a fire-control board from a Rook raider, the old tallies still scratched on the case.\" By the clerk's account it is easier to work with, but it never quite runs at full. It would be about 864 cr, and Ceres Station is 5 days from here. Where the ship goes is the captain's to say.",
+  "labels": [
+   "x"
+  ]
+ },
+ {
+  "id": "scene:parts:lot:nosale",
+  "plays": [
+   {
+    "i": 0,
+    "roll": 0,
+    "text": "You look at the part, and then at your own fire control, which is in better shape than this one. There is nothing to buy. The breaker shrugs and puts the tarp back.",
+    "next": null
+   },
+   {
+    "i": 1,
+    "roll": 0,
+    "text": "You look at the part, and then at your own fire control, which is in better shape than this one. There is nothing to buy. The breaker shrugs and puts the tarp back.",
+    "next": null
+   },
+   {
+    "i": 2,
+    "roll": 0,
+    "text": "You leave it on the bench. \"It'll be here,\" she says, \"or it won't.\"",
+    "next": null
+   }
+  ],
+  "title": "A Used Part on Ceres Station",
+  "text": "She puts it on the bench between you. \"288 cr,\" she says, and waits.",
+  "labels": [
+   "Talk her down [Comms, 50%]",
+   "Pull it out of the next hull yourself, for less [Gunner, 50%; if it fails: you may be hurt]",
+   "Walk away"
+  ]
+ },
+ {
+  "id": "scene:parts:lot:short",
+  "plays": [
+   {
+    "i": 0,
+    "roll": 0,
+    "text": "The ship's money will not run to 864 cr. The breaker puts the tarp back over it. \"It'll be here,\" she says, \"or it won't.\"",
+    "next": null
+   },
+   {
+    "i": 1,
+    "roll": 0,
+    "text": "The ship's money will not run to 648 cr. The breaker puts the tarp back over it. \"It'll be here,\" she says, \"or it won't.\"",
+    "next": null
+   },
+   {
+    "i": 2,
+    "roll": 0,
+    "text": "You leave it on the bench. \"It'll be here,\" she says, \"or it won't.\"",
+    "next": null
+   }
+  ],
+  "title": "A Used Part on Ceres Station",
+  "text": "She puts it on the bench between you. \"864 cr,\" she says, and waits.",
+  "labels": [
+   "Talk her down [Comms, 50%]",
+   "Pull it out of the next hull yourself, for less [Gunner, 50%; if it fails: you may be hurt]",
+   "Walk away"
+  ]
+ },
+ {
   "id": "scene:parts:argued:false",
   "plays": [
    {
@@ -28545,7 +28644,7 @@
    {
     "i": 1,
     "roll": 0,
-    "text": "You make the case for the printed one, and Hester hears you out and takes it. The fire control is back at 85. The fund pays 480 cr for the printed one. You help Tomas fit it, and it goes in as it is.",
+    "text": "You make the case for the printed one, and Hester hears you out and takes it. The fire control is back at 87. The fund pays 480 cr for the printed one. You work it in beside Tomas, and it seats clean.",
     "mem": [
      "9 Jul 2214: You talked me into the printed one for the fire control.",
      "9 Jul 2214: You argued for the fire control part, and it held."
@@ -28624,7 +28723,7 @@
    {
     "i": 1,
     "roll": 0.99,
-    "text": "You make the case for the printed one. Hester hears you out and takes the new one anyway. The fire control is back at 100. The fund pays 2,400 cr for the new one. You work it in beside Tomas, and it seats clean.",
+    "text": "You make the case for the printed one. Hester hears you out and takes the new one anyway. The fire control is back at 100. The fund pays 2,400 cr for the new one. You help Tomas fit it, and it goes in as it is.",
     "mem": [
      "9 Jul 2214: You asked me for the printed one for the fire control, and I said no.",
      "9 Jul 2214: You argued for the fire control part, and it broke down."
@@ -30437,7 +30536,7 @@
     "log": "Turn 1: Ines goes down at the well at the gun deck. They storm the well at the gun deck. Ours there are pushed back."
    },
    {
-    "log": "Turn 1: Ines goes down at the well at the gun deck. They storm the well at the gun deck and take it. Ines is hit, and carried below, and is alive, and isn't fit to work."
+    "log": "Turn 1: Ines goes down at the well at the gun deck. They storm the well at the gun deck and take it."
    },
    {
     "log": "Turn 1: They don't storm the well at the gun deck: too few of them left."

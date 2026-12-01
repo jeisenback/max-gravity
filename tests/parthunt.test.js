@@ -82,3 +82,145 @@ test('the lead is a part away job: a used part for the system, a port in reach w
   assert.ok(r.same, 'the same lead, drawn again');
   assert.deepEqual(errors, []);
 });
+
+// ---------- the clerk's lead at a landing, the Missions page and the pitch (#1419) ----------
+
+test('a landing with the hand\'s own system down offers the clerk\'s lead; taking it puts a part job on the Missions page, and leaving it adds nothing', async () => {
+  const { ev, errors, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    const st = setup('gunner', 'fire'), h = hired(), planet = currentPlanet(), out = {};
+    due(); h.partsAt = st.day;  // the yard's own parts scene already offered today: only the lead
+    G.portOffers = []; landingScenesOpen(); Mods.emit('landed', planet); landingScenesPlay();
+    const title = sceneSay('scene:parts', 'lead.title'), offer = (G.portOffers || []).find(o => o.ev && o.ev.title === title);
+    out.offered = !!offer;
+    const lead = () => partLeadEvent(planet, 'fire');
+    let e = lead(); openEvent(e); UI.act('choose', e.choices.findIndex(c => c.label === sceneSay('scene:parts', 'lead.take.label'))); while (G.dialog) finishEvent();
+    out.away = h.away.map(a => [a.tpl, a.sys]);
+    out.page = awayHtml(); out.title = fill2(jobTitle(awayJob(h.away[0])), h.away[0].ctx);
+    h.away = Array.from({ length: AWAY_MAX }, () => ({ tpl: 'other' })); const take = lead().choices[0]; out.fullCan = take.can(); out.fullWhy = take.why(); out.fullLine = sceneSay('scene:parts', 'lead.full');
+    h.away = []; e = lead(); openEvent(e); UI.act('choose', e.choices.findIndex(c => c.label === sceneSay('scene:parts', 'lead.leave.label'))); while (G.dialog) finishEvent();
+    out.left = h.away.length;
+    out.never = Array.from({ length: 200 }, () => { const o = awayOffer(); return o && o.tpl; }).filter(t => t === 'part').length;
+    return out;
+  });
+  await done();
+  assert.ok(r.offered, 'the clerk\'s scene waits on the view');
+  assert.deepEqual(r.away, [['part', 'fire']]);
+  assert.ok(r.page.includes(r.title) && /Put it to the captain/.test(r.page), 'on the Missions page, to put to the captain');
+  assert.equal(r.left, 0, 'leaving it adds nothing');
+  assert.equal(r.fullCan, false, 'no taking a name past AWAY_MAX'); assert.equal(r.fullWhy, r.fullLine);
+  assert.equal(r.never, 0, 'a contact never offers the part job');
+  assert.deepEqual(errors, []);
+});
+
+test('the part job is pitched and booked as any away job', async () => {
+  const { ev, errors, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    const st = setup('gunner', 'fire'), h = hired(); due();
+    const a = partLead(st, h, 'fire', st.day); h.away = [a];
+    const e = pitchScene(a), real = Math.random; G.dialog = { event: e, choices: e.choices };
+    let first = true; Math.random = () => { if (first) { first = false; return 0.01; } return real(); };
+    try { chooseEvent(0); } finally { Math.random = real; }
+    G.dialog = null;
+    return { booked: a.booked, sid: currentPlan().sid === a.sid, planet: currentPlan().planet === a.planet };
+  });
+  await done();
+  assert.deepEqual(r, { booked: true, sid: true, planet: true });
+  assert.deepEqual(errors, []);
+});
+
+// ---------- the breaker's lot (#1420) ----------
+
+// A booked part job at Ceres Station (an outfitter and a yard), the hand there, the job's first scene open; `play(rolls, picks)` chooses by label with
+// Math.random set to each roll in turn, and returns what the ship's money, the fitted part and the hand came to.
+const farEnd = () => {
+  window.atLot = (cond = 60) => {
+    const st = setup('gunner', 'fire'), h = hired(); due();
+    st.condition.fire = cond;
+    const a = partLead(st, h, 'fire', st.day); a.sid = 'ceres'; a.planet = a.ctx.dest = 'Ceres Station'; a.booked = true; h.away = [a];
+    st.systemId = 'ceres'; st.planet = 'Ceres Station'; UI.planet = currentPlanet(); G.dialog = null; G.nextEvent = null;
+    hired().fund = 50000; st.credits = 1000;
+    return a;
+  };
+  window.play = (a, steps) => {
+    const h = hired(), st = G.state, real = Math.random, before = purse(), hurt0 = career().hurtUntil || 0;
+    startAway(h, h.away.indexOf(a));
+    const texts = [];
+    for (const [label, roll] of steps) {
+      if (!G.dialog) finishEvent();
+      const i = G.dialog.choices.findIndex(c => c.label.startsWith(label));
+      let first = true; Math.random = () => { if (first) { first = false; return roll; } return real(); };  // the check's roll only: a constant one hangs the name pickers
+      try { UI.act('choose', i); } finally { Math.random = real; }
+      texts.push(document.getElementById('event-result').textContent);
+      finishEvent();
+    }
+    while (G.dialog) finishEvent();
+    return { paid: before - purse(), part: st.parts && st.parts.fire, cond: st.condition.fire, argued: h.partsArgued, hurt: (career().hurtUntil || 0) > hurt0, texts, purse: purse() };
+  };
+};
+
+test('a won haggle fits the used part with its quirk and history, charges the lead\'s price, and marks the part the hand\'s; a lost one fits it at the full used price', async () => {
+  const { ev, errors, done } = await open();
+  await ev(helpers); await ev(farEnd);
+  const r = await ev(() => {
+    let a = atLot(); const won = play(a, [['Go over it', 0.01], ['Talk her down', 0.01]]), price = a.price, quirk = a.quirk.id;
+    a = atLot(); const full = partPrice(60, 'used'), lost = play(a, [['Go over it', 0.01], ['Talk her down', 0.99]]);
+    a = atLot(); const keen = play(a, [['Go over it', 0.99], ['Talk her down', 0.01]]);
+    return { won, price, quirk, full, lost, keen, restore: PART_SOURCES.used.restore };
+  });
+  await done();
+  assert.equal(r.won.part.source, 'used'); assert.equal(r.won.part.quirk.id, r.quirk, 'the lead\'s part, its quirk and history');
+  assert.equal(r.won.paid, r.price, 'the lead\'s price, from the ship\'s money');
+  assert.equal(r.won.cond, r.restore, 'the system back to what a used part restores');
+  assert.equal(r.won.argued.sys, 'fire', 'the hand\'s part: the captain\'s regard rides on it');
+  assert.equal(r.lost.paid, r.full, 'a lost haggle: the full used price'); assert.equal(r.lost.part.source, 'used');
+  assert.equal(r.keen.paid, r.full, 'a lost inspection: the breaker saw you wanted it, and the price is the full one');
+  assert.deepEqual(errors, []);
+});
+
+test('pulling it yourself: a win fits it for less, a loss hurts the hand and fits and charges nothing; walking away does nothing', async () => {
+  const { ev, errors, done } = await open();
+  await ev(helpers); await ev(farEnd);
+  const r = await ev(() => {
+    let a = atLot(); const want = Math.round(a.price * PART_HUNT.PULL / PART_HUNT.DISCOUNT), won = play(a, [['Go over it', 0.01], ['Pull it out', 0.01]]);
+    a = atLot(); const lost = play(a, [['Go over it', 0.01], ['Pull it out', 0.99]]);
+    a = atLot(); const walk0 = play(a, [['Walk away', 0.5]]);
+    a = atLot(); const walk1 = play(a, [['Go over it', 0.01], ['Walk away', 0.5]]);
+    return { want, won, lost, walk0, walk1 };
+  });
+  await done();
+  assert.equal(r.won.paid, r.want, 'the pull price'); assert.equal(r.won.part.source, 'used');
+  assert.equal(r.lost.hurt, true); assert.equal(r.lost.paid, 0); assert.equal(r.lost.part, undefined, 'nothing fitted'); assert.equal(r.lost.cond, 60);
+  for (const w of [r.walk0, r.walk1]) { assert.equal(w.paid, 0); assert.equal(w.part, undefined); assert.equal(w.cond, 60); }
+  assert.deepEqual(errors, []);
+});
+
+test('no sale when the system is already as good as the part; with too little in the ship\'s money the breaker says so; neither fits or charges, and the money is never negative', async () => {
+  const { ev, errors, done } = await open();
+  await ev(helpers); await ev(farEnd);
+  const r = await ev(() => {
+    let a = atLot(PART_SOURCES.used.restore); const nosale = play(a, [['Go over it', 0.01], ['Talk her down', 0.01]]);
+    a = atLot(); hired().fund = 0; G.state.credits = 0; const short = play(a, [['Go over it', 0.01], ['Talk her down', 0.01]]);
+    return { nosale, short, nosaleText: sceneSay('scene:parts', 'lead.nosale', { part: 'fire control' }), shortStart: sceneSay('scene:parts', 'lead.short', { price: 'X' }).split('X')[0] };
+  });
+  await done();
+  assert.equal(r.nosale.paid, 0); assert.equal(r.nosale.part, undefined); assert.equal(r.nosale.texts[1], r.nosaleText);
+  assert.equal(r.short.paid, 0); assert.equal(r.short.part, undefined); assert.ok(r.short.texts[1].startsWith(r.shortStart), r.short.texts[1]); assert.ok(r.short.purse >= 0);
+  assert.deepEqual(errors, []);
+});
+
+test('a part job past its until day leaves the Missions page, as other away jobs do', async () => {
+  const { ev, errors, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    const st = setup('gunner', 'fire'), h = hired(); due();
+    const a = partLead(st, h, 'fire', st.day); h.away = [a]; st.day = a.until + 1;
+    Mods.emit('landed', currentPlanet()); while (G.dialog) finishEvent();
+    return { held: h.away.includes(a), page: awayHtml().includes(fill2(jobTitle(awayJob(a)), a.ctx)) };
+  });
+  await done();
+  assert.deepEqual(r, { held: false, page: false });
+  assert.deepEqual(errors, []);
+});

@@ -184,5 +184,11 @@
     "file": "js/bar.js",
     "find": "const patronKey = x => `patron:${x.key || x.p.id || x.p.first}`;",
     "replace": "const patronKey = x => `patron:${x.p.id || x.p.first}`;"
+  },
+  {
+    "name": "part-hunt-fits-nothing",
+    "file": "js/jobs.js",
+    "find": "moveMoney(-price); fitPart(st, ctx.sys, 'used', ctx.fit, st.day);",
+    "replace": "moveMoney(-price);"
   }
 ]

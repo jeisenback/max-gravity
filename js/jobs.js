@@ -143,9 +143,20 @@ const jobBoard = () => {
 };
 
 // ---------- playing one ----------
-function applyJob(o, scale = 1) {
+function applyJob(o, scale = 1, ctx = {}) {
   const st = G.state, h = hired(), cap = hiredCaptain();
   const bits = [];
+  if (ctx.sys) {  // the part job (awayjobs.js, #1420): the breaker's price at the full used one once she saw you wanted it, and the part bought and fitted
+    const cond = (st.condition || {})[ctx.sys] === undefined ? 100 : st.condition[ctx.sys], say = key => sceneSay('scene:parts', key, ctx);
+    if (o.full) { ctx.full = true; ctx.price = fmt(partPrice(cond, 'used')); }
+    if (o.fitPart) {
+      if (cond >= PART_SOURCES.used.restore) return say('lead.nosale');
+      const price = partHuntPrice(cond, ctx.buy, o.fitPart, ctx.full);
+      if (purse() < price) return sceneSay('scene:parts', 'lead.short', { ...ctx, price: fmt(price) });
+      moveMoney(-price); fitPart(st, ctx.sys, 'used', ctx.fit, st.day); h.partsArgued = { sys: ctx.sys, day: st.day };  // the hand's part: the captain's regard rides on it (parts.js)
+      bits.push(`-${fmt(price)} cr`);
+    }
+  }
   if (o.pay) { const pay = Math.round(o.pay * scale / 100) * 100; st.credits += pay; bits.push(`+${fmt(pay)} cr`); }  // work further away pays more (ctx.scale)
   if (o.cost) { st.credits = Math.max(0, st.credits - o.cost); bits.push(`-${fmt(o.cost)} cr`); }
   if (o.xp) gainSkill(o.xp, 2);
@@ -164,12 +175,13 @@ function jobStage(job, i, ctx = {}) {
   const so = sceneOverride(`${jobId(job)}:${i}`), co = k => (so.choices || {})[k] || {};
   return { title: fill(so.title || jobTitle(job)), text: fill(so.text ? esc(so.text) : stage.text), personal: true, via: 'station', owner: 'you',
     choices: stage.choices.map((c, k) => ({ c, k })).filter(({ c }) => !c.when || h.post === c.when.post).map(({ c, k }) => {
-      const odds = c.check ? jobOdds(c.check) : 1, lose = c.lose || {};  // the post the check is on, its odds, and what a lost one costs (costNote, engagements.js)
-      const tag = c.check ? costNote({ who: POSTS[c.check.post].name, hand: !!lose.hurt, cost: lose.cost || 0, rep: lose.rep < 0, marks: lose.opinion < 0 }, odds) : '';
+      const check = c.check && c.check.post === 'own' ? { ...c.check, post: h.post } : c.check;  // 'own': the hand's own post (the part job, awayjobs.js)
+      const odds = check ? jobOdds(check) : 1, lose = c.lose || {};  // the post the check is on, its odds, and what a lost one costs (costNote, engagements.js)
+      const tag = check ? costNote({ who: POSTS[check.post].name, hand: !!lose.hurt, cost: lose.cost || 0, rep: lose.rep < 0, marks: lose.opinion < 0 }, odds) : '';
       return { label: fill(`${co(k).label || c.label}${tag}`), run() {
-        const won = !c.check || Math.random() < odds, base = won ? c.win : (c.lose || c.win), mine = won || !c.lose ? co(k).win : co(k).lose, o = mine ? { ...base, text: esc(mine) } : base;
-        const text = fill(applyJob(o, ctx.scale || 1));
-        if (won && o.next !== undefined && job.stages[o.next]) G.nextEvent = jobStage(job, o.next, ctx);
+        const won = !check || Math.random() < odds, base = won ? c.win : (c.lose || c.win), mine = won || !c.lose ? co(k).win : co(k).lose, o = mine ? { ...base, text: esc(mine) } : base;
+        const text = fill(applyJob(o, ctx.scale || 1, ctx));
+        if ((won || c.lose) && o.next !== undefined && job.stages[o.next]) G.nextEvent = jobStage(job, o.next, ctx);  // a lost check leads on only where its own outcome says so
         else { repairDays(JOB_DAYS); }
         return text;
       } };

@@ -1002,6 +1002,18 @@ const SCENE_LINES = {
     'memory.argued.lost': 'You asked me for {pick} for the {part}, and I said no.',
     'memory.held': 'You argued for the {part} part, and it held.',
     'memory.broke': 'You argued for the {part} part, and it broke down.',
+    // the clerk's lead on a used part elsewhere (parts.js partLeadEvent, #1419): {part} the system in lower case, {used} where the part came from,
+    // {quirk} its catch, {dest} the port, {system} its system, {days} the run, {price} the breaker's price
+    'lead.title': 'A Name at the Yard',
+    'lead.text': 'The yard has nothing used for the {part} today, and the clerk says so. Then, lower: "There is a breaker on {dest}, out at {system}, with one on the rack: {used}." By the clerk\'s account {quirk}. It would be about {price} cr, and {dest} is {days} days from here. Where the ship goes is the captain\'s to say.',
+    'lead.take.label': 'Take the name',
+    'lead.take.result': 'The clerk writes it on the back of a parts docket: a name, a lot number, and "say I sent you". It goes on your list of work elsewhere, and the captain will want to hear why the ship should go to {dest}.',
+    'lead.full': 'You have as much work elsewhere as you can put to the captain.',
+    'lead.leave.label': 'Leave it',
+    'lead.leave.result': 'You thank the clerk and leave the docket on the counter.',
+    // at the breaker's lot (awayjobs.js, the part job, #1420): no sale when the system is already as good as the part, and too little in the ship's money
+    'lead.nosale': 'You look at the part, and then at your own {part}, which is in better shape than this one. There is nothing to buy. The breaker shrugs and puts the tarp back.',
+    'lead.short': 'The ship\'s money will not run to {price} cr. The breaker puts the tarp back over it. "It\'ll be here," she says, "or it won\'t."',
   },
   'scene:salvage': {  // a wreck (salvage.js, #965): {name} the ship, {n} the section, {reader} who leads the cutting team, {room} the hold's free tons, {take} what came out, {part} a system's part, {find} the client's find, {other} and {au} a wreck a lead finds, {system} a system hit
     'approach.title': 'The {name}',

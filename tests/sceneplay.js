@@ -618,6 +618,12 @@ const playScenes = () => {
   for (const part of Object.keys(SHIP_PARTS)) run(`scene:trouble:${part}`, {}, () => breakdownEvent(part), { rolls: [0, 0.99], prep() { onBurn(); condition()[part] = 30; } });
   // a worn system's part in port (parts.js, #1135): the scene with each used part on offer, and the part the hand argued for at the last repair, held and broken
   for (const q of PART_QUIRKS) run(`scene:parts:${q.id}`, {}, () => { const real = usedPartAt; usedPartAt = () => q; try { return partsEvent(currentPlanet(), q.system); } finally { usedPartAt = real; } }, { rolls: [0, 0.99], prep() { condition()[q.system] = 70; } });
+  // the part hunt (#1419, #1420): the yard clerk's lead, both choices; at the breaker's lot, no sale (the system as good as the part) and too little money
+  run('scene:parts:lead', {}, () => partLeadEvent(currentPlanet(), 'fire'), { prep() { condition().fire = 70; } });
+  run('scene:parts:lead:full', {}, () => { const e = partLeadEvent(currentPlanet(), 'fire'); return { ...e, choices: [{ label: 'x', run: () => e.choices[0].why() }] }; }, { prep() { condition().fire = 70; hired().away = Array.from({ length: AWAY_MAX }, () => ({ tpl: 'other' })); } });  // no room on the list: the take is shut
+  const lot = () => { const a = partLead(G.state, hired(), 'fire', G.state.day); return jobStage(AWAY.find(t => t.id === 'part'), 1, { ...a.ctx, sys: 'fire', fit: a.quirk, buy: a.price }); };
+  run('scene:parts:lot:nosale', {}, lot, { rolls: [0], prep() { condition().fire = PART_SOURCES.used.restore; } });
+  run('scene:parts:lot:short', {}, lot, { rolls: [0], prep() { condition().fire = 70; hired().fund = 0; G.state.credits = 0; } });
   for (const broke of [false, true]) run(`scene:parts:argued:${broke}`, {}, () => partsEvent(currentPlanet(), 'fire'), { rolls: [0, 0.99], prep() { condition().fire = 70; hired().partsArgued = { sys: 'fire', day: 0, broke }; } });
   // a wreck in chapter two (salvage.js, #965), played from a hired game with the wreck set up by hand: each type's history in each version, the reads
   // by depth with Bexa, with the engineer and with nobody, and the third section with everything in it (the find, a lead, a part) and each trouble
