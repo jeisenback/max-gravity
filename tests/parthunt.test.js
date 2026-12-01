@@ -119,7 +119,8 @@ test('the part job is pitched and booked as any away job', async () => {
     const st = setup('gunner', 'fire'), h = hired(); due();
     const a = partLead(st, h, 'fire', st.day); h.away = [a];
     const e = pitchScene(a), real = Math.random; G.dialog = { event: e, choices: e.choices };
-    Math.random = () => 0.01; try { chooseEvent(0); } finally { Math.random = real; }
+    let first = true; Math.random = () => { if (first) { first = false; return 0.01; } return real(); };
+    try { chooseEvent(0); } finally { Math.random = real; }
     G.dialog = null;
     return { booked: a.booked, sid: currentPlan().sid === a.sid, planet: currentPlan().planet === a.planet };
   });
@@ -136,7 +137,7 @@ const farEnd = () => {
   window.atLot = (cond = 60) => {
     const st = setup('gunner', 'fire'), h = hired(); due();
     st.condition.fire = cond;
-    const a = partLead(st, h, 'fire', st.day); a.sid = 'ceres'; a.planet = 'Ceres Station'; a.booked = true; h.away = [a];
+    const a = partLead(st, h, 'fire', st.day); a.sid = 'ceres'; a.planet = a.ctx.dest = 'Ceres Station'; a.booked = true; h.away = [a];
     st.systemId = 'ceres'; st.planet = 'Ceres Station'; UI.planet = currentPlanet(); G.dialog = null; G.nextEvent = null;
     hired().fund = 50000; st.credits = 1000;
     return a;
@@ -148,7 +149,8 @@ const farEnd = () => {
     for (const [label, roll] of steps) {
       if (!G.dialog) finishEvent();
       const i = G.dialog.choices.findIndex(c => c.label.startsWith(label));
-      Math.random = () => roll; try { UI.act('choose', i); } finally { Math.random = real; }
+      let first = true; Math.random = () => { if (first) { first = false; return roll; } return real(); };  // the check's roll only: a constant one hangs the name pickers
+      try { UI.act('choose', i); } finally { Math.random = real; }
       texts.push(document.getElementById('event-result').textContent);
       finishEvent();
     }
