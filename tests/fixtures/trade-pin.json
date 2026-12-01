@@ -9105,6 +9105,146 @@
   }
  },
  {
+  "key": "awayjob:part:0",
+  "v": {
+   "title": "A Used Part on Ironheart",
+   "text": "The breaker's lot on Ironheart is a field of hulls with their plating off. The breaker, a woman with a cutting torch on her belt, walks you to a rack at the back and pulls a tarp off the {part} part: {used}. \"{price} cr,\" she says. \"As it is.\"",
+   "labels": [
+    "Go over it before you say anything [Gunner, 50%]",
+    "Walk away"
+   ],
+   "blurb": "A breaker on {dest} has a used {part} part that would fit, for about {price} cr."
+  }
+ },
+ {
+  "key": "awayjob:part:0:0:0",
+  "v": {
+   "text": "You go over it the way you would your own. The seals are good and the wear is what she says it is. She sees that you know, and the price stays where it was.",
+   "credits": 0,
+   "rep": {},
+   "xp": false,
+   "mem": [],
+   "next": [
+    "A Used Part on Ironheart",
+    "She puts it on the bench between you. \"{price} cr,\" she says, and waits."
+   ]
+  }
+ },
+ {
+  "key": "awayjob:part:0:0:0.999",
+  "v": {
+   "text": "You go over it, and you spend too long on the good parts. She watches you want it. \"The price I said was for someone in a hurry,\" she says.",
+   "credits": 0,
+   "rep": {},
+   "xp": false,
+   "mem": [],
+   "next": [
+    "A Used Part on Ironheart",
+    "She puts it on the bench between you. \"{price} cr,\" she says, and waits."
+   ]
+  }
+ },
+ {
+  "key": "awayjob:part:0:1:0",
+  "v": {
+   "text": "You put the tarp back yourself and walk out past the hulls. The {part} will have to do as it is.",
+   "credits": 0,
+   "rep": {},
+   "xp": false,
+   "mem": [],
+   "next": null
+  }
+ },
+ {
+  "key": "awayjob:part:0:1:0.999",
+  "v": {
+   "text": "You put the tarp back yourself and walk out past the hulls. The {part} will have to do as it is.",
+   "credits": 0,
+   "rep": {},
+   "xp": false,
+   "mem": [],
+   "next": null
+  }
+ },
+ {
+  "key": "awayjob:part:1",
+  "v": {
+   "title": "A Used Part on Ironheart",
+   "text": "She puts it on the bench between you. \"{price} cr,\" she says, and waits.",
+   "labels": [
+    "Talk her down [Comms, 50%]",
+    "Pull it out of the next hull yourself, for less [Gunner, 50%; if it fails: you may be hurt]",
+    "Walk away"
+   ]
+  }
+ },
+ {
+  "key": "awayjob:part:1:0:0",
+  "v": {
+   "text": "You talk about the lot, and the hulls, and what a part like this sits on a rack for. She takes what she said first, and helps you carry it to the ship.",
+   "credits": 0,
+   "rep": {},
+   "xp": false,
+   "mem": [],
+   "next": null
+  }
+ },
+ {
+  "key": "awayjob:part:1:0:0.999",
+  "v": {
+   "text": "She has heard it all before. You pay what the used parts cost anywhere, and she helps you carry it to the ship.",
+   "credits": 0,
+   "rep": {},
+   "xp": false,
+   "mem": [],
+   "next": null
+  }
+ },
+ {
+  "key": "awayjob:part:1:1:0",
+  "v": {
+   "text": "There is another in a hull at the end of the row. You take it out yourself, with her tools, in an afternoon, and she charges you for the tools.",
+   "credits": 0,
+   "rep": {},
+   "xp": false,
+   "mem": [],
+   "next": null
+  }
+ },
+ {
+  "key": "awayjob:part:1:1:0.999",
+  "v": {
+   "text": "The mount in the hull at the end of the row is rusted through. It lets go while you are under it. You are hurt. Your work counts a level lower until the clinic clears you, and another hit before then could kill you.",
+   "credits": 0,
+   "rep": {},
+   "xp": false,
+   "mem": [],
+   "next": null
+  }
+ },
+ {
+  "key": "awayjob:part:1:2:0",
+  "v": {
+   "text": "You leave it on the bench. \"It'll be here,\" she says, \"or it won't.\"",
+   "credits": 0,
+   "rep": {},
+   "xp": false,
+   "mem": [],
+   "next": null
+  }
+ },
+ {
+  "key": "awayjob:part:1:2:0.999",
+  "v": {
+   "text": "You leave it on the bench. \"It'll be here,\" she says, \"or it won't.\"",
+   "credits": 0,
+   "rep": {},
+   "xp": false,
+   "mem": [],
+   "next": null
+  }
+ },
+ {
   "key": "awayjob:package:0",
   "v": {
    "title": "A Package for Ironheart",
