@@ -154,7 +154,7 @@ function applyJob(o, scale = 1, ctx = {}) {
       const price = partHuntPrice(cond, ctx.buy, o.fitPart, ctx.full);
       if (purse() < price) return sceneSay('scene:parts', 'lead.short', { ...ctx, price: fmt(price) });
       moveMoney(-price); fitPart(st, ctx.sys, 'used', ctx.fit, st.day); h.partsArgued = { sys: ctx.sys, day: st.day };  // the hand's part: the captain's regard rides on it (parts.js)
-      bits.push(`-${fmt(price)} cr from the ship's money`);
+      bits.push(`-${fmt(price)} cr`);
     }
   }
   if (o.pay) { const pay = Math.round(o.pay * scale / 100) * 100; st.credits += pay; bits.push(`+${fmt(pay)} cr`); }  // work further away pays more (ctx.scale)

@@ -98,6 +98,7 @@ test('a landing with the hand\'s own system down offers the clerk\'s lead; takin
     let e = lead(); openEvent(e); UI.act('choose', e.choices.findIndex(c => c.label === sceneSay('scene:parts', 'lead.take.label'))); while (G.dialog) finishEvent();
     out.away = h.away.map(a => [a.tpl, a.sys]);
     out.page = awayHtml(); out.title = fill2(jobTitle(awayJob(h.away[0])), h.away[0].ctx);
+    h.away = Array.from({ length: AWAY_MAX }, () => ({ tpl: 'other' })); const take = lead().choices[0]; out.fullCan = take.can(); out.fullWhy = take.why(); out.fullLine = sceneSay('scene:parts', 'lead.full');
     h.away = []; e = lead(); openEvent(e); UI.act('choose', e.choices.findIndex(c => c.label === sceneSay('scene:parts', 'lead.leave.label'))); while (G.dialog) finishEvent();
     out.left = h.away.length;
     out.never = Array.from({ length: 200 }, () => { const o = awayOffer(); return o && o.tpl; }).filter(t => t === 'part').length;
@@ -108,6 +109,7 @@ test('a landing with the hand\'s own system down offers the clerk\'s lead; takin
   assert.deepEqual(r.away, [['part', 'fire']]);
   assert.ok(r.page.includes(r.title) && /Put it to the captain/.test(r.page), 'on the Missions page, to put to the captain');
   assert.equal(r.left, 0, 'leaving it adds nothing');
+  assert.equal(r.fullCan, false, 'no taking a name past AWAY_MAX'); assert.equal(r.fullWhy, r.fullLine);
   assert.equal(r.never, 0, 'a contact never offers the part job');
   assert.deepEqual(errors, []);
 });

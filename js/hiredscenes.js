@@ -1008,6 +1008,7 @@ const SCENE_LINES = {
     'lead.text': 'The yard has nothing used for the {part} today, and the clerk says so. Then, lower: "There is a breaker on {dest}, out at {system}, with one on the rack: {used}." By the clerk\'s account {quirk}. It would be about {price} cr, and {dest} is {days} days from here. Where the ship goes is the captain\'s to say.',
     'lead.take.label': 'Take the name',
     'lead.take.result': 'The clerk writes it on the back of a parts docket: a name, a lot number, and "say I sent you". It goes on your list of work elsewhere, and the captain will want to hear why the ship should go to {dest}.',
+    'lead.full': 'You have as much work elsewhere as you can put to the captain.',
     'lead.leave.label': 'Leave it',
     'lead.leave.result': 'You thank the clerk and leave the docket on the counter.',
     // at the breaker's lot (awayjobs.js, the part job, #1420): no sale when the system is already as good as the part, and too little in the ship's money

@@ -146,7 +146,7 @@ function partLeadEvent(planet, sys) {
   if (!a) return null;
   return { title: say('lead.title'), personal: true, place: 'yard', text: say('lead.text', { ...a.ctx, days: a.days }),
     choices: [
-      { label: say('lead.take.label'), run() { (h.away = h.away || []).push(a); return say('lead.take.result', a.ctx); } },
+      { label: say('lead.take.label'), ...gated(notYet(() => (h.away || []).length >= AWAY_MAX, say('lead.full'))), run() { (h.away = h.away || []).push(a); return say('lead.take.result', a.ctx); } },  // room on the list, as at the landing
       { label: say('lead.leave.label'), run: () => say('lead.leave.result') },
     ] };
 }
