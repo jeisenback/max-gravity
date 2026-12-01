@@ -28537,6 +28537,22 @@
   ]
  },
  {
+  "id": "scene:parts:lead:full",
+  "plays": [
+   {
+    "i": 0,
+    "roll": 0.5,
+    "text": "You have as much work elsewhere as you can put to the captain.",
+    "next": null
+   }
+  ],
+  "title": "A Name at the Yard",
+  "text": "The yard has nothing used for the fire control today, and the clerk says so. Then, lower: \"There is a breaker on Ceres Station, out at Ceres, with one on the rack: a fire-control board from a Rook raider, the old tallies still scratched on the case.\" By the clerk's account it is easier to work with, but it never quite runs at full. It would be about 864 cr, and Ceres Station is 5 days from here. Where the ship goes is the captain's to say.",
+  "labels": [
+   "x"
+  ]
+ },
+ {
   "id": "scene:parts:lot:nosale",
   "plays": [
    {
