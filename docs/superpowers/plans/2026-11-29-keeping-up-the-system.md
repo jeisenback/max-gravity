@@ -67,7 +67,7 @@
 - [ ] **Step 1: Write the failing tests.** In `tests/parthunt.test.js`, a hired gunner landed at a port with an outfitter, with `G.state.condition.fire = REPAIR_BELOW - 10`. Use a day where the hash passes the chance; find it in the test by stepping `day` until `partLeadDue` returns, at most 40 days.
   - `a lead is due for the hand's own system when it is down and the port has no used part for it`: returns `'fire'`.
   - `no lead when the system is at or above REPAIR_BELOW, when the port has a used part for it today, or when a lead for it is already held`: returns `null` in each case.
-  - `a pilot hand gets no lead for the fire control` (`scope: 'full'`, pilot post): returns `null` with only the fire control down, and `'drive'` with the drive down.
+  - `a pilot hand gets no lead` (`scope: 'full'`, pilot post): returns `null` with the fire control down and with the drive down, since the drive is the engineer's (`partPost`); an engineer gets `'drive'`. (Corrected in building #1418: the plan first said a pilot gets `'drive'`, against Review Focus 5.)
   - `the lead is a part away job with its port, part and price`:
     - `partLead(...)` has `tpl: 'part'` and `sys: 'fire'`;
     - `quirk.system === 'fire'`;

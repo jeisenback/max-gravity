@@ -111,6 +111,34 @@ function partsOffers(st, planet, sys, day) {
     .filter(o => o.source === 'yard' || PART_SOURCES[o.source].restore > cond)  // never one that would leave the system worse than it is
     .map(o => ({ ...o, price: partPrice(cond, o.source) }));
 }
+// ---------- the part hunt: a lead on a used part elsewhere (docs/superpowers/specs/2026-11-29-keeping-up-the-system-design.md, #1418) ----------
+// When the hand's own post's system is run down at a yard with nothing used for it today, the yard's clerk may know a breaker at another port who has
+// one. CHANCE: a due lead is offered on about half the days; DISCOUNT: the breaker's price against the used price; PULL: the price for pulling it
+// yourself; FIX_LOSE: what a lost field repair of the hand's own system gains. Initial values, tuned against the soak (the plan's Task 5).
+const PART_HUNT = { CHANCE: 0.5, DISCOUNT: 0.8, PULL: 0.6, FIX_LOSE: 10 };
+// The system a lead is due for, or null: chapter one, at a port with an outfitter, the hand's own post's worst system under REPAIR_BELOW (whether or
+// not it is the worst aboard, the owner, 2026-11-29), when the port has no used part for it today, no lead for it is held, the away jobs have room,
+// and the port and day pass the chance. By hash, not dice, so a landing drawn again draws the same.
+function partLeadDue(st, h, planet, day) {
+  if (!h || (h.chapter || 1) > 1 || !planet || !(planet.services || []).includes('outfitter')) return null;
+  const c = st.condition || {}, cond = k => (c[k] === undefined ? 100 : c[k]), away = h.away || [];  // a system with no entry is whole (wear.js)
+  const sys = Object.keys(SHIP_PARTS).filter(k => partPost(k) === h.post && cond(k) < REPAIR_BELOW).sort((a, b) => cond(a) - cond(b))[0];
+  if (!sys || usedPartAt(planet, day, sys) || away.some(a => a.tpl === 'part' && a.sys === sys) || away.length >= AWAY_MAX) return null;
+  return Math.abs(hash(`lead|${planet.name}|${day}`)) % 100 < PART_HUNT.CHANCE * 100 ? sys : null;
+}
+// The lead as an away job (awayjobs.js): a used part for the system, at a port with an outfitter in another system in reach (a near one first, as
+// awayOffer chooses), its price the used price at the discount, and the job's until day as awayOffer sets it. By hash of the place and the day.
+function partLead(st, h, sys, day) {
+  const quirks = PART_QUIRKS.filter(q => q.system === sys), quirk = quirks[Math.abs(hash(`lead|${st.systemId}|${day}`)) % quirks.length];
+  const ports = Object.keys(SYSTEMS).filter(id => id !== st.systemId && inRange(st.systemId, id))
+    .flatMap(sid => SYSTEMS[sid].planets.filter(p => (p.services || []).includes('outfitter')).map(p => ({ sid, p })));
+  const near = ports.filter(x => travelDays(st.systemId, x.sid) <= AWAY_NEAR_DAYS), list = near.length ? near : ports;
+  if (!quirk || !list.length) return null;
+  const { sid, p } = list[Math.abs(hash(`lead|port|${day}`)) % list.length], days = Math.max(1, travelDays(st.systemId, sid));
+  const price = Math.round(partPrice(st.condition[sys], 'used') * PART_HUNT.DISCOUNT);
+  return { tpl: 'part', sys, quirk, price, sid, planet: p.name, days, until: st.day + days * 2 + 14, pitched: null, booked: false,
+    ctx: { dest: p.name, system: SYSTEMS[sid].name, from: st.planet, part: SHIP_PARTS[sys].name.toLowerCase(), quirk: usedWords(quirk), price: fmt(price), scale: Math.max(0.8, Math.min(1.6, days / 4)) } };
+}
 function captainPartPick(card, offers, fund) {
   const score = o => -(o.price / Math.max(1, fund)) * card.thrift * 4 - PART_RISK[o.source] * (6 - card.nerve) * 0.15;
   return offers.reduce((best, o, i) => (score(o) > score(offers[best]) ? i : best), 0);
