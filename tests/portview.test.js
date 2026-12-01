@@ -318,12 +318,36 @@ test('a click on a patron in the Gravity Well opens their talk, as the Bar page\
   assert.ok(pt, 'a patron at the bar in the evening');
   await page.mouse.click(pt.x, pt.y); await frames(page, 2);
   const r = await ev(who => {
-    const id = x => `patron:${x.p.id || x.p.first}`, pat = G.patrons.find(x => id(x) === who);
+    const id = patronKey, pat = G.patrons.find(x => id(x) === who);
     return { title: G.dialog && G.dialog.event.title, want: talkEvent(pat).title, cast: G.patrons.filter(x => x.cast).map(id).filter(i => G.portRooms.some(b => b.who === i)) };
   }, pt.who);
   await done();
   assert.equal(r.title, r.want, 'their talk opened');
   assert.deepEqual(r.cast, [], 'a cast patron is never a box on the view');
+  assert.deepEqual(errors, []);
+});
+
+test('two strangers at the bar with the same first name are two people on the view: each has a box of their own, and a click opens their own talk (#1431)', async () => {
+  const { page, ev, errors, done } = await open({ viewport: { width: 1440, height: 900 } });
+  await ev(() => {
+    startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+    fillBar(currentPlanet()); G.patrons = G.patrons.filter(x => !x.p.id && !x.cast);
+    while (G.patrons.length < 2) { fillBar(currentPlanet()); G.patrons = G.patrons.filter(x => !x.p.id && !x.cast); }
+    G.patrons = G.patrons.slice(0, 2); G.patrons[1].p.first = G.patrons[0].p.first; G.patrons[1].p.last = G.patrons[0].p.last === 'Tavares' ? 'Moreau' : 'Tavares';
+    G.portHour = 20; G.portWalkers = null; UI.act('closePage');
+  });
+  await frames(page, 3);
+  const boxes = await ev(() => { const c = document.getElementById('vs').getBoundingClientRect(); return G.portRooms.filter(b => b.who && b.who.startsWith('patron:')).map(b => ({ who: b.who, x: c.left + b.x + b.w / 2, y: c.top + b.y + b.h / 2 })); });
+  assert.equal(boxes.length, 2, 'both on the view');
+  assert.notEqual(boxes[0].who, boxes[1].who, 'each a key of their own');
+  const lasts = [];
+  for (const b of boxes) {
+    await page.mouse.click(b.x, b.y); await frames(page, 2);
+    lasts.push(await ev(() => { const t = G.dialog && G.dialog.event.text, hit = G.patrons.find(x => t && t.includes(`${x.p.first} ${x.p.last}`)); while (G.dialog) finishEvent(); return hit ? hit.p.last : null; }));
+    await frames(page, 2);
+  }
+  await done();
+  assert.ok(lasts[0] && lasts[1] && lasts[0] !== lasts[1], `each click opens its own stranger's talk: ${lasts}`);
   assert.deepEqual(errors, []);
 });
 

@@ -178,5 +178,11 @@
     "file": "js/portview.js",
     "find": "for (const o of G.portOffers || []) awayBack(o.ev);",
     "replace": ""
+  },
+  {
+    "name": "stranger-keys-shared",
+    "file": "js/bar.js",
+    "find": "const patronKey = x => `patron:${x.key || x.p.id || x.p.first}`;",
+    "replace": "const patronKey = x => `patron:${x.p.id || x.p.first}`;"
   }
 ]
