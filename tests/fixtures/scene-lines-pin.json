@@ -27157,13 +27157,13 @@
    {
     "i": 0,
     "roll": 0,
-    "text": "{crew} pulls the fire control apart, and puts it back together better, and takes most of a watch to do it. The burn runs ten seconds long, and the fire control is at 60 percent.",
+    "text": "You pull the fire control apart and put it back together better than it was. It takes most of a watch, and the burn runs ten seconds long. The fire control is at 60 percent.",
     "next": null
    },
    {
     "i": 0,
     "roll": 0.99,
-    "text": "{crew} pulls the fire control apart, and puts it back together better, and takes most of a watch to do it. The burn runs ten seconds long, and the fire control is at 60 percent.",
+    "text": "You pull the fire control apart and find the fault, but not all of it. It takes most of a watch, and the burn runs ten seconds long. The fire control comes back only to 40 percent.",
     "next": null
    },
    {
@@ -27194,7 +27194,7 @@
   "title": "Fire control Trouble",
   "text": "The fire control is drifting. The mounts keep slewing a hair off the solution, and the targeting cache has started serving stale tracks. It is at 30 percent and it will not get better by being ignored. The question is how much of the burn you are willing to spend on it.",
   "labels": [
-   "[{crew}] Fix it properly",
+   "Fix it properly yourself [60%]",
    "Jury-rig it yourself",
    "Nurse it along"
   ]

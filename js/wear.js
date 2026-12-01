@@ -59,6 +59,18 @@ function wearHtml() {
 
 // A scene for a system that has gone bad, played through the happenings picker. Its words are the lines of 'scene:trouble' (hiredscenes.js): {part} is the system,
 // {name} the same in lower case, {pct} its condition after the choice; {crew} is the engineer, filled when it is shown.
+// The careful fix (#1421, docs/superpowers/specs/2026-11-29-keeping-up-the-system-design.md): the system's post's work (parts.js partPost), a watch
+// either way. When it is the hand's own post's system it is the hand's, a check on their post: a win +30, a loss PART_HUNT.FIX_LOSE. Otherwise as before.
+function fixChoice(part, h, say) {
+  const post = partPost(part), c = condition, mend = n => { delay(10); c()[part] = Math.min(100, c()[part] + n); };
+  if (!h || h.post !== post) return { label: say('fix.label'), role: post, run() { mend(30); return say('fix.result'); } };
+  const odds = handCheck('hands', skillLevel(post), 'post');
+  return { label: `${say('fix.post.label')}${costNote({}, odds)}`, role: post, run() {
+    const won = Math.random() < odds;
+    mend(won ? 30 : PART_HUNT.FIX_LOSE);
+    return say(won ? 'fix.post.win' : 'fix.post.lose');
+  } };
+}
 function breakdownEvent(part) {
   const argued = G.state.hired && G.state.hired.partsArgued; if (argued && argued.sys === part) argued.broke = true;  // the part the hand argued for did not hold (parts.js)
   const name = SHIP_PARTS[part].name.toLowerCase(), c = condition, say = (key, vars) => sceneSay('scene:trouble', key, { part: SHIP_PARTS[part].name, name, pct: Math.round(c()[part]), ...vars });
@@ -66,11 +78,7 @@ function breakdownEvent(part) {
     title: say('title'),
     text: say('text', { fault: say(`fault.${part}`) }),
     choices: [
-      { label: say('fix.label'), role: 'engineer', run() {
-        delay(10);
-        c()[part] = Math.min(100, c()[part] + 30);
-        return say('fix.result');
-      } },
+      fixChoice(part, hired(), say),
       { label: say('rig.label'), run() {
         if (Math.random() < 0.65) { c()[part] = Math.min(100, c()[part] + 12); return say('rig.win'); }
         c()[part] = Math.max(0, c()[part] - 8);

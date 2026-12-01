@@ -944,6 +944,10 @@ const SCENE_LINES = {
     'fault.sensors': 'The sensor mast is throwing ghosts: contacts that are not there, and, worse, a long scan that keeps missing the ones that are.',
     'fix.label': '[{crew}] Fix it properly',
     'fix.result': '{crew} pulls the {name} apart, and puts it back together better, and takes most of a watch to do it. The burn runs ten seconds long, and the {name} is at {pct} percent.',
+    // the hand's own post's system (#1421): the careful fix is theirs, a check
+    'fix.post.label': 'Fix it properly yourself',
+    'fix.post.win': 'You pull the {name} apart and put it back together better than it was. It takes most of a watch, and the burn runs ten seconds long. The {name} is at {pct} percent.',
+    'fix.post.lose': 'You pull the {name} apart and find the fault, but not all of it. It takes most of a watch, and the burn runs ten seconds long. The {name} comes back only to {pct} percent.',
     'rig.label': 'Jury-rig it yourself',
     'rig.win': 'It takes a borrowed tool kit and a great deal of swearing, but the {name} comes back a little, to {pct} percent. It will do.',
     'rig.lose': 'You get the panel open and make it worse. The {name} drops to {pct} percent, and you close the panel quickly, as though nobody saw.',
