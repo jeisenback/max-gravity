@@ -113,8 +113,9 @@ function partsOffers(st, planet, sys, day) {
 }
 // ---------- the part hunt: a lead on a used part elsewhere (docs/superpowers/specs/2026-11-29-keeping-up-the-system-design.md, #1418) ----------
 // When the hand's own post's system is run down at a yard with nothing used for it today, the yard's clerk may know a breaker at another port who has
-// one. CHANCE: a due lead is offered on about half the days; DISCOUNT: the breaker's price against the used price; PULL: the price for pulling it
-// yourself; FIX_LOSE: what a lost field repair of the hand's own system gains. Initial values, tuned against the soak (the plan's Task 5).
+// one. CHANCE: the share of due leads offered, 1 since the conditions alone make them rare (at 0.5 no lead came in eight soak chapters; at 1 about one in
+// three chapters, #1422); DISCOUNT: the breaker's price against the used price; PULL: the price for pulling it
+// yourself; FIX_LOSE: what a lost field repair of the hand's own system gains.
 const PART_HUNT = { CHANCE: 1, DISCOUNT: 0.8, PULL: 0.6, FIX_LOSE: 10 };
 // The system a lead is due for, or null: chapter one, at a port with an outfitter, the hand's own post's worst system under REPAIR_BELOW (whether or
 // not it is the worst aboard, the owner, 2026-11-29), when the port has no used part for it today, no lead for it is held, the away jobs have room,
