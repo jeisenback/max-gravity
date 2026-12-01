@@ -65,6 +65,8 @@ Mods.register({
       if (planet.services.includes('refuel') && hullLeftOf(G.state.armor, ship().armor) < 1 - REPAIR_AT) { offerScene('business', repairScene(planet)); return; }
       const sys = partsRepairDue(G.state, h, planet, purse());  // else a worn system's part, one yard scene a landing (parts.js, #1135)
       if (sys) { h.partsAt = G.state.day; offerScene('business', partsEvent(planet, sys)); }
+      const lead = partLeadDue(G.state, h, planet, G.state.day);  // and the clerk's word on a used part elsewhere for the hand's own system (parts.js, #1419)
+      if (lead) offerScene('business', partLeadEvent(planet, lead));
     });
   },
 });

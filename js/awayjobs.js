@@ -9,6 +9,30 @@
 const AWAY_MAX = 2, AWAY_CHANCE = 0.5, AWAY_NEAR_DAYS = 6;  // work is offered at ports a few days out, when there are any
 
 const AWAY = [
+  // A used part at a breaker's lot (the part hunt, #1419 and #1420; docs/superpowers/specs/2026-11-29-keeping-up-the-system-design.md): never offered by a
+  // contact (awayOffer), only by the yard clerk's lead (parts.js partLead). Its checks are on the hand's own post ('own', jobs.js jobStage), the post the
+  // system answers to; a won haggle or pull fits the part, from the ship's money (fitPart, jobs.js applyJob).
+  { id: 'part', title: 'A Used Part on {dest}', blurb: 'A breaker on {dest} has a used {part} part that would fit, for about {price} cr.',
+    stages: [
+      { text: ('The breaker\'s lot on {dest} is a field of hulls with their plating off. The breaker, a woman with a cutting torch on her belt, walks you ' +
+          'to a rack at the back and pulls a tarp off the {part} part: {used}. "{price} cr," she says. "As it is."'),
+        choices: [
+          { label: 'Go over it before you say anything', check: { post: 'own' },
+            win: { text: 'You go over it the way you would your own. The seals are good and the wear is what she says it is. She sees that you know, and the price stays where it was.', next: 1 },
+            lose: { text: 'You go over it, and you spend too long on the good parts. She watches you want it. "The price I said was for someone in a hurry," she says.', full: true, next: 1 } },
+          { label: 'Walk away', win: { text: 'You put the tarp back yourself and walk out past the hulls. The {part} will have to do as it is.' } },
+        ] },
+      { text: 'She puts it on the bench between you. "{price} cr," she says, and waits.',
+        choices: [
+          { label: 'Talk her down', check: { post: 'comms' },
+            win: { text: 'You talk about the lot, and the hulls, and what a part like this sits on a rack for. She takes what she said first, and helps you carry it to the ship.', fitPart: true },
+            lose: { text: 'She has heard it all before. You pay what the used parts cost anywhere, and she helps you carry it to the ship.', fitPart: 'full' } },
+          { label: 'Pull it out of the next hull yourself, for less', check: { post: 'own' },
+            win: { text: 'There is another in a hull at the end of the row. You take it out yourself, with her tools, in an afternoon, and she charges you for the tools.', fitPart: 'pull' },
+            lose: { text: 'The mount in the hull at the end of the row is rusted through. It lets go while you are under it.', hurt: true } },
+          { label: 'Walk away', win: { text: 'You leave it on the bench. "It\'ll be here," she says, "or it won\'t."' } },
+        ] },
+    ] },
   { id: 'package', title: 'A Package for {dest}', blurb: '{who} has a sealed package for a contact on {dest}, and doesn\'t trust the post.',
     stages: [
       { text: 'The contact is waiting at the dock gate on {dest}, a man in a long coat who looks at your ship before he looks at you. He\'s not the one {who} described. He\'s too easy, too well dressed, and he knows your name. "I\'ll take that off your hands," he says, and holds out both of them.',
@@ -87,7 +111,7 @@ function awayOffer() {
   const h = hired(), st = G.state, reach = Object.keys(SYSTEMS).filter(id => id !== st.systemId && inRange(st.systemId, id));
   if (!reach.length) return null;
   const near = reach.filter(id => travelDays(st.systemId, id) <= AWAY_NEAR_DAYS), sid = pick(near.length ? near : reach), dest = pick(SYSTEMS[sid].planets.filter(p => p.services.includes('trade') || p.services.includes('missions')) || SYSTEMS[sid].planets);
-  const tpl = pick(AWAY.filter(t => !(h.away || []).some(a => a.tpl === t.id)) || AWAY);
+  const tpl = pick(AWAY.filter(t => t.id !== 'part' && !(h.away || []).some(a => a.tpl === t.id)));  // the part job comes only from the yard clerk (parts.js)
   if (!tpl || !dest) return null;
   const days = Math.max(1, travelDays(st.systemId, sid));
   return { tpl: tpl.id, ctx: { dest: dest.name, from: st.planet, who: pick(WHO), system: SYSTEMS[sid].name, scale: Math.max(0.8, Math.min(1.6, days / 4)) }, sid, planet: dest.name, days, until: st.day + days * 2 + 14, pitched: null, booked: false };
@@ -142,7 +166,7 @@ const bookedJob = h => (h.away || []).find(a => a.booked);  // one run agreed at
 const atJob = a => a.planet === G.state.planet && a.sid === G.state.systemId;
 // The far end: the job's first scene, in the landing's queue or now.
 function startAway(h, i) {
-  const a = h.away.splice(i, 1)[0], ev = a.arc ? arcBeginning(a) : jobStage(awayJob(a), 0, a.ctx);  // an arc begins with its own first scene (arcs.js)
+  const a = h.away.splice(i, 1)[0], ev = a.arc ? arcBeginning(a) : jobStage(awayJob(a), 0, a.tpl === 'part' ? { ...a.ctx, sys: a.sys, fit: a.quirk, buy: a.price } : a.ctx);  // a part job's system, part and price (#1420)  // an arc begins with its own first scene (arcs.js)
   if (ev) ev.away = a;  // the job it is, for a tag on a port's view that lapses untaken (awayBack)
   offerScene('business', ev);  // at a landing, in its turn (#1096); from the Missions page, at once
 }

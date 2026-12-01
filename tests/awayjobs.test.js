@@ -76,7 +76,7 @@ test('at the far end the job plays: every stage and choice works for every post,
     for (const post of ['pilot', 'gunner', 'engineer', 'comms']) {
       const s2 = setup(post);
       for (const tpl of AWAY) {
-        const ctx = { dest: 'Ganymede', from: 'Earth', who: 'Mrs. Adeyemi', system: 'Jupiter' };
+        const ctx = { dest: 'Ganymede', from: 'Earth', who: 'Mrs. Adeyemi', system: 'Jupiter', part: 'drive', used: 'a drive coil', price: '2,000' };  // the part job's words too (#1419); with no sys it fits nothing
         for (let si = 0; si < tpl.stages.length; si++) {
           const n = jobStage(tpl, si, ctx).choices.length;
           for (let ci = 0; ci < n; ci++) for (const roll of [0.01, 0.99]) {

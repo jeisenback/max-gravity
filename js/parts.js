@@ -137,7 +137,24 @@ function partLead(st, h, sys, day) {
   const { sid, p } = list[Math.abs(hash(`lead|port|${day}`)) % list.length], days = Math.max(1, travelDays(st.systemId, sid));
   const price = Math.round(partPrice(st.condition[sys], 'used') * PART_HUNT.DISCOUNT);
   return { tpl: 'part', sys, quirk, price, sid, planet: p.name, days, until: st.day + days * 2 + 14, pitched: null, booked: false,
-    ctx: { dest: p.name, system: SYSTEMS[sid].name, from: st.planet, part: SHIP_PARTS[sys].name.toLowerCase(), quirk: usedWords(quirk), price: fmt(price), scale: Math.max(0.8, Math.min(1.6, days / 4)) } };
+    ctx: { dest: p.name, system: SYSTEMS[sid].name, from: st.planet, part: SHIP_PARTS[sys].name.toLowerCase(), used: quirk.from, quirk: usedWords(quirk), price: fmt(price), scale: Math.max(0.8, Math.min(1.6, days / 4)) } };
+}
+// The yard clerk's word on a breaker elsewhere, offered at a landing beside the yard's own scene (repairs.js, #1419): take the name, and the lead is
+// on the Missions page as work elsewhere, put to the captain like any (awayjobs.js); or leave it. The words are scene:parts lead.*.
+function partLeadEvent(planet, sys) {
+  const st = G.state, h = hired(), a = partLead(st, h, sys, st.day), say = (key, vars) => sceneSay('scene:parts', key, vars);
+  if (!a) return null;
+  return { title: say('lead.title'), personal: true, place: 'yard', text: say('lead.text', { ...a.ctx, days: a.days }),
+    choices: [
+      { label: say('lead.take.label'), run() { (h.away = h.away || []).push(a); return say('lead.take.result', a.ctx); } },
+      { label: say('lead.leave.label'), run: () => say('lead.leave.result') },
+    ] };
+}
+// What the part costs at the breaker's lot (#1420): `how` is the job's outcome, true for the price agreed (the full used price once the breaker saw
+// you wanted it, ctx.full), 'full' for the full used price, 'pull' for pulling it yourself; `buy` the lead's price, `cond` the system's condition.
+function partHuntPrice(cond, buy, how, full) {
+  const used = partPrice(cond, 'used');
+  return how === 'pull' ? Math.round(buy * PART_HUNT.PULL / PART_HUNT.DISCOUNT) : how === 'full' || full ? used : buy;
 }
 function captainPartPick(card, offers, fund) {
   const score = o => -(o.price / Math.max(1, fund)) * card.thrift * 4 - PART_RISK[o.source] * (6 - card.nerve) * 0.15;
