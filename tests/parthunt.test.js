@@ -246,3 +246,23 @@ test('a gunner\'s fire-control breakdown calls the gunner, and the careful fix i
   assert.equal(r.drive.role, 'engineer'); assert.equal(r.drive.rise, 30); assert.equal(r.driveWon.rise, 30, 'the drive is not the gunner\'s: as before at any roll');
   assert.deepEqual(errors, []);
 });
+
+test('a lead offered at a port is not offered there again that day, taken or left; the next day it can be (#1436)', async () => {
+  const { ev, errors, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    const st = setup('gunner', 'fire'), h = hired(), planet = currentPlanet(), title = sceneSay('scene:parts', 'lead.title');
+    due(); h.partsAt = st.day;  // the yard's own scene already offered today: only the lead
+    const land = () => { G.portOffers = []; landingScenesOpen(); Mods.emit('landed', planet); landingScenesPlay(); return (G.portOffers || []).some(o => o.ev && o.ev.title === title); };
+    const first = land();
+    const again = land();  // left untaken (Leave it, or the tag lapsing): the same day, the same port
+    const due2 = partLeadDue(st, h, planet, st.day);
+    return { first, again, due2, nextDay: (() => { for (let i = 0; i < 40; i++) { st.day++; if (partLeadDue(st, h, planet, st.day)) return true; } return false; })() };
+  });
+  await done();
+  assert.equal(r.first, true, 'the first landing offers it');
+  assert.equal(r.again, false, 'not a second time that day');
+  assert.equal(r.due2, null);
+  assert.equal(r.nextDay, true, 'a later day can offer it again');
+  assert.deepEqual(errors, []);
+});
