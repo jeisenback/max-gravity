@@ -637,7 +637,7 @@ const PORT_BAR = 30;
 // view and never moves, whatever the window. A wider one (Eros) draws at its fit zoom or PORT_ZOOM_MIN, whichever is larger (within the height), and the
 // player pans it, PORT_PAN_STEP layout units a key press (the owner, 2026-12-02). `pan` is the layout x at the view's left edge. Returns the zoom, the x
 // offset in px, whether it pans, and the pan's ends.
-const PORT_FIT_MAX = 1000, PORT_ZOOM_MIN = 0.9, PORT_PAN_STEP = 120;
+const PORT_FIT_MAX = 1000, PORT_ZOOM_MIN = 1.4, PORT_PAN_STEP = 120;  // 1.4: about the Ring's own scale in a 1280 px view
 const PORT_PAN_KEYS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 function portCamera(layout, w, h, pan = 0) {
   const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, high = (h - PORT_BAR - 40) / (bottom - top + 40);
