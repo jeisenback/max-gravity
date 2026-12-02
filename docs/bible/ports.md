@@ -102,7 +102,7 @@ Where a scene at Ceres gathers (#1103): the share and the meetings at the co-op'
 
 ## Eros Old Town: the old town
 
-Status of this section: draft for the owner's review, 2026-12-02 (#1424). The place is `eros-old-town.md`; its people are `regulars.md` and `powers-people.md`. It is written to the same rules as the Ring's and Ceres's, so the view can be built as the third port's layout (`PORT_LAYOUTS`, `js/portview.js`).
+Status of this section: approved by the owner, 2026-12-02 (#1424). The place is `eros-old-town.md`; its people are `regulars.md` and `powers-people.md`. It is written to the same rules as the Ring's and Ceres's, so the view can be built as the third port's layout (`PORT_LAYOUTS`, `js/portview.js`).
 
 Eros Old Town is the first Belt boomtown, worked out (`eros-old-town.md`). It is dug into a small rock, and has almost no weight: people move along a line hand over hand, and a dropped wrench takes a minute to reach the floor. The town is one long main street from the boom, with the old docks above its near end. The trust lights, heats and charges for the near half. The far half is closed: the same street with the lights out. The view is about those two halves (the owner, 2026-12-02): a hand standing in it sees where the light stops, and can meet the people on both sides of that line.
 
