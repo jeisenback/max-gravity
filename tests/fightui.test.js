@@ -105,12 +105,14 @@ test('a save made mid-raid in an old version loads with no fight open and no err
     // the raid kept nothing of its own in the save: what a raid in an old version left behind is its hull lost, its flag and a hurt hand
     const old = JSON.parse(saved); old.armor = 40; old.hired.flags = { ...(old.hired.flags || {}), raided: true }; old.hired.raidTold = true; old.hired.hurtUntil = old.day + 6;
     const refused = Saves.import(JSON.stringify(old), 2); Saves.use(2); loadGame();
-    const out = { refused, mode: G.mode, dialog: G.dialog && [G.dialog.event.title, !!G.dialog.event.fight], next: sceneQueue[0] && [sceneQueue[0].title, !!sceneQueue[0].fight], armor: G.state.armor };  // the landing's next scene waits its turn (#1096)
+    // the landing's scenes, wherever they wait: open, queued (#1096), or as offers on the port's view, since the save is docked at Eros Old Town, which has one (#1424)
+    const waiting = [...(G.dialog ? [G.dialog.event] : []), ...sceneQueue, ...(G.portOffers || []).map(o => o.ev)].map(e => [e.title, !!e.fight]);
+    const out = { refused, mode: G.mode, waiting, armor: G.state.armor };
     uatBurn('Ceres Station', 'pallas'); G.transit.times = []; G.transit.event = null; G.dialog = null;
     startDuel({ kind: 'pirate' }, false); out.fight = G.nextEvent && G.nextEvent.title; out.me = G.nextEvent && G.nextEvent.fight.state.me.armor;
     return out;
   }, text);
-  assert.deepEqual(r, { refused: null, mode: 'landed', dialog: ['Hull Damage', false], next: ['The Old Days', false], armor: 220, fight: 'Battle Stations', me: 99 }, 'the landing\'s own scenes, and no fight; a fight after it starts from the hull the save kept, with the Ice Hauler\'s 180 shield points folded in (#1208: 220, at FIGHT.POOL 0.45)');
+  assert.deepEqual(r, { refused: null, mode: 'landed', waiting: [['Hull Damage', false], ['The Old Days', false]], armor: 220, fight: 'Battle Stations', me: 99 }, 'the landing\'s own scenes, and no fight; a fight after it starts from the hull the save kept, with the Ice Hauler\'s 180 shield points folded in (#1208: 220, at FIGHT.POOL 0.45)');
   await done();
 });
 
