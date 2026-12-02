@@ -40,6 +40,9 @@ test('with --jobs the soak works the station jobs and puts the jobs elsewhere to
   assert.ok(Number.isFinite(w.pay.station) && Number.isFinite(w.pay.away) && w.pay.station !== 0, `the jobs moved the hand's credits: ${JSON.stringify(w.pay)}`);
   assert.ok(w.pitched >= w.booked && w.offered >= w.pitched / 4, `offered ${w.offered}, pitched ${w.pitched}, booked ${w.booked}`);
   assert.match(jobsReport([r]), /^jobs, a chapter's mean over 1 seeds: station \d+ worked for -?\d+ cr, elsewhere \d+ played for -?\d+ cr \(offered \d+, put to the captain \d+, agreed \d+\); job pay -?\d+ percent/);
+  const l = w.leads;  // the part hunt's leads (#1422): offered, taken, played at the far end, a report with no threshold until the owner has seen it
+  assert.ok(l && [l.offered, l.taken, l.played].every(Number.isFinite) && l.offered >= l.taken && l.taken >= l.played, `leads ${JSON.stringify(l)}`);
+  assert.match(jobsReport([r]), /part hunt's leads: offered [\d.]+, taken [\d.]+, played [\d.]+/);
   const plain = await soak({ seed: 1, legs: 10 });
   assert.equal(plain.work.station, 0, 'without the flag no station job is taken (a job elsewhere can still play when the captain happens to land there)');
 });

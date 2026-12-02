@@ -83,13 +83,16 @@ async function chapter([maxLegs, key, real, postKey, play, order, takeJobs, hook
       const la = window.landAt; window.landAt = function () { const had = !!G.nextEvent; landed.on = true; landed.opened = 0; try { return la.apply(this, arguments); } finally { landed.on = false; const n = landed.opened + (G.nextEvent && !had ? 1 : 0); landed.mix[n] = (landed.mix[n] || 0) + 1; } }; }
     // The jobs (--jobs): how many were worked at the station and played at the far end of a job elsewhere, what each kind paid the hand (applyJob moves the credits, and a
     // hurt's clinic bill comes out inside it), the hurts, and the jobs elsewhere offered, put to the captain and agreed to.
-    const work = { station: 0, away: 0, pay: { station: 0, away: 0 }, hurt: 0, offered: 0, pitched: 0, booked: 0, current: 'station' };
+    const work = { station: 0, away: 0, pay: { station: 0, away: 0 }, hurt: 0, offered: 0, pitched: 0, booked: 0, current: 'station', leads: { offered: 0, taken: 0, played: 0 } };
     // The freight (contracts.js): boards drawn, how many were empty, contracts offered, and from the ledger how many runs were contracts, delivered late, or lost the load.
     const freight = { boards: 0, empty: 0, offered: 0, taken: 0, late: 0, lost: 0 };
     { const rd = window.drawContracts; window.drawContracts = function () { const list = rd.apply(this, arguments); freight.boards++; if (!list.length) freight.empty++; freight.offered += list.length; return list; }; }
     { const rj = window.jobStage; window.jobStage = function (job, i) { work.current = AWAY.includes(job) ? 'away' : 'station'; if (i === 0) work[work.current]++; return rj.apply(this, arguments); };
       const ra = window.applyJob; window.applyJob = function () { const c0 = G.state.credits, h0 = hand.hurt; const out = ra.apply(this, arguments); work.pay[work.current] += G.state.credits - c0; work.hurt += hand.hurt - h0; return out; };
-      const ro = window.awayOffer; window.awayOffer = function () { const o = ro.apply(this, arguments); if (o) work.offered++; return o; }; }
+      const ro = window.awayOffer; window.awayOffer = function () { const o = ro.apply(this, arguments); if (o) work.offered++; return o; };
+      // the part hunt's leads (parts.js, #1422): the clerk's scene made (offered), its name taken, and the job played at the breaker's lot
+      const rl = window.partLeadEvent; window.partLeadEvent = function () { const e = rl.apply(this, arguments); if (e) { work.leads.offered++; const c = e.choices[0], run = c.run; c.run = function () { work.leads.taken++; return run.apply(this, arguments); }; } return e; };
+      const rs = window.startAway; window.startAway = function (h, i) { if (h.away[i] && h.away[i].tpl === 'part') work.leads.played++; return rs.apply(this, arguments); }; }
     // The bar: each choice made in a talk at a table (a topic by its id, a follow-up scene's choice, or leaving them), and what the talks moved: credits, points at the post,
     // the sum of what the people in the registry think of the hand, and rumors heard. A main character's bar scene is its own scene, counted apart.
     const bar = { talks: 0, cast: 0, topics: {}, credits: 0, xp: 0, opinion: 0, rumors: 0, in: false };
@@ -318,12 +321,13 @@ function framesReport(runs, label = '') {
 }
 
 // The jobs a chapter worked (--jobs), the means across the seeds: how many at the station and at the far end of a job elsewhere, what each paid, the share of the
-// chapter's credits that was job pay, the hurts, and how the jobs elsewhere went from offer to the captain's yes.
+// chapter's credits that was job pay, the hurts, how the jobs elsewhere went from offer to the captain's yes, and the part hunt's leads (#1422).
 function jobsReport(runs) {
   const n = Math.max(1, runs.length), one = x => Math.round(x * 10) / 10, mean = f => one(runs.reduce((t, r) => t + f(r.work), 0) / n);
   const pay = runs.reduce((t, r) => t + r.work.pay.station + r.work.pay.away, 0), credits = runs.reduce((t, r) => t + r.credits, 0);
   return `jobs, a chapter's mean over ${runs.length} seeds: station ${mean(w => w.station)} worked for ${mean(w => w.pay.station)} cr, elsewhere ${mean(w => w.away)} played for ${mean(w => w.pay.away)} cr ` +
-    `(offered ${mean(w => w.offered)}, put to the captain ${mean(w => w.pitched)}, agreed ${mean(w => w.booked)}); job pay ${Math.round(100 * pay / Math.max(1, credits))} percent of the credits in hand at the end; hurt by a job ${mean(w => w.hurt)} times`;
+    `(offered ${mean(w => w.offered)}, put to the captain ${mean(w => w.pitched)}, agreed ${mean(w => w.booked)}); job pay ${Math.round(100 * pay / Math.max(1, credits))} percent of the credits in hand at the end; hurt by a job ${mean(w => w.hurt)} times; ` +
+    `the part hunt's leads: offered ${mean(w => w.leads.offered)}, taken ${mean(w => w.leads.taken)}, played ${mean(w => w.leads.played)}`;
 }
 
 // The freight over the chapters, the means across the seeds: boards drawn and empty, contracts offered, taken, late and lost.
