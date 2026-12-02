@@ -1,6 +1,6 @@
 # Eros Old Town's port view (#1424)
 
-Date: 2026-12-02. Status: draft, for the owner's approval. The approaches and the camera's control are the owner's choices (2026-12-02).
+Date: 2026-12-02. Status: approved by the owner, 2026-12-02. The approaches and the camera's control are the owner's choices (2026-12-02).
 
 Part of #1099, which sets the order for port views: Earth, then Ceres, then the others one place at a time. Earth (the Lagos Ring) and Ceres are built. Eros Old Town is next because it is the most visited port without a view: 14 of 112 landings over eight soak chapters, after Ceres (20) and Earth (15).
 
