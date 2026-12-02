@@ -68,3 +68,18 @@ test('a scene opening on a wide port moves the view to where it happens; at the 
   assert.deepEqual(errors, []);
   await done();
 });
+
+test('a drag with the right button, or one let go outside the view, swallows no later click: the next left click on the rail opens its page', async () => {
+  const { page, ev, errors, done } = await open({ viewport: { width: 1440, height: 900 } });
+  await ev(landed, true);
+  await frames(page, 3);
+  const c = await canvas(page);
+  await page.mouse.move(c.x + 800, c.y + c.h * 0.6); await page.mouse.down({ button: 'right' }); await page.mouse.move(c.x + 500, c.y + c.h * 0.6, { steps: 6 }); await page.mouse.up({ button: 'right' });
+  const panned = await ev(() => G.portPan.to);
+  await page.getByRole('button', { name: /^Missions$/ }).click(); await frames(page, 2);
+  const r = await ev(() => ({ tab: UI.tab, open: UI.pageOpen }));
+  assert.equal(panned, 0, 'a right-button drag does not pan');
+  assert.deepEqual(r, { tab: 'missions', open: true }, 'the rail\'s click went through');
+  assert.deepEqual(errors, []);
+  await done();
+});

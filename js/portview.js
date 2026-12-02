@@ -1040,8 +1040,8 @@ Mods.register({
     const tag = (boxes, x, y) => (boxes || []).find(b => b.offer && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) || null;  // an offer's tag (#1192)
     // a drag pans a wide port (#1188): more than 4 px between down and up is a drag, and the click it ends opens nothing
     let drag = null, dragged = false;
-    document.addEventListener('mousedown', e => { if (e.target && e.target.id === 'vs' && G.portPan && !G.dialog) { drag = { x: e.clientX, to: G.portPan.to }; dragged = false; } });
-    document.addEventListener('mousemove', e => { if (!drag || !G.portPan) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) dragged = true; if (dragged) portPanTo(drag.to - dx / portViewZoom()); });
+    document.addEventListener('mousedown', e => { dragged = false; drag = e.button === 0 && e.target && e.target.id === 'vs' && G.portPan && !G.dialog ? { x: e.clientX, to: G.portPan.to } : null; });  // every press starts afresh, the left button's only: a drag that ended elsewhere swallows no later click
+    document.addEventListener('mousemove', e => { if (!drag || !G.portPan || !(e.buttons & 1)) { drag = null; return; } const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) dragged = true; if (dragged) portPanTo(drag.to - dx / portViewZoom()); });
     document.addEventListener('mouseup', () => { drag = null; });
     document.addEventListener('click', e => { if (dragged) { dragged = false; e.stopImmediatePropagation(); } }, true);
     document.addEventListener('click', e => { const t = point(e, (b, x, y) => tag(G.portOfferBoxes, x, y)); if (t) return portOfferTake(t.offer); const ev = word(point(e, portFolkAtPoint)); if (ev) return openEvent(ev); const entry = open(point(e, portRoomAtPoint)); if (entry) UI.act('tab', entry.tab); });

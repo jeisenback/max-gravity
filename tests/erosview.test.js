@@ -125,3 +125,16 @@ test('Eros\'s rooms open their pages: the Last Strike the Bar, the traders\' des
   assert.deepEqual(errors, []);
   await done();
 });
+
+test('a scene waiting on a room past the edge of the view has its tag inside the view, at the edge nearest the room', async () => {
+  const { page, ev, errors, done } = await open({ viewport: { width: 1100, height: 800 } });
+  await ev(landed, [12, 0]);
+  await ev(() => { Settings.reduceMotion = true; G.portOffers = []; portOfferPut('people', { title: 'Someone at the Last Strike', text: 'x', place: 'bar', personal: true, choices: [{ label: 'A', run: () => 'a' }] }, currentPlanet()); });
+  await frames(page, 3);
+  const r = await ev(() => { const c = document.getElementById('vs'), t = (G.portOfferBoxes || []).find(b => b.offer && b.offer.label === 'Someone at the Last Strike'), bar = G.portRooms.find(b => b.id === 'bar'); return { w: c.clientWidth, tag: t && { x: t.x, w: t.w }, barRight: bar.x + bar.w }; });
+  await done();
+  assert.ok(r.barRight > r.w, `the Last Strike runs past the view's edge here: ${r.barRight} against ${r.w}`);
+  assert.ok(r.tag, 'its tag is drawn');
+  assert.ok(r.tag.x >= 0 && r.tag.x + r.tag.w <= r.w, `inside the view: ${JSON.stringify(r.tag)} in ${r.w}`);
+  assert.deepEqual(errors, []);
+});
