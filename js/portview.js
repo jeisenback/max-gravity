@@ -92,6 +92,51 @@ const PORT_LAYOUTS = {
       clinic: [{ room: 'clinic', x: 820, name: 'sit' }],
     },
   },
+  // Eros Old Town (#1424, docs/bible/ports.md, Eros Old Town; the reference cut docs/bible/eros-target.png): one long street from the boom, wider than the
+  // view, so the player pans it (#1188). The old docks above, lit at the near end where the ship's berth and the trust's office are and capped beyond; the
+  // street below, from the stalls at the foot of the drop through the lit half to the air plant, and past it the closed half, `dark` at every hour. Almost
+  // no weight: people move hand over hand. Its people are named from the old town (EROS_NAMES); Hob Strand is the air at Eros arc's (`arc`, js/arcs.js).
+  'Eros Old Town': {
+    place: 'Eros Old Town', section: 'Main Street, the old docks', berth: 'Berth 4, the old docks', clock: 'EROS TIME', backdrop: 'rock', names: 'eros',
+    width: 2600, radius: 1e9, curve: 0, pace: [0.6, 0.6],
+    levels: [330, 170],
+    well: { car: 36, stair: [100, 60] },
+    rooms: [
+      { id: 'well', label: 'The drop', level: 0, to: 1, x0: 0, x1: 120, kind: 'well', stage: 60 },
+      { id: 'market', label: 'Stalls', level: 0, x0: 120, x1: 420, kind: 'tradestalls', page: 'port', stage: 260 },
+      { id: 'yard', label: 'Hiring and traders', level: 0, x0: 420, x1: 600, kind: 'desk', page: 'missions', stage: 520 },
+      { id: 'bar', label: 'The Last Strike', level: 0, x0: 600, x1: 1000, kind: 'strike', page: 'bar', stage: 800 },
+      { id: 'bays', label: 'Repair bays', level: 0, x0: 1000, x1: 1240, kind: 'bays', stage: 1120 },
+      { id: 'clinic', label: 'Clinic', level: 0, x0: 1240, x1: 1420, kind: 'infirmary', stage: 1330 },
+      { id: 'fence', label: 'The fence', level: 0, x0: 1420, x1: 1580, kind: 'fence', stage: 1500 },
+      { id: 'bunks', label: 'Rooms', level: 0, x0: 1580, x1: 1760, kind: 'flats', stage: 1670 },
+      { id: 'airplant', label: 'Air plant', level: 0, x0: 1760, x1: 1960, kind: 'airplant', stage: 1860 },
+      { id: 'closed', label: 'The closed half', level: 0, x0: 1960, x1: 2600, kind: 'closed', dark: true, stage: 2200 },
+      { id: 'lock', label: 'Berth 4', level: 1, x0: 120, x1: 460, kind: 'docks', stage: 300 },
+      { id: 'trust', label: 'The trust\'s office', level: 1, x0: 460, x1: 700, kind: 'trust', stage: 600 },
+      { id: 'shut', label: 'The old docks', level: 1, x0: 700, x1: 2600, kind: 'shutdocks', stage: 900 },
+    ],
+    // The port's own people (ports.md, Eros Old Town, Its people): the Last Strike's keeper, the trader at the stalls, the traders' desk, Marcus Feld at the
+    // trust's office and Hob Strand at the air plant (powers-people.md), the doctor, the repairer, and one closed-half resident, out in the town's evening.
+    folk: [
+      { key: 'e-keeper', job: 'keeper of the Last Strike', room: 'bar', x: 760, name: 'stand', view: 'front', hours: [12, 27], offer: 'round' },
+      { key: 'e-trader', job: 'the stalls at the drop', room: 'market', x: 200, name: 'work', view: 'back', hours: [7, 20] },
+      { key: 'e-clerk', job: 'the traders\' desk', room: 'yard', x: 540, name: 'stand', view: 'front', hours: [8, 18], offer: 'work' },
+      { key: 'e-feld', first: 'Marcus', last: 'Feld', job: 'the trust\'s agent', room: 'trust', x: 640, name: 'work-sit', view: 'side', face: -1, hours: [8, 17] },
+      { key: 'e-hob', arc: 'hob', job: 'air steward', room: 'airplant', x: 1900, name: 'work', view: 'back', hours: [6, 22] },
+      { key: 'e-doctor', job: 'the clinic\'s doctor', room: 'clinic', x: 1300, name: 'stand', view: 'front', hours: [9, 21], offer: 'care' },
+      { key: 'e-repairer', job: 'repair bays', room: 'bays', x: 1080, name: 'work', view: 'back', hours: [7, 19] },
+      { key: 'e-resident', job: 'the closed half', room: 'closed', x: 2240, name: 'stand', view: 'front', hours: [18, 31] },
+    ],
+    shifts: [6, 14, 22],
+    spots: {
+      lobby: [{ room: 'well', level: 0, x: 60 }],
+      boards: [{ room: 'yard', x: 440, view: 'back' }],
+      stools: [{ room: 'bar', x: 750, name: 'sit', view: 'side', face: 1 }, { room: 'bar', x: 800, name: 'sit', view: 'side', face: -1 }],
+      market: [{ room: 'market', x: 300 }, { room: 'market', x: 360 }],
+      clinic: [{ room: 'clinic', x: 1380, name: 'sit' }],
+    },
+  },
 };
 const PORT_MORNING = 7;  // a night passed in port by its button or key wakes at seven (ports.md, The port's clock); the view's own clock runs on through the night
 const portOpen = (hours, hour) => { const [a, b] = hours, h = b > 24 && hour < a ? hour + 24 : hour; return h >= a && h < b; };
@@ -261,6 +306,47 @@ const PORT_WORDS = {
     '"Rated parts are at the outfitter," {first} says. "Same part, three times the price, and a sticker." {first} goes back to the bench.',
     '{first} is sorting valve seals into jars by size. "The council wants the stall fee in advance from next quarter," {first} says. "So the seals are up."',
   ],
+  // Eros Old Town's own people (#1424, ports.md, Eros Old Town, Its people); Hob's are about the plant, never about where the air at Eros arc stands
+  'e-keeper': [
+    '"Nobody gets drunk on Eros," {first} says. "You\'d float off the stool. They sit here until they\'re sad enough to go home."',
+    '{first} is polishing a holo frame with a sleeve. In it a crowd from the boom is cheering at something off the edge of the picture. "My grandmother is the one in the hat," {first} says.',
+    '{first} sets the glasses down with their lids on, the way Eros does. "The Last Strike was the seam\'s name," {first} says. "The last one. You can see where it ran from the air plant, if you know where to look."',
+  ],
+  'e-trader': [
+    '{first} has a crate of valve seats, each one tagged with the hull it came off. "Any of these will fit something," {first} says. "That\'s the trade."',
+    '"The trust takes a cut of every sale at the drop," {first} says, and taps a sign nobody has read in years. "So does everyone else. I\'m cheaper."',
+    '{first} is sorting bolts by feel, without looking. "Twenty years at these racks," {first} says. "I could do it in the closed half, in the dark."',
+  ],
+  'e-clerk': [
+    '{first} has one sheet of work pinned up and a thumb on the pin to keep it there. "Busy day," {first} says.',
+    '"The traders\' desk signs for anything that leaves Eros," {first} says. "These days that\'s mostly furniture."',
+    '{first} looks up from the ledger. "If it\'s cargo you want, there\'s some. If it\'s honest cargo, there\'s less."',
+  ],
+  'e-feld': [
+    '"The charge is posted," {first} Feld says, without looking up, and points at the board. "Air, heat, light. Nobody pays for the dark."',
+    '{first} Feld is going down a map of the town with a pencil, and stops at the yellow line. "Fourteen corridors," he says. "Not one of them on the books."',
+    '"The inspectors come round twice a year," {first} Feld says. "Everyone knows when. It\'s on the board, next to the rates."',
+  ],
+  'e-hob': [
+    '{first} has a hand flat on the plant\'s housing, feeling for something under the noise. "Bearing on number two," {first} says. "She\'ll do another year. She always says that."',
+    '"Both halves breathe the same air," {first} says over the fans. "It doesn\'t know where the line is. Only the meter does."',
+    '{first} is wiping down a filter the size of a door. "Every grain of Eros ends up in here," {first} says. "The rock gets into everything."',
+  ],
+  'e-doctor': [
+    '"I take what you have," {first} says, "and I mean that. Last week it was a tin of coffee and a pair of good boots."',
+    '{first} is setting a mechanic\'s finger in a splint made from a cable tie. "Bones heal slow out here," {first} says. "They don\'t know which way is down."',
+    '{first} keeps the clinic\'s lamp on after hours, for the closed half. "They come in late," {first} says. "Nobody asks where from."',
+  ],
+  'e-repairer': [
+    '{first} is welding a patch on a hatch that came in on a cart. "We patch," {first} says. "For a refit you want a yard. For a yard you want money."',
+    '"Hold that," {first} says, and hands you the end of a pipe, and forgets about you for a while.',
+    '{first} has a board of parts on the wall, every one labelled in a different hand. "Most of these were somebody\'s," {first} says.',
+  ],
+  'e-resident': [
+    '{first} is carrying a heater coil wrapped in a coat, the way you would carry a sleeping child. "It\'s warmer behind the doors than it looks," {first} says.',
+    '"The trust counts the lit half," {first} says. "We count ourselves. It comes out about the same."',
+    '{first} is chalking a line on a shutter, the last of a long row. "One for every winter," {first} says. "My mother started it."',
+  ],
 };
 // What they offer the hand (the owner, 2026-11-13), the first two from the hand's own savings: a plate at Ngozi's, once a day, which Tomas likes once a visit;
 // while the hand is hurt, the nurse's care, which takes days off it as a medic aboard does (MEDIC_DAYS), more of them; and the clerk's word on work, which
@@ -341,7 +427,14 @@ const CERES_NAMES = {
   women: ['Anneke', 'Hedda', 'Agathe', 'Marta', 'Priya', 'Bettina'],
   last: ['Vasquez', 'Solberg', 'Nakamura', 'Haddad', 'Kowal', 'Castellan', 'Ruiz-Abe', 'Tavares', 'Petrov', 'Amsel', 'Moreau', 'Ostrem'],
 };
-const PORT_NAMES = { belt: CERES_NAMES };
+// Eros Old Town's own people's names (#1424): the boom's families and those who came after, none a name the bible gives someone at Eros already
+// (eros-old-town.md, regulars.md, powers-people.md: not Feld, Strand or Marchetti).
+const EROS_NAMES = {
+  first: ['Aurelio', 'Teodora', 'Wendell', 'Ilse', 'Casimir', 'Marisol', 'Bram', 'Lucinda', 'Otto', 'Rosalind', 'Emil', 'Greta', 'Severin', 'Noor'],
+  women: ['Teodora', 'Ilse', 'Marisol', 'Lucinda', 'Rosalind', 'Greta', 'Noor'],
+  last: ['Holloway', 'Brandt', 'Quintero', 'Achterberg', 'Vashti', 'Pelletier', 'Moravec', 'Sato', 'Castillo', 'Rourke', 'Ivanov', 'Lindgren'],
+};
+const PORT_NAMES = { belt: CERES_NAMES, eros: EROS_NAMES };
 // No two at a port share a first name or a surname: each takes the next not yet taken by those before it in the layout. Named from Lagos, or from the
 // layout's `names` (Ceres from the Belt, #1256).
 function lagosName(planet, f) {
@@ -357,8 +450,10 @@ function lagosName(planet, f) {
 }
 // The port's own people as records, made the first time from the port's culture by a dice stream of the port's own (official.js seededRandom), kept by
 // port and key in st.portFolk, so they remember and are the same on every visit; marked `portFolk` so the bar keeps them off its stools (bar.js). Named
-// from Lagos (`lagosNamed`); one a save made before that was is renamed the next time they are seen, and keeps the rest of their record (#1154).
+// from Lagos (`lagosNamed`); one a save made before that was is renamed the next time they are seen, and keeps the rest of their record (#1154). An
+// arc's person (`arc`) is that arc's record, not a second one.
 function portFolkPerson(planet, f) {
+  if (f.arc) return arcPerson(f.arc);  // an arc's person who lives here (Hob Strand at Eros, #1424): the arc's own record, who remembers the hand
   const st = G.state, ids = (st.portFolk = st.portFolk || {})[planet.name] = (st.portFolk[planet.name] || {});
   let p = ids[f.key] && st.people[ids[f.key]];
   const named = () => (f.first ? { first: f.first, last: f.last } : { ...lagosName(planet, f), lagosNamed: true });
@@ -411,6 +506,8 @@ function portBay(ctx, x0, w, F, shut) {
   roomPart(ctx, roomRound(x0 - 2, F - 32, w + 4, 32, 1), '#3a4652', { top: 1.2, under: 1, solid: 0.35 });
 }
 // A lettered sign or board at Ceres (#1256): a plate with its words, and words on a board. At the view's size they are 12 px or more (#265).
+// A sign on a plate at Eros (#1424): its words in a box sized to them.
+const erosSign = (ctx, x, y, text, plate = '#3a3226', col = '#d8c8a0') => { roomPart(ctx, roomRound(x, y, text.length * 6 + 10, 14, 1), plate, { top: 0 }); portBoardText(ctx, x + 5, y + 7, text, col); };
 const portBoardText = (ctx, x, y, text, col) => { ctx.save(); ctx.fillStyle = col; ctx.font = '700 9px monospace'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y); ctx.restore(); };
 function portSign(ctx, x, y, w, text, col) { roomPart(ctx, roomRound(x, y, w, 12, 0.6), col, { top: 0.5 }); portBoardText(ctx, x + 4, y + 6.5, text, '#1a1612'); }
 // The spoke lift's car at a landing or on its way through the well (#1124): its box, lit inside, its doors open to the landing.
@@ -430,6 +527,17 @@ function portEarth(ctx, cx, cy, r, turn) {
 // Ceres's crater (#1256, ceres-target.png): rock below the crater floor; above it, outside, the floodlight masts and their light, the pad, and a ship's lower
 // hull standing on it, her legs and bell, cut off by the frame's top, with the pressurised walkway to the lock. `X` maps world x to the canvas, `oy` and
 // `zoom` the world's y. Pure drawing.
+// Eros's rock (#1424): the town is dug into it, so there is no sky; dark grey-brown, with the strata showing.
+function portRock(g, w, h) {
+  g.fillStyle = '#17130f'; g.fillRect(0, PORT_BAR, w, h - PORT_BAR);
+  for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(60,50,40,${0.15 + (k % 4) * 0.08})`; g.fillRect(0, PORT_BAR + ((k * 97) % (h - PORT_BAR)), w, 2 + (k % 3)); }
+}
+// The closed half's glowing doors (#1424): every third door has a heater behind it, from taps the trust hasn't found, brightest at night.
+const portClosedDoors = r => { const out = []; for (let k = 1; k * 130 + 20 < r.x1 - r.x0 - 60; k++) out.push({ x: r.x0 + 40 + k * 130, lit: k % 3 === 1 }); return out; };
+function portGlow(g, r, F, hour) {
+  const night = hour >= 18 || hour < 7;
+  for (const d of portClosedDoors(r)) if (d.lit) portLamp(g, d.x + 13, F - 6, 36, night ? 0.5 : 0.3);
+}
 function portCrater(g, w, h, layout, X, oy, zoom) {
   const Y = y => oy + y * zoom, top = Math.min(...layout.levels), floor = Y(top + HULL.plate), pad = layout.rooms.find(r => r.outside);
   const rock = g.createLinearGradient(0, floor, 0, h); rock.addColorStop(0, '#2a2622'); rock.addColorStop(1, '#151311');
@@ -593,6 +701,71 @@ const PORT_ROOMS = {
     portScuff(ctx, cx + 60, F, 80);
   },
   pad() {},  // outside: the crater floor and the ship are the backdrop's (portCrater)
+  // Eros Old Town's rooms (#1424, ports.md, Eros Old Town)
+  docks(ctx, r, F) {  // the lit berth: the ship's collar, the lock office with nobody inspecting, the line people pull along
+    portLamp(ctx, r.x0 + 80, F - 98, 60, 0.25); portLamp(ctx, r.x0 + 240, F - 98, 60, 0.25);
+    roomPart(ctx, roomRound(r.x0 + 30, F - 90, 90, 90, 40), '#3a4450', { top: 0, side: 2 }); roomPart(ctx, roomRound(r.x0 + 50, F - 70, 50, 70, 20), '#1a2028', { top: 0 });
+    roomPart(ctx, roomRound(r.x0 + 180, F - 80, 110, 80, 2), '#2a3038', { top: 1 }); roomFlat(ctx, r.x0 + 190, F - 70, 50, 26, '#3a5060'); erosSign(ctx, r.x0 + 190, F - 96, 'LOCK');
+    roomFlat(ctx, r.x0, F - 30, r.x1 - r.x0, 2, '#5a6a7a');
+  },
+  trust(ctx, r, F) {  // the Eros Town Trust's office: the service charge's rates, the inspectors' rota, Feld's desk
+    portLamp(ctx, r.x0 + 120, F - 98, 70, 0.3);
+    roomPart(ctx, roomRound(r.x0 + 20, F - 80, 70, 46, 1), '#e8e0c8', { top: 0 });
+    portBoardText(ctx, r.x0 + 26, F - 70, 'AIR   38', '#2a2a2a'); portBoardText(ctx, r.x0 + 26, F - 60, 'HEAT  22', '#2a2a2a'); portBoardText(ctx, r.x0 + 26, F - 50, 'LIGHT 14', '#2a2a2a');
+    roomPinboard(ctx, r.x0 + 110, F, 50);
+    roomPart(ctx, roomRound(r.x0 + 140, F - 36, 80, 36, 1.5), '#4a3a2a', { top: 0, solid: 0.45 });
+  },
+  shutdocks(ctx, r, F) {  // the boom's berths, capped: a long row of collars with nobody at them, their lights off
+    for (let x = r.x0 + 30; x < r.x1 - 60; x += 160) { roomPart(ctx, roomRound(x, F - 80, 70, 80, 30), '#2a2e34', { top: 0, side: 2 }); roomFlat(ctx, x + 10, F - 50, 50, 6, '#3a3e44'); erosSign(ctx, x, F - 96, `BERTH ${12 + Math.round((x - r.x0) / 160)}`, '#24262a', '#6a6a64'); }
+    roomFlat(ctx, r.x0, r.top, r.x1 - r.x0, F - r.top, 'rgba(2,4,8,0.55)');
+  },
+  tradestalls(ctx, r, F) {  // salvage and repair on cloths and racks at the foot of the drop
+    for (const lx of [r.x0 + 60, r.x0 + 200]) portLamp(ctx, lx, F - 98, 60, 0.3);
+    for (let x = r.x0 + 20; x < r.x1 - 80; x += 90) {
+      roomPart(ctx, roomRound(x, F - 30, 70, 30, 1), '#4a3a2a', { top: 0.6 }); roomPart(ctx, roomRound(x, F - 80, 70, 40, 1), '#3a3530', { top: 0 });
+      for (let k = 0; k < 4; k++) roomDot(ctx, x + 10 + k * 14, F - 34, 3, ['#8a8a7a', '#6a5a4a', '#a08a50', '#5a6a74'][k]);
+    }
+  },
+  desk(ctx, r, F) {  // the agencies' board, nearly empty, and the Old Town traders' desk
+    portLamp(ctx, r.x0 + 90, F - 98, 60, 0.25);
+    roomPinboard(ctx, r.x0 + 20, F, 60);
+    roomPart(ctx, roomRound(r.x0 + 100, F - 40, 70, 40, 1.5), '#5a4a3a', { top: 0, solid: 0.45 });
+  },
+  strike(ctx, r, F) {  // the Last Strike: the counter, its two stools, sepia holos of the boom on the walls
+    for (const lx of [r.x0 + 80, r.x0 + 220, r.x0 + 340]) portLamp(ctx, lx, F - 98, 60, 0.32);
+    for (const hx of [r.x0 + 40, r.x0 + 130, r.x0 + 220]) { roomPart(ctx, roomRound(hx, F - 80, 60, 36, 1), '#6a5038', { top: 0 }); roomFlat(ctx, hx + 6, F - 74, 48, 24, '#b09060'); }
+    roomPart(ctx, roomRound(r.x0 + 120, F - 40, 220, 40, 1.5), '#4a3020', { top: 0, solid: 0.45 }); roomPart(ctx, roomRound(r.x0 + 116, F - 44, 228, 6, 1), '#a07a40', { top: 1.5 });
+    for (const sx of [r.x0 + 150, r.x0 + 200]) roomStool(ctx, sx, F, 0);
+  },
+  bays(ctx, r, F) {  // a patch, not a refit: a bench, a welder, parts on the wall
+    portLamp(ctx, r.x0 + 110, F - 98, 70, 0.3);
+    roomPart(ctx, roomRound(r.x0 + 30, F - 36, 120, 36, 1), '#3a4048', { top: 0 }); for (let k = 0; k < 6; k++) roomDot(ctx, r.x0 + 40 + k * 18, F - 70, 4, '#6a6a60');
+  },
+  fence(ctx, r, F) {  // the fence: a glass case of the boom's heirlooms
+    portLamp(ctx, r.x0 + 80, F - 98, 60, 0.32); erosSign(ctx, r.x0 + 30, F - 70, 'BOUGHT & SOLD');
+    roomPart(ctx, roomRound(r.x0 + 30, F - 44, 100, 44, 1), '#2a3a44', { top: 0 }); for (let k = 0; k < 5; k++) roomDot(ctx, r.x0 + 44 + k * 18, F - 30, 3, ['#e8c860', '#c8c8d0', '#e8c860', '#a06030', '#c8c8d0'][k]);
+  },
+  flats(ctx, r, F) {  // the old families' rooms: doors with the boom's brass numbers
+    portLamp(ctx, r.x0 + 90, F - 98, 60, 0.25);
+    for (let k = 0; k < 3; k++) { const x = r.x0 + 20 + k * 54; roomPart(ctx, roomRound(x, F - 66, 30, 66, 1), '#4a3a30', { top: 0 }); roomDot(ctx, x + 15, F - 56, 3, '#c8a050'); }
+  },
+  airplant(ctx, r, F) {  // the town's old plant, loud: tanks, a fan housing, pipes both ways; and at its far side the line where the trust's light ends
+    portLamp(ctx, r.x0 + 60, F - 98, 50, 0.3);
+    roomPart(ctx, roomRound(r.x0 + 20, F - 90, 60, 90, 8), '#3a5048', { top: 0, side: 2 }); roomPart(ctx, roomRound(r.x0 + 90, F - 70, 50, 70, 25), '#2a3a40', { top: 0 });
+    roomFlat(ctx, r.x0, F - 94, r.x1 - r.x0, 6, '#4a5a5a'); roomFlat(ctx, r.x0, F - 84, r.x1 - r.x0, 4, '#3a4a4a');
+    roomFlat(ctx, r.x1 - 8, F - 100, 4, 100, '#e8d070');
+  },
+  closed(ctx, r, F) {  // the closed half: the street with its lights out (the room's `dark`), the boom's signs, doors shut and a few with a heater behind them, washing, chalk
+    const names = ['ASSAYER', 'DANCE HALL', 'CLAIMS OFFICE', 'BATHS'];
+    portClosedDoors(r).forEach((d, k) => {
+      erosSign(ctx, d.x - 20, F - 98, names[k % names.length], '#2a2622', '#8a8270');
+      roomPart(ctx, roomRound(d.x, F - 66, 26, 66, 1), d.lit ? '#1a1410' : '#1e2226', { top: 0 });
+      if (d.lit) roomFlat(ctx, d.x + 4, F - 4, 18, 3, '#e8803a'); else for (let l = 0; l < 6; l++) roomFlat(ctx, d.x + 2, F - 60 + l * 10, 22, 2, '#2c3034');
+    });
+    roomFlat(ctx, r.x0 + 200, F - 76, 180, 1, '#6a6a64');
+    for (const [wx, c] of [[220, '#8a5a4a'], [260, '#5a6a8a'], [310, '#a09070'], [350, '#6a8a6a']]) roomFlat(ctx, r.x0 + wx, F - 75, 14, 18, c);
+    portBoardText(ctx, r.x0 + 400, F - 30, 'X  O  X', '#c8c8c0');
+  },
 };
 
 // What moves in a room, drawn over its still picture each frame (portRoomImage): the market's menu screen and the port in its floor with Earth going
@@ -650,12 +823,13 @@ function portCamera(layout, w, h, pan = 0) {
 }
 function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => ({}), cam = portCamera(layout, w, h, 0)) {
   const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, R = layout.radius, cx0 = layout.width / 2;
-  const zoom = cam.zoom, ox = cam.ox, oy = PORT_BAR + 30 * zoom - top * zoom;
+  const zoom = cam.zoom, ox = cam.ox, oy = cam.wide ? PORT_BAR + (h - PORT_BAR - (bottom - top) * zoom) / 2 - top * zoom : PORT_BAR + 30 * zoom - top * zoom;  // a wide port centred in the frame (#1424)
   const curveAt = lv => (layout.curves ? layout.curves[Math.max(0, Math.min(layout.curves.length - 1, Math.round(lv)))] : layout.curve);  // `curves`: each level's own, a ring's against a flat floor (#1256)
   const sag = (x, lv = 0) => curveAt(lv) * (x - cx0) * (x - cx0) / (2 * R), X = x => ox + x * zoom, turn = Settings.reduceMotion ? 0.5 : (time / 40000) % 1;
   g.fillStyle = '#02050b'; g.fillRect(0, 0, w, h);
   for (let k = 0; k < 90; k++) { const x = (Math.sin(k * 12.9898) * 0.5 + 0.5) * w, y = PORT_BAR + (Math.sin(k * 78.233) * 0.5 + 0.5) * (h - PORT_BAR); g.fillStyle = `rgba(220,230,240,${0.25 + (k % 3) * 0.2})`; g.fillRect(x, y, 1.4, 1.4); }
-  if (layout.backdrop === 'crater') portCrater(g, w, h, layout, X, oy, zoom);  // the crater's rock, and the floor outside with the ship on her pad (#1256)
+  if (layout.backdrop === 'rock') portRock(g, w, h);  // Eros: the town dug into the rock, no sky (#1424)
+  else if (layout.backdrop === 'crater') portCrater(g, w, h, layout, X, oy, zoom);  // the crater's rock, and the floor outside with the ship on her pad (#1256)
   else {
     const hull = oy + bottom * zoom;  // the outer hull's line at the slice's middle
     portEarth(g, w * (0.45 + turn * 0.3), hull + w * 0.62, w * 0.6, turn);
@@ -699,7 +873,8 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
         figSprites = FIG_SPRITE_CACHE;
         try { drawPerson(g, pose, 0, 0, look(c)); } finally { figSprites = null; g.restore(); }
       }
-      if (portDark(hour) && rm.id !== 'bar') { g.fillStyle = 'rgba(2,5,10,0.5)'; g.fillRect(r.x0, r.top, r.x1 - r.x0, F - r.top); }  // the rim's lights down; the bar's stay up
+      if (rm.dark) { g.fillStyle = 'rgba(2,4,8,0.62)'; g.fillRect(r.x0, r.top, r.x1 - r.x0, F - r.top); portGlow(g, r, F, hour); }  // the closed half: unlit at every hour, its heaters glowing at the doors (#1424)
+      else if (portDark(hour) && rm.id !== 'bar') { g.fillStyle = 'rgba(2,5,10,0.5)'; g.fillRect(r.x0, r.top, r.x1 - r.x0, F - r.top); }  // the rim's lights down; the bar's stay up
     });
     g.restore();
   }

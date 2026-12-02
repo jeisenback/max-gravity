@@ -27,7 +27,7 @@ test('a port\'s layout is whole: every room has a drawer, sits on one of its lev
       for (let i = 1; i < rooms.length; i++) assert.equal(rooms[i].x0, rooms[i - 1].x1, `${port} level ${L}: ${rooms[i - 1].id} meets ${rooms[i].id}`);
     });
   }
-  assert.deepEqual(Object.keys(PORT_LAYOUTS), ['Earth', 'Ceres Station'], 'Earth\'s port, Lagos Ring, first; then Ceres (#1256)');
+  assert.deepEqual(Object.keys(PORT_LAYOUTS), ['Earth', 'Ceres Station', 'Eros Old Town'], 'Earth\'s port, Lagos Ring, first; then Ceres (#1256); then Eros Old Town (#1424)');
 });
 
 test('at Earth the Ring is the stage on every page, with the notes in a ticker under it when nothing is open, drawn at 12 px or more, and the page docks beside it on a wide window and under it on a narrower one; Close gives the view the stage and the rail opens it again; Mars keeps its strip (#1101, #1132)', async () => {
@@ -487,10 +487,11 @@ test('the camera (#1188): a port that fits draws as it always has at any window;
     const zoom = Math.min(w / layout.width, (h - PORT_BAR - 40) / (bottom - top + 40));
     return { zoom, ox: (w - layout.width * zoom) / 2 };
   };
-  for (const name of Object.keys(PORT_LAYOUTS)) for (const [w, h] of [[1280, 800], [700, 600], [1600, 900]]) {
+  for (const name of Object.keys(PORT_LAYOUTS).filter(n => PORT_LAYOUTS[n].width <= PORT_FIT_MAX)) for (const [w, h] of [[1280, 800], [700, 600], [1600, 900]]) {  // the ports that fit: the Ring and Ceres
     const lay = PORT_LAYOUTS[name], c = portCamera(lay, w, h, 400), f = fit(lay, w, h);
     assert.equal(c.wide, false, `${name} at ${w}`); assert.ok(Math.abs(c.zoom - f.zoom) < 1e-9 && Math.abs(c.ox - f.ox) < 1e-9, `${name} at ${w}x${h}: as before, whatever the pan`);
   }
+  assert.ok(PORT_LAYOUTS['Eros Old Town'].width > PORT_FIT_MAX && portCamera(PORT_LAYOUTS['Eros Old Town'], 1280, 800, 0).wide, 'Eros pans');
   const wide = { ...PORT_LAYOUTS['Ceres Station'], width: 2600 };
   assert.ok(wide.width > PORT_FIT_MAX);
   const c0 = portCamera(wide, 1280, 800, -500), c1 = portCamera(wide, 1280, 800, 99999), z = c0.zoom;
