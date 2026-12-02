@@ -108,7 +108,9 @@ Eros Old Town is the first Belt boomtown, worked out (`eros-old-town.md`). It is
 
 ### The reference frame
 
-Drawn in the reference cut (`eros-target.png`, to follow, with the owner over mockup rounds).
+![A cut through Eros Old Town at the line where the light stops: the old docks' shut berths above, and on the street the rooms, the air plant with Hob Strand at it, the yellow line on the floor, and the closed half past it, dark, its old signs up, a heater's glow at a door, washing across the street and the resident out in the evening](eros-target.png)
+
+`eros-target.png` is the cut at 1280x800, at 19:00, centred on the line where the light stops, drawn with the game's own room and figure drawing in a throwaway mockup, approved by the owner in one round (2026-12-02). What it gets right: the two levels, the old docks above with the lit berth and the trust's office at the near end and the capped berths running on; the street's rooms in their order; the air plant as the seam, and the line on the floor; the closed half dark, with its signs, its glowing doors, the washing and the chalk. What it leaves for the real drawing: the town centred in the frame, with less rock below; the lit half's lights down at night; the rock's own texture; how people move at almost no weight.
 
 ### What the view cuts through
 
