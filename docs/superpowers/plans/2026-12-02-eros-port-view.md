@@ -146,7 +146,7 @@ Task 4 comes after Tasks 1 and 2 are approved.
     - `e-doctor`: with `offer: 'care'`;
     - `e-repairer` at the bays;
     - `e-resident`: the closed-half resident, `room` a `dark` room, hours that are mostly the town's night.
-  - `portFolkPerson(planet, f)`: when `f.arc` is set, it returns the arc's person (`arcPerson(f.arc)` or the existing accessor in `js/arcs.js`), not a new record.
+  - `portFolkPerson(planet, f)`: when `f.arc` is set, it returns `arcPerson(f.arc)` (`js/arcs.js`), the arc's own record, not a new one.
   - Rooms with pages: the Last Strike opens the Bar, the traders' desk Missions, and the stalls the Port page.
 
 - [ ] **Step 1: Write the failing tests** in `tests/erosview.test.js`:
