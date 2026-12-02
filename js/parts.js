@@ -119,12 +119,13 @@ function partsOffers(st, planet, sys, day) {
 const PART_HUNT = { CHANCE: 1, DISCOUNT: 0.8, PULL: 0.6, FIX_LOSE: 10 };
 // The system a lead is due for, or null: chapter one, at a port with an outfitter, the hand's own post's worst system under REPAIR_BELOW (whether or
 // not it is the worst aboard, the owner, 2026-11-29), when the port has no used part for it today, no lead for it is held, the away jobs have room,
-// and the port and day pass the chance. By hash, not dice, so a landing drawn again draws the same.
+// no lead was offered at this port today (#1436), and the port and day pass the chance. By hash, not dice, so a landing drawn again draws the same.
+const leadAt = (planet, day) => `${planet.name}@${day}`;  // where and when the clerk last offered a lead (h.leadAt, set by the landing in repairs.js)
 function partLeadDue(st, h, planet, day) {
   if (!h || (h.chapter || 1) > 1 || !planet || !(planet.services || []).includes('outfitter')) return null;
   const c = st.condition || {}, cond = k => (c[k] === undefined ? 100 : c[k]), away = h.away || [];  // a system with no entry is whole (wear.js)
   const sys = Object.keys(SHIP_PARTS).filter(k => partPost(k) === h.post && cond(k) < REPAIR_BELOW).sort((a, b) => cond(a) - cond(b))[0];
-  if (!sys || usedPartAt(planet, day, sys) || away.some(a => a.tpl === 'part' && a.sys === sys) || away.length >= AWAY_MAX) return null;
+  if (!sys || h.leadAt === leadAt(planet, day) || usedPartAt(planet, day, sys) || away.some(a => a.tpl === 'part' && a.sys === sys) || away.length >= AWAY_MAX) return null;  // once a day at a port, taken or left (h.leadAt, #1436)
   return Math.abs(hash(`lead|${planet.name}|${day}`)) % 100 < PART_HUNT.CHANCE * 100 ? sys : null;
 }
 // The lead as an away job (awayjobs.js): a used part for the system, at a port with an outfitter in another system in reach (a near one first, as
