@@ -100,6 +100,69 @@ Ceres time, a day of twenty-four hours, three yard shifts (`ceres.md`). The mark
 
 Where a scene at Ceres gathers (#1103): the share and the meetings at the co-op's office; the strike's organiser at the Guild's office; the bar's talk at the Warren; the day ashore in the market; repairs at the yard gate; a landing's arrivals at the lock. Offers (above) show here as at the Ring: on the room, or over the person.
 
+## Eros Old Town: the old town
+
+Status of this section: draft for the owner's review, 2026-12-02 (#1424). The place is `eros-old-town.md`; its people are `regulars.md` and `powers-people.md`. It is written to the same rules as the Ring's and Ceres's, so the view can be built as the third port's layout (`PORT_LAYOUTS`, `js/portview.js`).
+
+Eros Old Town is the first Belt boomtown, worked out (`eros-old-town.md`). It is dug into a small rock, and has almost no weight: people move along a line hand over hand, and a dropped wrench takes a minute to reach the floor. The town is one long main street from the boom, with the old docks above its near end. The trust lights, heats and charges for the near half. The far half is closed: the same street with the lights out. The view is about those two halves (the owner, 2026-12-02): a hand standing in it sees where the light stops, and can meet the people on both sides of that line.
+
+### The reference frame
+
+Drawn in the reference cut (`eros-target.png`, to follow, with the owner over mockup rounds).
+
+### What the view cuts through
+
+From the ship's berth down the main street, in the order a hand walks it, left to right:
+
+1. **The old docks, above the street.** Most of the boom's berths are shut, their collars capped. The trust rents the few lit ones. The ship's lock meets a collar there, and a lock office stands beside it with nobody inspecting: Eros is independent (`eros-old-town.md`, Its law). The **trust's office** is by the lock, with Marcus Feld at a desk, the service charge's rates on a board and the inspectors' rota pinned beside them (`powers-people.md`).
+2. **The drop.** A short shaft from the docks to the street, with a cargo hoist and a line to pull yourself down by. Nobody waits for the hoist.
+3. **The street's near end, at the foot of the drop.** The **traders' stalls**, salvage and repair laid out on cloths and racks, and the trader who is always there. The agencies' **hiring board**, nearly empty. The **Old Town traders' desk**, where cargo is signed for (`js/contracts.js`).
+4. **The lit half.** The street as the trust keeps it: lit, warm, a little worn.
+   - **The Last Strike** is the bar (`js/bar.js`), with sepia holos of the boom on its walls, a counter, and two stools that are always someone's (`regulars.md`).
+   - **The repair bays** do a patch, not a refit. There are no cradles, and nothing to buy (`js/data.js`: no outfitter).
+   - **The clinic** has a doctor who takes what you have.
+   - **The fence** buys the boom's heirlooms from the old families, one piece at a time.
+   - **The rooms** are let by the old families, above the street, their doors with brass numbers from the boom.
+5. **The air plant, the seam.** The town's old plant, louder than anything else on the street, and Hob Strand at it, keeping it running for both halves (`powers-people.md`). Past it, the trust's light ends at a line on the floor.
+6. **The closed half.** Fourteen corridors sealed off the books; the view shows the street's far end, which is all of them in one.
+   - The lights are out, and the boom's signs are still up: assayers, a dance hall, a claims office.
+   - The air is cold enough to see your breath.
+   - A few doors have a heater's glow behind them, from taps the trust hasn't found.
+   - It is lived in, not abandoned: a line strung across the street with washing on it, a child's chalk on a shutter.
+
+What the view leaves out: the thirteen other sealed corridors, the town's archive, the shut docks beyond the lit ones, and the trust's pumps. They are there, and named in scenes.
+
+### Its people
+
+- **The fixed people,** the same on every visit:
+  - the Last Strike's keeper;
+  - the trader at the stalls;
+  - the clerk at the traders' desk;
+  - Marcus Feld at the trust's office;
+  - Hob Strand at the air plant;
+  - the doctor at the clinic;
+  - the repairer at the bays;
+  - one closed-half resident, who keeps a heater going behind one of the glowing doors.
+- **Hob Strand is one person.** The view's Hob is the air at Eros arc's (`chapter-1.md`), and he remembers the hand. His word for the day is about the plant, never about where the arc stands.
+- **The regulars,** drawn for the run (`regulars.md`, Eros Old Town): the Last Strike's two stools, and the trader's stall when the run draws its regular.
+- **Passing crews** at the docks and the stalls, and the old families going to the fence.
+- **The ship's crew ashore:** at the stalls by day and the Last Strike after.
+
+### Its hours
+
+Eros time, a day of twenty-four hours, no shifts. The lit half's lights go down at night, from 21 to 6, and the Last Strike is the last thing open. The closed half is dark at every hour, and its glowing doors are brightest at night. The closed-half resident is on the street in the evening and early morning, when the trust's office is shut.
+
+### Its scenes' places
+
+Where a scene at Eros gathers:
+- the bar's talk at the Last Strike;
+- the day ashore at the stalls;
+- business at the traders' desk;
+- the air at Eros arc at the air plant and in the closed half;
+- a landing's arrivals at the lock.
+
+Offers start from people (#1426): the keeper's round, the clerk's jobs, and the doctor's care while the hand is hurt. Hob Strand and the closed-half resident each have their word for the day.
+
 ## The screen in port
 
 How the port view and the port's pages share the screen (for #1101). Draft for the owner, 2026-11-12.
@@ -109,7 +172,7 @@ How the port view and the port's pages share the screen (for #1101). Draft for t
 - **A scene opens in the same dock,** with its people walked to where it happens on the view.
 - **What stays on screen with nothing open:** the frame's bar (the section, the local time, the berth), the notes as a ticker under the view (as the burn view's comms ticker), and the dock's main button (Sail with the captain, Pass the night).
 - **A click on the view** finds what is there, as a click in the burn view does: a person opens what is theirs (a regular's talk, a leaseholder's word), a room opens its page (the Gravity Well the Bar, the yard office Missions, the market the Port page).
-- **The camera** pans along the rim and between its levels, after the hand, as the burn view's pans the decks; reduced motion cuts instead.
+- **The camera,** at a port too wide for the view, pans when the player moves it, by the arrow keys or a drag, and moves to a scene's people when a scene opens; reduced motion cuts instead of sliding (the owner, 2026-12-02). A port that fits, the Ring and Ceres, does not move.
 
 ## How a port runs
 
