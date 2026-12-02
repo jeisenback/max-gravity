@@ -284,8 +284,9 @@ function drawViewscreen(time) {
   if (!p) return;  // a save whose port is unknown: the sky alone
   const view = c.classList.contains('view') && portLayout(p, st);
   if (view) {
-    const now = portViewNow(p, view); G.portRooms = drawPortView(g, w, h, view, time, now.hour, now.cast, now.look);
-    const rooms = G.portRooms.filter(b => b.id && b.w), heads = G.portRooms.filter(b => b.head).map(b => ({ id: b.head.id, head: b.head }));  // a landing's offers as tags (portview.js, #1192)
+    const now = portViewNow(p, view); G.portRooms = drawPortView(g, w, h, view, time, now.hour, now.cast, now.look, portCamera(view, w, h, G.portPan ? G.portPan.at : 0));  // a wide port pans (portview.js, #1188)
+    const seen = b => { const x0 = Math.max(0, Math.min(b.x, w - 240)), x1 = Math.min(w, Math.max(b.x + b.w, 240)); return { ...b, x: x0, w: Math.max(240, x1 - x0) }; };  // at a wide port, a room's tag goes on the part of it in view, or the edge nearest it (#1424)
+    const rooms = G.portRooms.filter(b => b.id && b.w).map(b => (G.portPan ? seen(b) : b)), heads = G.portRooms.filter(b => b.head).map(b => ({ id: b.head.id, head: b.head }));  // a landing's offers as tags (portview.js, #1192)
     G.portOfferBoxes = drawDowntimeTags(portOffersNow(p, view, now.cast), rooms, heads, { x: 0, y: PORT_BAR, w, h: h - PORT_BAR }, g);
     return;
   }  // a port drawn as a place, on its Port page, with its people (portview.js, #1101, #1102)

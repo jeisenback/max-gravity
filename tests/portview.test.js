@@ -10,7 +10,7 @@ const { open, closeBrowser, frames } = require('./helpers');
 
 after(closeBrowser);
 
-const { PORT_LAYOUTS, PORT_ROOMS, portCast, portOpen, portWalk, portRoomAt, portStage } = load(['js/util.js', 'js/portview.js'], { Mods: { register() {} } }, ['PORT_LAYOUTS', 'PORT_ROOMS', 'portCast', 'portOpen', 'portWalk', 'portRoomAt', 'portStage']);
+const { PORT_LAYOUTS, PORT_ROOMS, portCast, portOpen, portWalk, portRoomAt, portStage, portCamera, PORT_ZOOM_MIN, PORT_FIT_MAX } = load(['js/util.js', 'js/portview.js'], { Mods: { register() {} }, HULL: { plate: 12 } }, ['PORT_LAYOUTS', 'PORT_ROOMS', 'portCast', 'portOpen', 'portWalk', 'portRoomAt', 'portStage', 'portCamera', 'PORT_ZOOM_MIN', 'PORT_FIT_MAX']);
 
 test('a port\'s layout is whole: every room has a drawer, sits on one of its levels inside its width, and the rooms of a level meet without overlapping, each level\'s run from the well (#1124)', () => {
   for (const [port, lay] of Object.entries(PORT_LAYOUTS)) {
@@ -27,7 +27,7 @@ test('a port\'s layout is whole: every room has a drawer, sits on one of its lev
       for (let i = 1; i < rooms.length; i++) assert.equal(rooms[i].x0, rooms[i - 1].x1, `${port} level ${L}: ${rooms[i - 1].id} meets ${rooms[i].id}`);
     });
   }
-  assert.deepEqual(Object.keys(PORT_LAYOUTS), ['Earth', 'Ceres Station'], 'Earth\'s port, Lagos Ring, first; then Ceres (#1256)');
+  assert.deepEqual(Object.keys(PORT_LAYOUTS), ['Earth', 'Ceres Station', 'Eros Old Town'], 'Earth\'s port, Lagos Ring, first; then Ceres (#1256); then Eros Old Town (#1424)');
 });
 
 test('at Earth the Ring is the stage on every page, with the notes in a ticker under it when nothing is open, drawn at 12 px or more, and the page docks beside it on a wide window and under it on a narrower one; Close gives the view the stage and the rail opens it again; Mars keeps its strip (#1101, #1132)', async () => {
@@ -479,4 +479,24 @@ test('the Ring\'s own people are named from Lagos, no two alike, Ngozi keeping h
   assert.equal(new Set(r.names.map(n => n[0])).size, r.names.length); assert.equal(new Set(r.names.map(n => n[1])).size, r.names.length);
   assert.deepEqual(r.renamed, { same: true, name: r.names[4], opinion: 3 });
   assert.deepEqual(errors, []);
+});
+
+test('the camera (#1188): a port that fits draws as it always has at any window; a port wider than PORT_FIT_MAX draws at no less than PORT_ZOOM_MIN and pans within its ends', () => {
+  const PORT_BAR = 30, fit = (layout, w, h) => {  // what drawPortView computed before the camera
+    const HULL_PLATE = 12, top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL_PLATE;
+    const zoom = Math.min(w / layout.width, (h - PORT_BAR - 40) / (bottom - top + 40));
+    return { zoom, ox: (w - layout.width * zoom) / 2 };
+  };
+  for (const name of Object.keys(PORT_LAYOUTS).filter(n => PORT_LAYOUTS[n].width <= PORT_FIT_MAX)) for (const [w, h] of [[1280, 800], [700, 600], [1600, 900]]) {  // the ports that fit: the Ring and Ceres
+    const lay = PORT_LAYOUTS[name], c = portCamera(lay, w, h, 400), f = fit(lay, w, h);
+    assert.equal(c.wide, false, `${name} at ${w}`); assert.ok(Math.abs(c.zoom - f.zoom) < 1e-9 && Math.abs(c.ox - f.ox) < 1e-9, `${name} at ${w}x${h}: as before, whatever the pan`);
+  }
+  assert.ok(PORT_LAYOUTS['Eros Old Town'].width > PORT_FIT_MAX && portCamera(PORT_LAYOUTS['Eros Old Town'], 1280, 800, 0).wide, 'Eros pans');
+  const wide = { ...PORT_LAYOUTS['Ceres Station'], width: 2600 };
+  assert.ok(wide.width > PORT_FIT_MAX);
+  const c0 = portCamera(wide, 1280, 800, -500), c1 = portCamera(wide, 1280, 800, 99999), z = c0.zoom;
+  assert.equal(c0.wide, true); assert.ok(z >= PORT_ZOOM_MIN, `zoom ${z}`);
+  assert.equal(c0.ox, 0, 'clamped at the near end');
+  assert.ok(Math.abs(c1.ox - -(2600 - 1280 / z) * z) < 1e-9, 'clamped at the far end: no blank space past the last room');
+  assert.equal(c1.max, 2600 - 1280 / z); assert.equal(c1.min, 0);
 });
