@@ -633,9 +633,24 @@ function portRoomImage(rm, r, F, open, sc, shut) {
 // rooms on the rim's curve, its outer hull, and Earth going by under it. `time` is ms (performance.now). Text is 12 px or more (#265). Returns where each
 // room was drawn, { id, page, x, y, w, h } in the canvas's px, and each of the port's own people, { who, x, y, w, h }, for a click (#1132, #1103).
 const PORT_BAR = 30;
-function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => ({})) {
+// The camera (#1188, docs/superpowers/specs/2026-12-02-eros-port-view-design.md): a port no wider than PORT_FIT_MAX layout units (the Ring, Ceres) fits the
+// view and never moves, whatever the window. A wider one (Eros) draws at its fit zoom or PORT_ZOOM_MIN, whichever is larger (within the height), and the
+// player pans it, PORT_PAN_STEP layout units a key press (the owner, 2026-12-02). `pan` is the layout x at the view's left edge. Returns the zoom, the x
+// offset in px, whether it pans, and the pan's ends.
+const PORT_FIT_MAX = 1000, PORT_ZOOM_MIN = 0.9, PORT_PAN_STEP = 120;
+const PORT_PAN_KEYS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
+function portCamera(layout, w, h, pan = 0) {
+  const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, high = (h - PORT_BAR - 40) / (bottom - top + 40);
+  const fit = Math.min(w / layout.width, high);
+  if (layout.width <= PORT_FIT_MAX) return { zoom: fit, ox: (w - layout.width * fit) / 2, wide: false, min: 0, max: 0 };
+  const zoom = Math.min(high, Math.max(fit, PORT_ZOOM_MIN));
+  if (layout.width * zoom <= w) return { zoom, ox: (w - layout.width * zoom) / 2, wide: false, min: 0, max: 0 };
+  const max = layout.width - w / zoom, at = Math.max(0, Math.min(max, pan));
+  return { zoom, ox: (0 - at) * zoom, wide: true, min: 0, max };  // 0 - at: no -0 at the near end
+}
+function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => ({}), cam = portCamera(layout, w, h, 0)) {
   const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, R = layout.radius, cx0 = layout.width / 2;
-  const zoom = Math.min(w / layout.width, (h - PORT_BAR - 40) / (bottom - top + 40)), ox = (w - layout.width * zoom) / 2, oy = PORT_BAR + 30 * zoom - top * zoom;
+  const zoom = cam.zoom, ox = cam.ox, oy = PORT_BAR + 30 * zoom - top * zoom;
   const curveAt = lv => (layout.curves ? layout.curves[Math.max(0, Math.min(layout.curves.length - 1, Math.round(lv)))] : layout.curve);  // `curves`: each level's own, a ring's against a flat floor (#1256)
   const sag = (x, lv = 0) => curveAt(lv) * (x - cx0) * (x - cx0) / (2 * R), X = x => ox + x * zoom, turn = Settings.reduceMotion ? 0.5 : (time / 40000) % 1;
   g.fillStyle = '#02050b'; g.fillRect(0, 0, w, h);
@@ -818,10 +833,23 @@ function portOfferTake(o) {
   if (o.ev) openEvent(o.ev);
 }
 
+// The pan's target, clamped to the view's ends; by a step (the keys, game.js); the view's size in px and its zoom, from the canvas (#1188).
+let panSeen = null;  // the scene the camera last moved to, so it moves once a scene
+const portViewSize = () => { const c = typeof document !== 'undefined' && document.getElementById('vs'); return c ? { w: c.clientWidth, h: c.clientHeight } : { w: 1280, h: 800 }; };
+const portViewWidth = () => portViewSize().w / portViewZoom();
+const portViewZoom = () => { const { w, h } = portViewSize(), l = portLayout(currentPlanet(), G.state); return l ? portCamera(l, w, h, 0).zoom : 1; };
+function portPanTo(x) {
+  const { w, h } = portViewSize(), l = portLayout(currentPlanet(), G.state);
+  if (!G.portPan || !l) return;
+  const cam = portCamera(l, w, h, 0);
+  G.portPan.to = Math.max(cam.min, Math.min(cam.max, x));
+}
+const portPanBy = n => { if (G.portPan) portPanTo(G.portPan.to + n); };
+
 Mods.register({
   id: 'portview', name: 'The port view', builtin: true,
   init(M) {
-    M.on('landed', planet => { G.portHour = portLayout(planet) ? arrivalHour(planet, G.state.day) : null; G.portWalkers = null; G.state.portArrived = G.state.day; if (G.portHour !== null) G.speed = G.speedBefore = 1; });  // each landing's clock starts at normal speed, as a burn does  // everyone in place as the view opens; the day of the visit, for what is once a visit
+    M.on('landed', planet => { G.portHour = portLayout(planet) ? arrivalHour(planet, G.state.day) : null; G.portWalkers = null; G.portPan = null; G.state.portArrived = G.state.day; if (G.portHour !== null) G.speed = G.speedBefore = 1; });  // each landing's clock starts at normal speed, as a burn does  // everyone in place as the view opens; the day of the visit, for what is once a visit
     M.on('newDay', () => { if (G.portHour !== null) G.portHour = PORT_MORNING; G.portWalkers = null; portOffersLapse(); });  // a night passed in port; the day's offers lapse (#1192)
     // A click on a room with a page opens it, as its entry on the rail does, and only when the rail would (a shut entry stays shut); the pointer shows where.
     // A click on one of the port's own people opens their word for the day (#1103), before the room they stand in.
@@ -835,6 +863,12 @@ Mods.register({
       return f && PORT_WORDS[f.key] ? portWordEvent(f, portFolkPerson(planet, f), G.state) : null;
     };  // one with no words opens nothing  // nothing hit, nothing read (the title screen has no game)
     const tag = (boxes, x, y) => (boxes || []).find(b => b.offer && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) || null;  // an offer's tag (#1192)
+    // a drag pans a wide port (#1188): more than 4 px between down and up is a drag, and the click it ends opens nothing
+    let drag = null, dragged = false;
+    document.addEventListener('mousedown', e => { if (e.target && e.target.id === 'vs' && G.portPan && !G.dialog) { drag = { x: e.clientX, to: G.portPan.to }; dragged = false; } });
+    document.addEventListener('mousemove', e => { if (!drag || !G.portPan) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) dragged = true; if (dragged) portPanTo(drag.to - dx / portViewZoom()); });
+    document.addEventListener('mouseup', () => { drag = null; });
+    document.addEventListener('click', e => { if (dragged) { dragged = false; e.stopImmediatePropagation(); } }, true);
     document.addEventListener('click', e => { const t = point(e, (b, x, y) => tag(G.portOfferBoxes, x, y)); if (t) return portOfferTake(t.offer); const ev = word(point(e, portFolkAtPoint)); if (ev) return openEvent(ev); const entry = open(point(e, portRoomAtPoint)); if (entry) UI.act('tab', entry.tab); });
     document.addEventListener('mousemove', e => { if (e.target && e.target.id === 'vs') e.target.style.cursor = point(e, (b, x, y) => tag(G.portOfferBoxes, x, y)) || point(e, portFolkAtPoint) || open(point(e, portRoomAtPoint)) ? 'pointer' : ''; });
     M.on('frame', dt => {  // the clock, and anyone it moves walking there; under a scene the clock holds, and the scene's people walk to it (#1103)
@@ -849,6 +883,14 @@ Mods.register({
         }
       }
       if (!layout) return;
+      // the camera (#1188): a wide port's pan, from the near end at a landing; a scene opening moves it to its place; it slides there, or cuts under reduced motion
+      if (layout.width <= PORT_FIT_MAX) G.portPan = null;
+      else {
+        G.portPan = G.portPan || { at: 0, to: 0 };
+        if (ev && ev !== panSeen) { const rm = layout.rooms.find(r => r.id === ev.place); if (rm) portPanTo((rm.stage !== undefined ? rm.stage : (rm.x0 + rm.x1) / 2) - portViewWidth() / 2); }
+        G.portPan.at = Settings.reduceMotion ? G.portPan.to : G.portPan.at + (G.portPan.to - G.portPan.at) * Math.min(1, (dt || 0) * 8);
+      }
+      panSeen = ev || null;
       const cast = portCast(layout, G.portHour, patrons, crew, st.day);
       G.portWalkers = portWalk(G.portWalkers, ev ? portStage(cast, portSceneWho(planet, scenePeople(ev)), layout, ev.place) : cast, layout, ev ? dt || 0 : pace, Settings.reduceMotion);
     });

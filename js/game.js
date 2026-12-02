@@ -23,6 +23,7 @@ const G = {
   bar: [],            // procedural crew looking for work at the current planet
   portHour: null,     // the port view's clock (portview.js, #1102): the local hour at a port drawn as a place, null elsewhere
   portMidnight: null, // the game day the port's clock last paused at midnight, so play turns the day on the next (portview.js, #1275)
+  portPan: null,      // the port view's camera at a port too wide for it (portview.js, #1188): { at, to }, the layout x at the view's left, where it is and where it is going; null at a port that fits
   portWalkers: null,  // the port view's people where they are now, walking to where the hour puts them (portview.js portWalk, #1124); null puts them in place
   portRooms: null,    // where the port view drew its rooms, in the view's px, for a click on one to open its page (portview.js, #1132)
   portOffers: [],     // a landing's scenes waiting on the port view as offers (portview.js, #1192): { kind, ev, planet, label }, in the order made
@@ -1301,6 +1302,8 @@ window.addEventListener('keydown', e => {
     else if (e.code === 'Space' && !G.dialog) { e.preventDefault(); toggleBurnPause(); }  // the burn's speed (burnspeed.js, #992); under a scene Space presses its choice
     else if (BURN_KEYS[e.code] !== undefined && !G.dialog) setBurnSpeed(BURN_KEYS[e.code]);
     else if (e.code === 'KeyH') camFollow(shipPeople()[0].id);  // the camera back on the hand, following them (shiplife.js, #1182)
+  } else if (G.mode === 'landed' && PORT_PAN_KEYS[e.code] && G.portPan && !G.dialog && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) {  // a wide port's view pans (portview.js, #1188)
+    e.preventDefault(); portPanBy(PORT_PAN_KEYS[e.code] * PORT_PAN_STEP);
   } else if (G.mode === 'landed' && (e.code === 'Space' || BURN_KEYS[e.code] !== undefined) && portClockShown() && !G.dialog && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) {  // a port's view: its clock at the burn's speeds, but for running ahead
     if (e.code === 'Space') { e.preventDefault(); toggleBurnPause(); }
     else if (BURN_KEYS[e.code] !== RUN_AHEAD) setBurnSpeed(BURN_KEYS[e.code]);

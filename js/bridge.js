@@ -284,7 +284,7 @@ function drawViewscreen(time) {
   if (!p) return;  // a save whose port is unknown: the sky alone
   const view = c.classList.contains('view') && portLayout(p, st);
   if (view) {
-    const now = portViewNow(p, view); G.portRooms = drawPortView(g, w, h, view, time, now.hour, now.cast, now.look);
+    const now = portViewNow(p, view); G.portRooms = drawPortView(g, w, h, view, time, now.hour, now.cast, now.look, portCamera(view, w, h, G.portPan ? G.portPan.at : 0));  // a wide port pans (portview.js, #1188)
     const rooms = G.portRooms.filter(b => b.id && b.w), heads = G.portRooms.filter(b => b.head).map(b => ({ id: b.head.id, head: b.head }));  // a landing's offers as tags (portview.js, #1192)
     G.portOfferBoxes = drawDowntimeTags(portOffersNow(p, view, now.cast), rooms, heads, { x: 0, y: PORT_BAR, w, h: h - PORT_BAR }, g);
     return;
