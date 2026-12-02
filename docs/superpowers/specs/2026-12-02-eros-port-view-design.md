@@ -1,6 +1,6 @@
 # Eros Old Town's port view (#1424)
 
-Date: 2026-12-02. Status: draft, for the owner's approval.
+Date: 2026-12-02. Status: draft, for the owner's approval. The approaches and the camera's control are the owner's choices (2026-12-02).
 
 Part of #1099, which sets the order for port views: Earth, then Ceres, then the others one place at a time. Earth (the Lagos Ring) and Ceres are built. Eros Old Town is next because it is the most visited port without a view: 14 of 112 landings over eight soak chapters, after Ceres (20) and Earth (15).
 
@@ -16,7 +16,7 @@ The place is written and approved (`docs/bible/eros-old-town.md`, 2026-11-04). I
    - the air plant, Hob Strand's, as the seam;
    - the closed half: the same corridor with its lights out, its old signs (assayers, dance halls) still up, and a few doors with a heater's glow behind them.
 2. **The closed half's people are met in person** (the owner, 2026-12-02), as the Ring's and Ceres's are. Hob Strand stands at the air plant, and one closed-half resident is on the view at their hours. Each has words for the day, and a click opens their word, as with Ngozi or Mei Tan. Their scenes in the story are the ones the arc already has; nothing new is written for them (builder check, my call).
-3. **The camera** (#1188). The corridor is wider than the view at a readable size. The view follows the hand along it, and under reduced motion it cuts instead of panning. A port that fits, the Ring and Ceres among them, draws as now.
+3. **The camera** (#1188). The corridor is wider than the view at a readable size. The player pans along it, and it moves to a scene's people when one opens; under reduced motion it cuts instead of sliding. A port that fits, the Ring and Ceres among them, draws as now.
 4. **The port works as the others do.** Its scenes and offers play from the view; its rooms open their pages; its people keep their hours; and a landing at Eros shows the view.
 
 ## Non-goals
@@ -90,7 +90,7 @@ A throwaway mockup page draws the corridor with the game's room and figure drawi
 
 ### The camera (#1188)
 
-- At a port whose layout does not fit the view at a readable zoom, the view draws at that zoom and moves along the corridor. **What moves it is open for the owner:** the hand is never drawn on a port view, so "follows the hand" (`ports.md`, The screen in port) has nothing to follow. The proposal is that the player pans it (arrow keys or a drag), and it moves to a scene's people when a scene opens.
+- At a port whose layout does not fit the view at a readable zoom, the view draws at that zoom and moves along the corridor. **The player pans it** (the owner, 2026-12-02): the arrow keys or a drag scroll the corridor, and when a scene opens the view moves to where its people gather. The hand is never drawn on a port view, so this replaces "follows the hand" in `ports.md`, The screen in port, which the bible section updates. The pan keys are pressed by a test, as every player action is.
 - Under reduced motion it cuts to where the hand is.
 - At the Ring and Ceres, which fit, it draws as now.
 
@@ -118,7 +118,7 @@ A throwaway mockup page draws the corridor with the game's room and figure drawi
   - the offers work;
   - a click on the closed-half resident and on Strand opens their word;
   - the rooms open their pages.
-- The camera's tests (#1188): it follows the hand at Eros, cuts under reduced motion, and leaves the Ring and Ceres as they draw now.
+- The camera's tests (#1188): the keys and a drag pan it at Eros, a scene moves it to its people, it cuts under reduced motion, and the Ring and Ceres draw as now.
 - Every new line is read; `npm test` and `npm run test:editor` pass.
 - **Planted bug:** the closed half drawn lit. A test reads the closed half's light at night and by day.
 
