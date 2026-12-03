@@ -20,7 +20,7 @@ const POSTURES = {
 };
 
 // A person drawn from parts (#958): drawPerson(ctx, pose, x, y, look) draws one person or the cat from a posture (shiplife.js posture()
-// gives pose = { name, face, frame }). x, y are the place on the deck and the floor under them (the bunk's mattress for bunk). A standing
+// gives pose = { name, face, frame }; pose.q, when set, is the side-on angles to draw in place of figPose's, from the motion layer, motionStep). x, y are the place on the deck and the floor under them (the bunk's mattress for bunk). A standing
 // person is 72 units tall. look = { color, floating, skin, hair, cut, v, mood, cap, carry, trim }: skin, hair, its cut and v as character.js portraitLook gives
 // them, mood as figureMood (shiplife.js) reads it, cap, carry and trim a port's people's (figCarry, #940). Limb angles are absolute radians from straight down. Returns the point a tap should aim
 // at (the torso's middle), with the head and the front foot, so a tap can be tested against the whole body.
@@ -196,9 +196,10 @@ function figSitLow(q, hip) {
 
 // The joints of a pose. A standing pose's hip is measured on the old 36-unit legs, so it is moved up by what the longer legs add; a seated
 // one (hip between 10 and 30) is raised 5.5 to sit the longer thigh on the seat; a sleeper's stays on the mattress.
+// figHipH: the hip's drawn height from a pose (q.hipH, when the motion layer blends it, else from q.hip).
+function figHipH(q) { const leg = FIG_LEN.thigh + FIG_LEN.shin + FIG_LEN.ankle; return q.hipH !== undefined ? q.hipH : q.hip >= 30 ? q.hip + leg - 36 : q.hip > 10 ? q.hip + 5.5 : q.hip; }
 function figJoints(q) {
-  const S = Math.sin, C = Math.cos, L = FIG_LEN, leg = L.thigh + L.shin + L.ankle;
-  const hipH = q.hip >= 30 ? q.hip + leg - 36 : q.hip > 10 ? q.hip + 5.5 : q.hip;
+  const S = Math.sin, C = Math.cos, L = FIG_LEN, hipH = figHipH(q);
   const c = C(q.rot), s = S(q.rot), hip = [0, -hipH], at = (dx, dy) => [hip[0] + dx * c - dy * s, hip[1] + dx * s + dy * c];
   const torso = L.torso * q.squash, shoulder = at(0.5, 3 - torso);
   const limb = (from, a1, a2, l1, l2) => { const e = [from[0] + S(a1) * l1, from[1] + C(a1) * l1]; return [from, e, [e[0] + S(a2) * l2, e[1] + C(a2) * l2], a1, a2]; };
@@ -365,10 +366,10 @@ function figViewTorso(ctx, hipH, col, build, back) {
   ctx.restore();
   figPath(ctx, d); ctx.lineWidth = 0.9; ctx.strokeStyle = FIG_LINE; ctx.stroke();
 }
-function figViewLegs(ctx, hipH, col, boot, build, seated, low, lift = null) {  // low: on a low seat, the knees up over the hip (figLowHip); lift: on a ladder, how far each foot is up a rung (0 to 1, left and right)
+function figViewLegs(ctx, hipH, col, boot, build, seated, low, lift = null, sway = 0) {  // low: on a low seat, the knees up over the hip (figLowHip); lift: on a ladder, how far each foot is up a rung (0 to 1, left and right); sway: the hips moved over, the feet where they were
   for (const sx of [-1, 1]) {
     const up = lift ? lift[sx < 0 ? 0 : 1] : 0, hx = sx * FIG_VIEW.legGap * build, fx = hx * (seated ? 1.15 : 1.08), knee = low ? [hx * 1.4, -hipH - 10] : seated ? [fx, -hipH + 4] : [hx * 1.05, -hipH + FIG_LEN.thigh - up * FIG_CLIMB.knee], fy = -up * FIG_CLIMB.foot;
-    figViewLimb(ctx, [[hx, -hipH], knee, [fx, fy - 3.8]], [(seated ? 8.2 : 7.6) * build, 5.4 * build], col);  // seated, the thigh comes toward you, short
+    figViewLimb(ctx, [[hx + sway, -hipH], [knee[0] + sway / 2, knee[1]], [fx, fy - 3.8]], [(seated ? 8.2 : 7.6) * build, 5.4 * build], col);  // seated, the thigh comes toward you, short
     figPath(ctx, `M ${fx - 2.8} ${fy - 4.4} L ${fx + 2.8} ${fy - 4.4} L ${fx + 3.6} ${fy} L ${fx - 3.6} ${fy} Z`); ctx.fillStyle = boot; ctx.fill(); ctx.lineWidth = 0.9; ctx.strokeStyle = FIG_LINE; ctx.stroke();
   }
 }
@@ -389,25 +390,121 @@ function figViewArms(ctx, hipH, col, glove, build, arms, back, wave) {  // retur
 }
 const FIG_CARRY_ARM = [1, 0.3, -1.3, 0.95];  // facing you, the arm that carries something bent to hold it at the chest
 // A person facing you ('front') or the wall ('back'), standing, seated, or at work (the hands at the panel, seated or not); from behind, also on a
-// ladder (climb). Returns the tap
+// ladder (climb). pose.va, when set, is the arms to draw (the motion layer's, motionStep) in place of the posture's own. Returns the tap
 // point, the head and the foot in the person's own frame.
 function figView(ctx, pose, look, frames) {
   const st = figStyle(look), b = st.build, col = look.color, seated = pose.name === 'sit' || pose.name === 'work-sit', back = pose.view === 'back', climb = pose.name === 'climb', s = climb ? Math.sin(Math.PI * 2 * pose.frame / frames) : 0;
   const low = figLowHip(pose), hipH = low !== null ? low : seated ? FIG_VIEW.seatHip : FIG_LEN.thigh + FIG_LEN.shin + FIG_LEN.ankle, neck = -hipH - FIG_LEN.torso, headY = neck - FIG_LEN.neck - FIG_LEN.head;
-  const arms0 = climb ? figClimbArms(s) : FIG_VIEW_ARMS[pose.name.startsWith('work') ? 'work' : pose.name === 'sit' ? 'sit' : 'stand'], arms = look.carry && pose.name === 'stand' && !back ? [arms0[0], FIG_CARRY_ARM] : arms0, wave = pose.name.startsWith('work') ? Math.sin(Math.PI * 2 * pose.frame / frames) : 0;
+  const arms0 = pose.va ? pose.va : climb ? figClimbArms(s) : FIG_VIEW_ARMS[pose.name.startsWith('work') ? 'work' : pose.name === 'sit' ? 'sit' : 'stand'], arms = look.carry && pose.name === 'stand' && !back ? [arms0[0], FIG_CARRY_ARM] : arms0, wave = !pose.va && pose.name.startsWith('work') ? Math.sin(Math.PI * 2 * pose.frame / frames) : 0;
+  const sway = !seated && !climb && pose.q ? pose.q.sway || 0 : 0;  // the weight over one foot: the hips and all above them move over, the feet stay
+  const hx = pose.q ? Math.sin(pose.q.vglance || 0) * 3 : 0, hy = headY - (pose.q ? pose.q.vlift || 0 : 0);  // the idle layer's glance and breath (motionStep)
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (!climb) { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0, 0, 12, 2.4, 0, 0, Math.PI * 2); ctx.fill(); }  // a shadow on the deck (none on the ladder)
-  figViewLegs(ctx, hipH, figShade(col, 0.92), '#262b33', b, seated, low !== null, climb ? figClimbLift(s) : null);
+  figViewLegs(ctx, hipH, figShade(col, 0.92), '#262b33', b, seated, low !== null, climb ? figClimbLift(s) : null, sway);
+  ctx.save(); ctx.translate(sway, 0);
   if (back) figViewArms(ctx, hipH, col, '#2c3139', b, arms, true, wave);  // from behind, the hands at the panel, or on the rungs, are on the far side of the body
   figViewTorso(ctx, hipH, col, b, back);
   ctx.fillStyle = figShade(look.skin || '#c9a98a', 0.82); ctx.fillRect(-2.2, neck - FIG_LEN.neck - 1, 4.4, FIG_LEN.neck + 2);
-  if (back) figBackHead(ctx, 0, headY, look, st);
+  if (back) figBackHead(ctx, hx, hy, look, st);
   else {
     const hands = figViewArms(ctx, hipH, col, '#2c3139', b, arms, false, wave);
-    figFrontHead(ctx, 0, headY, look, st);
+    figFrontHead(ctx, hx, hy, look, st);
     if (look.carry) figCarry(ctx, look.carry, hands[1][0], hands[1][1] + 1, look.trim);  // in the right hand, in front
   }
-  return { tap: { x: 0, y: -hipH - FIG_LEN.torso / 2 }, head: { x: 0, y: headY }, foot: { x: 0, y: 0 } };
+  ctx.restore();
+  return { tap: { x: sway, y: -hipH - FIG_LEN.torso / 2 }, head: { x: sway + hx, y: hy }, foot: { x: 0, y: 0 } };
+}
+
+// ---- How people move (#1444, docs/superpowers/specs/2026-12-03-figure-movement-design.md) ----
+// Each posture a person moves in is a few key poses (figPose's shape) with how long each is held, in seconds; a walk's and a climb's keys are
+// one cycle, run by the ground covered (or the rungs climbed) in cycles, and pass through their keys without stopping. The rest ease from key
+// to key and rest at each, so a person mostly holds still. The front and back views have their own keys, arms in FIG_VIEW_ARMS's shape.
+// motionStep keeps a person's small state: a change of posture blends from the last drawn angles; a change of facing holds side-on, then turns.
+const MOTION = { BLEND: 0.33, TURN_HOLD: 0.2, GAP: 1.5, ROUND: 0.08, HIP: 1.4 };  // ROUND: a hand moves under a pixel a step, and the figure cache keeps the burn near its budget (#1444)  // seconds, seconds, seconds, radians, units a frame at 60 a second
+const motionKey = (q, d) => ({ hip: 36, rot: 0, arms: [0.1, 0.2, -0.1, 0.1], legs: [0.04, 0, -0.04, 0], head: 0, squash: 1, strap: 0, sway: 0, ...q, ...d });  // sway: facing you or the wall, how far the hips are over one foot (figView)
+const motionCycle = (name, n, d = () => ({})) => ({ loop: true, keys: [...Array(n).keys()].map(i => motionKey(figPose(name, i, n), d(i, n))), beats: Array(n).fill(1 / n) });
+const MOTION_SIT = { hip: 18, rot: -0.06, legs: [1.57, 0, 1.5, -0.05], head: 0.1 }, MOTION_WORK_SIT = { hip: 18, rot: -0.04, legs: [1.57, 0, 1.5, -0.05], head: 0.12 };
+const MOTION_KEYS = {
+  stand: { keys: [motionKey({}), motionKey({ hip: 35.6, rot: -0.02, legs: [0.08, -0.06, -0.04, 0], sway: -1.8 }), motionKey({ hip: 35.6, rot: 0.02, legs: [0.04, 0, -0.08, -0.06], sway: 1.8 }), motionKey({ squash: 1.01, arms: [0.13, 0.22, -0.13, 0.12] })], beats: [2.6, 1.8, 2.4, 1.6] },  // neutral, the weight on one hip, on the other, a breath
+  walk: motionCycle('walk', 8, (i, n) => ({ rot: 0.05 + 0.015 * Math.cos(Math.PI * 4 * i / n) })),  // contact, down, passing, up, on each side; the body dips forward at each contact
+  climb: motionCycle('climb', 4),
+  sit: { keys: [motionKey({ ...MOTION_SIT, arms: [0.35, 1.5, 0.25, 1.4] }), motionKey({ ...MOTION_SIT, rot: 0.04, arms: [0.45, 1.6, 0.35, 1.5], head: 0.16 }), motionKey({ ...MOTION_SIT, arms: [0.3, 1.3, 0.25, 1.45], legs: [1.52, 0.05, 1.5, -0.05], head: 0.06 })], beats: [3, 1.6, 2.2] },  // settled, a lean forward, an adjustment
+  work: { keys: [motionKey({ arms: [0.63, 1.95, 0.45, 1.65], head: 0.08 }), motionKey({ arms: [0.55, 1.75, 0.53, 1.82], head: 0.1 }), motionKey({ arms: [0.5, 1.6, 0.42, 1.55], head: 0.04 })], beats: [0.7, 0.6, 1.2] },  // a reach, a press, a pause
+  'work-sit': { keys: [motionKey({ ...MOTION_WORK_SIT, arms: [0.68, 1.9, 0.5, 1.6] }), motionKey({ ...MOTION_WORK_SIT, arms: [0.6, 1.7, 0.58, 1.78], head: 0.14 }), motionKey({ ...MOTION_WORK_SIT, arms: [0.55, 1.55, 0.47, 1.5], head: 0.08 })], beats: [0.7, 0.6, 1.2] },
+};
+const MOTION_VIEW_KEYS = {
+  stand: { keys: [[[-1, 0.16, 0.02, 1], [1, 0.16, 0.02, 1]], [[-1, 0.12, 0, 1], [1, 0.2, 0.05, 1]], [[-1, 0.2, 0.05, 1], [1, 0.12, 0, 1]], [[-1, 0.19, 0.04, 1], [1, 0.19, 0.04, 1]]], beats: MOTION_KEYS.stand.beats },
+  sit: { keys: [[[-1, 0.22, -1.25, 0.9], [1, 0.22, -1.25, 0.9]], [[-1, 0.26, -1.35, 0.9], [1, 0.26, -1.35, 0.9]], [[-1, 0.2, -1.15, 0.9], [1, 0.24, -1.3, 0.9]]], beats: MOTION_KEYS.sit.beats },
+  work: { keys: [[[-1, 0.5, -2.4, 0.85], [1, 0.42, -2.25, 0.85]], [[-1, 0.43, -2.25, 0.85], [1, 0.5, -2.4, 0.85]], [[-1, 0.45, -2.3, 0.85], [1, 0.45, -2.3, 0.85]]], beats: MOTION_KEYS.work.beats },
+};
+const motionEase = u => u * u * (3 - 2 * u);
+const motionMix = (a, b, u) => (Array.isArray(a) ? a.map((v, i) => motionMix(v, b[i], u)) : typeof a === 'number' ? a + (b - a) * u : a && typeof a === 'object' ? Object.fromEntries(Object.keys(a).map(k => [k, motionMix(a[k], b[k], u)])) : a);
+const motionSpline = (p0, p1, p2, p3, u) => (Array.isArray(p1) ? p1.map((v, i) => motionSpline(p0[i], v, p2[i], p3[i], u)) : typeof p1 === 'number' ? p1 + 0.5 * u * (p2 - p0 + u * (2 * p0 - 5 * p1 + 4 * p2 - p3 + u * (3 * (p1 - p2) + p3 - p0))) : p1 && typeof p1 === 'object' ? Object.fromEntries(Object.keys(p1).map(k => [k, motionSpline(p0[k], p1[k], p2[k], p3[k], u)])) : p1);
+function motionRun(set, t, seed) {  // a key set at time t (a looping set: t in cycles), offset by the seed
+  if (!set) return null;
+  const { keys, beats, loop } = set, n = keys.length, total = beats.reduce((a, b) => a + b, 0);
+  let at = (((t + seed * total) % total) + total) % total, i = 0;
+  while (at >= beats[i] && i < n - 1) { at -= beats[i]; i++; }
+  const u = Math.min(1, at / beats[i]), k = j => keys[((j % n) + n) % n];
+  return loop ? motionSpline(k(i - 1), k(i), k(i + 1), k(i + 2), u) : motionMix(k(i), k(i + 1), motionEase(u));
+}
+const motionAt = (name, t, seed) => motionRun(MOTION_KEYS[name], t, seed);
+const motionViewName = name => (name.startsWith('work') ? 'work' : name);
+const motionViewAt = (name, t, seed) => motionRun(MOTION_VIEW_KEYS[motionViewName(name)], t, seed);
+// The idle layer over standing, sitting and working: a breath, now and then a glance, and now and then a hand's fidget, each person on their own
+// timing (the seed). Each moment is a smooth bump in a window of its own period, so between them the person holds still.
+const MOTION_IDLE = ['stand', 'sit', 'work', 'work-sit'];
+const motionBump = (t, period, len, off) => { const u = ((((t + off) % period) + period) % period) / len; return u < 1 ? Math.sin(Math.PI * u) ** 2 : 0; };
+function motionIdle(q, name, t, seed, reduce) {
+  if (reduce || !MOTION_IDLE.includes(name)) return q;
+  const breath = Math.sin(Math.PI * 2 * (t / (3.4 + seed * 1.2) + seed)), gp = 6 + 5 * ((seed * 7.31) % 1), fp = 9 + 6 * ((seed * 3.17) % 1);
+  const glance = motionBump(t, gp, 1.4, seed * gp) * (Math.floor((t + seed * gp) / gp) % 2 ? 0.18 : -0.12), fidget = motionBump(t, fp, 1.6, seed * 13.7) * 0.15;
+  return { ...q, squash: q.squash + breath * 0.009, head: q.head + glance, arms: [q.arms[0] + fidget, q.arms[1] + fidget * 1.2, q.arms[2], q.arms[3]] };
+}
+// One frame of a person's movement: want is posture()'s pose (name, face, view, and a walk's or a climb's phase in cycles); state is what the
+// last frame left, or null. Returns the state to keep, the side-on angles q, the front or back view's arms va, and the face and view to draw.
+// Unkeyed postures give q null (drawn as before). A gap in the clock longer than MOTION.GAP starts afresh; under reduce nothing blends or holds.
+function motionStep(state, want, now, seed, reduce) {
+  const name = want.name, view = want.view || 'side', face = want.face;
+  if (!MOTION_KEYS[name]) return { state: null, q: null, va: null, face, view };
+  const t = name === 'walk' || name === 'climb' ? want.phase || 0 : reduce ? 0 : now, low = figLowHip(want);
+  const q0 = motionAt(name, t, seed), qi = motionIdle(q0, name, now, seed, reduce);
+  let q = { ...qi, vglance: qi.head - q0.head, vlift: (qi.squash - q0.squash) * FIG_LEN.torso };  // the glance and the breath, for the front and back views (figView)
+  if (low !== null) q = figSitLow(q, low);
+  let va = view === 'side' || name === 'climb' ? null : motionViewAt(name, t, seed);  // on the ladder from behind, the arms keep step with the feet from the frame (figView)
+  if (va) { const fidget = qi.arms[0] - q0.arms[0]; va = va.map((a, i) => (i ? a : [a[0], a[1] + fidget, a[2], a[3]])); }  // the idle layer's fidget, in a hand facing you
+  const fresh = !state || now - state.seen > MOTION.GAP || reduce;
+  const s = fresh ? { name, face, view, from: null, at: -Infinity, turnAt: null } : { ...state };
+  if (!fresh && name !== s.name) { s.from = { q: state.q, va: state.va }; s.at = now; s.name = name; s.dur = Math.max(MOTION.BLEND, 1.5 * Math.abs(figHipH(q) - figHipH(state.q)) / (MOTION.HIP * 60)); }  // a deep drop (a low seat) takes longer, the hip no faster than MOTION.HIP a frame
+  if (s.from && now - s.at < s.dur) {
+    const u = motionEase((now - s.at) / s.dur);
+    const h0 = figHipH(s.from.q), h1 = figHipH(q);
+    q = { ...motionMix(s.from.q, q, u), hipH: h0 + (h1 - h0) * u };  // the drawn hip height blends, not q.hip: figJoints' bands would jump it
+    if (va && s.from.va) va = motionMix(s.from.va, va, u);
+  } else s.from = null;
+  if (face !== s.face || view !== s.view) {  // a turn: side-on as they were for a beat, then the new way
+    if (s.turnAt === null) s.turnAt = now;
+    if (now - s.turnAt >= MOTION.TURN_HOLD - 1e-9) { s.face = face; s.view = view; s.turnAt = null; }
+  } else s.turnAt = null;
+  const drawView = s.turnAt !== null ? 'side' : s.view, drawFace = s.turnAt !== null && s.view !== 'side' ? face : s.face;
+  if (drawView === 'side') va = null;
+  return { state: { ...s, q, va, seen: now }, q, va, face: drawFace, view: drawView };
+}
+// The angles rounded, so the figure cache (figKept) sees a few steps of a movement and not every frame's own: the hip to half a unit, the squash to
+// a hundredth, every angle to MOTION.ROUND.
+const motionRound = q => JSON.parse(JSON.stringify(q, (k, v) => (typeof v !== 'number' ? v : +(k === 'hip' ? Math.round(v * 2) / 2 : k === 'squash' ? Math.round(v * 100) / 100 : Math.round(v / MOTION.ROUND) * MOTION.ROUND).toFixed(4))));
+
+// Each person's movement kept from frame to frame, by their id (motionStep's state): in memory only, not on G and not saved. Someone not drawn
+// for longer than MOTION.GAP is dropped. motionApply gives the pose to draw: the angles (rounded, so the figure cache sees a few steps of a
+// movement, not every frame's own), the arms facing you, and the face and view a turn holds; an unkeyed posture comes back as it was.
+const MOTION_STATE = new Map();
+function motionApply(id, pose, now, seed, reduce) {
+  for (const [k, s] of MOTION_STATE) if (now - s.seen > MOTION.GAP) MOTION_STATE.delete(k);
+  const r = motionStep(MOTION_STATE.get(id) || null, pose, now, seed, reduce);
+  if (!r.q) { MOTION_STATE.delete(id); return pose; }
+  MOTION_STATE.set(id, r.state);
+  const { phase, ...rest } = pose;
+  return { ...rest, frame: pose.name === 'climb' ? pose.frame : 0, face: r.face, view: r.view, q: motionRound(r.q), ...(r.va ? { va: motionRound(r.va) } : {}) };  // on the ladder the frame still steps the feet (figView)
 }
 
 // The burn view's figures kept as images (#1130): while drawCutaway draws its people (figSprites a Map), a figure in a pose and a look seen before is
@@ -441,7 +538,7 @@ function drawPerson(ctx, pose, x, y, look) {
     const k = FIG_SCALE; ctx.scale(k, k); ({ tap, head, foot } = figView(ctx, pose, look, frames));
     for (const p of [tap, head, foot]) { p.x *= k; p.y *= k; }
   } else {
-    const k = FIG_SCALE, low = figLowHip(pose), q0 = figPose(pose.name, pose.frame, frames, +look.floating || 0), q = low === null ? q0 : figSitLow(q0, low), j = figJoints(q), col = look.color, st = figStyle(look), b = st.build;
+    const k = FIG_SCALE, low = figLowHip(pose), q0 = pose.q || figPose(pose.name, pose.frame, frames, +look.floating || 0), q = pose.q || low === null ? q0 : figSitLow(q0, low), j = figJoints(q), col = look.color, st = figStyle(look), b = st.build;
     ctx.scale(k, k); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const boot = '#262b33', glove = '#2c3139';
     if (!look.floating && FIG_GROUNDED.includes(pose.name)) { ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(2, 0, 15, 2.8, 0, Math.PI, Math.PI * 2); ctx.fill(); }  // a shadow on the floor's strip, behind the feet (#1024)

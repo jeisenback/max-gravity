@@ -15,7 +15,7 @@ const POSTS = { pilot: { role: 'pilot' }, gunner: { role: 'gunner' }, engineer: 
 const api = load(['js/data.js', 'js/util.js', 'js/figures.js', 'js/layouts.js', 'js/camera.js', 'js/rooms.js', 'js/shiplife.js', 'js/hulldetail.js', 'js/dock.js'],
   { G: {}, POSTS, Mods: { filter: (n, v) => v, emit() {}, register() {} }, portraitLook: () => ({ skin: '#c08a68', hair: '#2a1d18', cut: 0, v: 7 }) },
   ['dockBeats', 'dockPlan', 'dockOpened', 'dockStep', 'dockChose', 'dockCast', 'dockPostSpot', 'dockSealTone', 'drawDockOutside', 'DOCK_AT', 'DOCK_HOLD', 'DOCK_KHAKI', 'DOCK_CAP',
-    'drawPerson', 'posture', 'drawRoom', 'layoutBox', 'HOLD_SEAL', 'HOLD_H', 'LAYOUTS', 'towerOutline', 'deckFloor', 'HULL', 'SEATS', 'roomAt', 'WALL_TONE', 'figShade', 'POSTURES']);
+    'drawPerson', 'posture', 'drawRoom', 'layoutBox', 'HOLD_SEAL', 'HOLD_H', 'LAYOUTS', 'towerOutline', 'deckFloor', 'HULL', 'SEATS', 'roomAt', 'WALL_TONE', 'figShade', 'POSTURES', 'dockAlong', 'motionPhase', 'DOCK_PACE']);
 const lay = api.LAYOUTS.freighter, W = lay.width, LOCK = 4, HOLD = 6, WELL = lay.well.x * W;
 const plan = (choice, post) => api.dockPlan(choice, post ? POSTS[post].role : null);
 const beat = (page, t, choice = null, post = 'comms', still = false) => JSON.parse(JSON.stringify(api.dockBeats(page, t, choice, post, still)));
@@ -588,4 +588,15 @@ test('the burn view is unchanged when not docked: no dock outside the hull, the 
   assert.ok(r.sign.length > 0, `the thrust sign reads the thrust (${r.sign})`); assert.ok(r.bar && !r.clamps, 'the burn bar, no clamps');
   assert.ok(r.min >= -40, `the camera no further out than the tower's margin (${r.xs})`);
   await done();
+});
+
+test('at the dock, a walker\'s and a climber\'s pose carries their phase by the ground covered and the rungs, so the motion layer neither slides the feet nor freezes the climb (#1444)', () => {
+  const { dockAlong, motionPhase, DOCK_PACE } = api, stops = [{ x: 100, dk: 1 }, { x: 300, dk: 1 }, { x: 300, dk: 2 }], rest = { name: 'stand', view: 'front', face: 1 };
+  const walk = t => dockAlong(stops, t, rest, false).pose, w1 = walk(0.5), w2 = walk(1);
+  assert.equal(w1.name, 'walk');
+  assert.ok(Math.abs((w2.phase - w1.phase) - (0.5 * DOCK_PACE.walk) / 10 / 8) < 1e-9, `the stride by the ground covered: ${w1.phase} to ${w2.phase}`);
+  assert.equal(motionPhase({}, w1, 99).phase, w1.phase, 'a phase the pose brings is kept');
+  const climbAt = [0.05, 0.15].map(t => dockAlong(stops, 200 / DOCK_PACE.walk + t, rest, false).pose).filter(q => q.name === 'climb');
+  assert.equal(climbAt.length, 2, 'climbing');
+  assert.ok(climbAt[1].phase > climbAt[0].phase, `the climb moves on: ${climbAt.map(q => q.phase)}`);
 });

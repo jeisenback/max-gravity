@@ -138,3 +138,28 @@ test('a scene waiting on a room past the edge of the view has its tag inside the
   assert.ok(r.tag.x >= 0 && r.tag.x + r.tag.w <= r.w, `inside the view: ${JSON.stringify(r.tag)} in ${r.w}`);
   assert.deepEqual(errors, []);
 });
+
+test('the port\'s people move through the motion layer (#1444): a standing trader is not drawn the same over three seconds, and under reduced motion holds still', async () => {
+  const { page, ev, errors, done } = await open({ viewport: { width: 1440, height: 900 } });
+  const shots = async reduce => {
+    await ev(landed, [12, 0]); await ev(r => { Settings.reduceMotion = r; }, reduce);
+    await frames(page, 3);
+    const out = [];
+    for (let i = 0; i < 10; i++) {
+      await page.waitForTimeout(300);
+      await frames(page, 1);
+      out.push(await ev(() => {
+        const c = document.getElementById('vs'), k = c.width / c.clientWidth, b = G.portRooms.find(x => x.who === 'e-trader');
+        const d = c.getContext('2d').getImageData(Math.round(b.x * k), Math.round(b.y * k), Math.round(b.w * k), Math.round(b.h * k)).data;
+        let h = 0; for (let j = 0; j < d.length; j += 4) h = (Math.imul(h, 31) + d[j] + d[j + 1] * 7 + d[j + 2] * 13) | 0; return h;
+      }));
+    }
+    return out;
+  };
+  const moving = await shots(false), kept = await ev(() => MOTION_STATE.has('e-trader')), still = await shots(true);
+  await done();
+  assert.ok(kept, 'the trader has a motion state');
+  assert.deepEqual(errors, []);
+  assert.ok(new Set(moving).size > 1, `the trader moves: ${moving}`);
+  assert.equal(new Set(still).size, 1, `under reduced motion the trader holds still: ${still}`);
+});
