@@ -196,5 +196,11 @@
     "file": "js/portview.js",
     "find": "      if (rm.dark) { g.fillStyle = 'rgba(2,4,8,0.62)';",
     "replace": "      if (false) { g.fillStyle = 'rgba(2,4,8,0.62)';"
+  },
+  {
+    "name": "motion-no-blend",
+    "file": "js/figures.js",
+    "find": "  if (s.from && now - s.at < MOTION.BLEND) {",
+    "replace": "  if (s.from && now - s.at < 0) {"
   }
 ]

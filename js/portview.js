@@ -865,7 +865,7 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
       for (const y of new Set(here.filter(c => c.via === 'car').map(c => portFloor(layout, c.lv)))) portCar(g, layout.well.car, y);  // the car, where it is in the well
       for (const c of here) {  // the people in this room, in their postures (figures.js), each as look gives them; a walk's stride by the ground covered
         const frames = POSTURES[c.name].frames, fps = POSTURES[c.name].fps, frame = c.name === 'walk' ? Math.floor((c.walked || 0) / 10) % frames : fps ? Math.floor(time / 1000 * fps + c.x) % frames : 0;
-        const pose = { name: c.name, view: c.view, face: c.face, frame }, y = portFloor(layout, c.lv) - (c.name === 'work' || c.name === 'work-sit' ? 2 : 0);
+        const pose = motionApply(c.who, { name: c.name, view: c.view, face: c.face, frame, ...(c.name === 'walk' ? { phase: (c.walked || 0) / 10 / frames } : {}) }, performance.now() / 1000, ((hash(c.who) >>> 0) % 997) / 997, Settings.reduceMotion), y = portFloor(layout, c.lv) - (c.name === 'work' || c.name === 'work-sit' ? 2 : 0);  // through the motion layer (figures.js motionApply, #1444), each on their own timing
         if (!m) { drawPerson(g, pose, c.x, y, look(c)); continue; }
         // upright where they stand, so the burn view's figure images serve (figures.js figKept, which takes no turn): the room's turn is a degree or two
         const at = g.getTransform().transformPoint(new DOMPoint(c.x, y));

@@ -14,6 +14,7 @@ after(closeBrowser);
 // The ceilings, about 3% over a second's average when it was set (the owner, 2026-12-03, #1444: the frames averaged, the ceilings raised for people who
 // move). Without the motion layer the averages were move 2257, flip 2431, couch 2204, night 2262; with it, move 2606 and night 2381.
 const CEILING = { move: 2685, flip: 2505, couch: 2300, night: 2455 };
+const CROWD_CEILING = 2580;  // the whole crew idling in one room in view at night: 2440 to 2499 on the real clock when it was set (#1444)
 
 test('a burn frame stays within its budget of canvas calls, in the burn, at the flip, on the couches and at night', async () => {
   const { ev, done } = await open();
@@ -37,4 +38,31 @@ test('a burn frame stays within its budget of canvas calls, in the burn, at the 
   assert.equal(r.move.phase, 'move'); assert.equal(r.flip.phase, 'float'); assert.equal(r.couch.phase, 'couch'); assert.equal(r.night.dark, true);
   const counts = Object.keys(CEILING).map(k => `${k} ${r[k].calls}/${CEILING[k]}`).join(', ');
   for (const k of Object.keys(CEILING)) assert.ok(r[k].calls <= CEILING[k], `${k}: ${r[k].calls} canvas calls a frame, over its ceiling of ${CEILING[k]} (${counts})`);
+});
+
+test('a burn frame with the whole crew idling at night, standing and sitting in one room in view, stays within its budget (#1444)', async () => {
+  const { ev, done } = await open();
+  const r = await ev(() => {
+    startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+    G.state.story.next = 1e9; G.state.tutorial = null; uatBurn('Earth', 'mars'); const t = G.transit;
+    t.lifeOffered = { before: true, m1: true, m2: true, m3: true, after: true };
+    const c = document.querySelector('canvas'), P = CanvasRenderingContext2D.prototype;
+    const names = Object.getOwnPropertyNames(P).filter(k => k !== 'constructor' && typeof Object.getOwnPropertyDescriptor(P, k).value === 'function');
+    const count = () => {
+      const real = {}; let n = 0;
+      for (const k of names) { real[k] = P[k]; P[k] = function (...a) { if (this.canvas === c) n++; return real[k].apply(this, a); }; }
+      try { render(); } finally { Object.assign(P, real); }
+      return n;
+    };
+    t.left = t.total * 0.7; t.elapsed = SHIP_DAY * 0.75 - 6;
+    const mess = ROOMS.find(rm => rm.id === 'galley'), crowd = () => shipPeople().filter(p => p.role !== 'cat').forEach((p, i, all) => Object.assign(p, { dk: mess.deck, tdk: mess.deck, tx: null, x: mess.x0 + (mess.x1 - mess.x0) * (i + 1) / (all.length + 1), pose: { name: i % 2 ? 'sit' : 'stand', view: 'front', face: 1 } }));
+    G.camView.follow = null; G.camView.y = camTarget(LAYOUTS.freighter, mess.deck);
+    const left = t.left; for (let i = 0; i < 30; i++) { update(1 / 60); t.left = left; crowd(); } render();
+    MOTION_STATE.clear(); let n = 0; for (let i = 0; i < 60; i++) { update(1 / 60); t.left = left; crowd(); n += count(); }
+    return { dark: isDark(), calls: Math.round(n / 60), moving: MOTION_STATE.size, crew: shipPeople().filter(p => p.role !== 'cat').length };
+  });
+  await done();
+  assert.equal(r.dark, true);
+  assert.ok(r.moving >= r.crew, `every one of the crew is drawn through the motion layer: ${r.moving} of ${r.crew}`);
+  assert.ok(r.calls <= CROWD_CEILING, `${r.calls} canvas calls a frame, over its ceiling of ${CROWD_CEILING}`);
 });
