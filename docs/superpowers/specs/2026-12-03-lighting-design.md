@@ -1,6 +1,6 @@
 # Lighting: lamps light the room, shadows fall away (#1445)
 
-Date: 2026-12-03. Status: draft. The second of the graphics overhaul's eight projects (#1443), after movement (#1444).
+Date: 2026-12-03. Status: draft. The approach (B, a light map) and people staying the brightest thing are the owner's choices (2026-12-03). The second of the graphics overhaul's eight projects (#1443), after movement (#1444).
 
 ## Intent
 
@@ -34,7 +34,9 @@ The owner, 2026-12-03, on playing: the game looks "pretty flat and a little life
    - the galley's warmer pool, and its spirits;
    - the reading lamps;
    - the screen's cool light on a seated face.
-5. **Both places.** The burn view's rooms and the port views' rooms. In the ports, each room's lamps become a list the light map reads, in place of the glows placed by hand; a port's night, the bar's kept lights and Eros's closed half carry over.
+5. **Both places.** The burn view's rooms and the port views' rooms. In the ports, each room's ceiling lamps become a list the light map reads, in place of the glows placed by hand; a port's night, the bar's kept lights and Eros's closed half carry over.
+   - **People in a port's dark keep some dimming** (the owner, 2026-12-03). At night, and in Eros's closed half, people are dimmed a little so the dark reads as dark, but less than the room: they stay brighter than what is behind them. Today they are dimmed as much as the room (0.5 at night, 0.62 in the closed half).
+6. **The damage flicker carries over on the room** (my call). Today a badly damaged ship's lamps go out for some frames (`drawPhaseLight`'s `o.off`). The room's light map keeps doing that, with a second, lamps-out map per room. People's warm side and shadow do not flicker with it, so the figure cache does not churn at the flicker's rate.
 
 ## Non-goals
 
@@ -74,6 +76,8 @@ The owner, 2026-12-03, on playing: the game looks "pretty flat and a little life
 
 ### The mockup, and the rule (the owner's gate)
 
+The light map, the shadow casters and the people's light are built first as pure functions in `js/rooms.js` and `js/figures.js`, tested in Node, and not yet called by the views (my call, as movement did in #1444): they are the mockup's engine. The mockup page itself is throwaway, in the scratchpad, and reaches the owner as images.
+
 A throwaway page draws a few rooms with the game's own drawing, before and after, as still images:
 - the burn view's galley and berths, in cruise by day and at night;
 - the same galley in the hard burn (red);
@@ -91,7 +95,7 @@ It is sent to the owner, who corrects it over rounds. The falloff, the darkness 
   - the shadow: which way it falls, and how long.
 
   `drawPerson` takes these as part of the look. The warm side is drawn on the figure, and the shadow replaces today's fixed contact shadow, still under the feet. It holds for all three views (side-on, facing you, facing the wall).
-- **The port views.** Each port room's lamps become a list (position, and how bright, from today's `portLamp` calls), which the light map reads in place of the glows drawn by hand. The fittings themselves are still drawn.
+- **The port views.** Each port room's ceiling lamps (today's `portLamp` calls under the ceiling, at `F - 98`) become a list (position, and how bright), which the light map reads in place of the glows drawn by hand. The fittings themselves are still drawn. The other glows stay small glows that light nothing else, as the burn view's reading lamps do (my call): the stall and counter lamps, a port's bunk lamps, the shelf glints, the lamps at the closed half's doors, and the lift car's lamp (which moves with the car).
 - **What carries over.** The burn view's phase colours, night, kept lights, galley glow and spirits, reading lamps and screen glow; the port's night, the bar's lights and Eros's closed half, through the same map.
 
 ## How we know it worked
@@ -101,10 +105,10 @@ It is sent to the owner, who corrects it over rounds. The falloff, the darkness 
   - a caster's shadow falls on the far side from the lamp, and the side toward it is not shadowed;
   - a person's warm side is on the side of the nearest lit lamp, and is off when the lamps are off (night, in a room that does not keep its lights);
   - a person's shadow falls away from the lamp, and is longer the further they stand from it;
-  - the phase colours, night dimming, kept lights and the galley's glow give the same pools' colour and strength as today.
+  - the phase colours, night dimming, kept lights and the galley's glow give the same inputs to the light as today: `roomLight`'s colour, strength and spread for each phase and hour are unchanged (my call). What is drawn from them changes; that is the point.
 - **Browser tests:**
   - in the burn view and a port view, the floor under a lamp is brighter than at the room's end;
-  - a person is brighter than the wall behind them, lit or in the dark (rule 10);
+  - a person is brighter than the wall behind them, lit or in the dark (rule 10), in a port at night and in Eros's closed half too;
   - the draw budget holds at its current ceilings;
   - the existing room, view and figure tests pass, with any golden copy rewritten only for the light.
 - **The owner approves** the mockup and the rule.
