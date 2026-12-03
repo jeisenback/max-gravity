@@ -1,6 +1,6 @@
 # Lighting: lamps light the room, shadows fall away (#1445)
 
-Date: 2026-12-03. Status: draft. The approach (B, a light map) and people staying the brightest thing are the owner's choices (2026-12-03). The second of the graphics overhaul's eight projects (#1443), after movement (#1444).
+Date: 2026-12-03. Status: approved (the owner, 2026-12-03). The approach (B, a light map) and people staying the brightest thing are the owner's choices (2026-12-03). The second of the graphics overhaul's eight projects (#1443), after movement (#1444).
 
 ## Intent
 
