@@ -8,7 +8,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./nodecontext');
 
-const F = load(['js/util.js', 'js/figures.js'], { Mods: { register() {} } }, ['MOTION', 'MOTION_KEYS', 'MOTION_VIEW_KEYS', 'motionAt', 'motionViewAt', 'motionIdle', 'motionStep', 'motionRound', 'figPose', 'drawPerson', 'POSTURES']);
+const F = load(['js/util.js', 'js/figures.js'], { Mods: { register() {} } }, ['MOTION', 'MOTION_KEYS', 'MOTION_VIEW_KEYS', 'motionAt', 'motionViewAt', 'motionIdle', 'motionStep', 'motionRound', 'figPose', 'drawPerson', 'POSTURES', 'motionApply', 'MOTION_STATE']);
 const { MOTION, MOTION_KEYS, motionAt, motionViewAt, motionIdle, motionStep, figPose, drawPerson, POSTURES } = F;
 
 const angles = q => [q.rot, ...q.arms, ...q.legs, q.head, q.squash];
@@ -145,4 +145,19 @@ test('facing you, the weight shifts from foot to foot: the stand\'s keys sway th
   assert.deepEqual(zero.segs, still.segs, 'no sway draws as before');
   assert.ok(moved.r.x > still.r.x + 1 && moved.r.head.x > still.r.head.x + 1, 'the body moves over');
   assert.deepEqual(moved.r.foot, still.r.foot, 'the feet stay where they are');
+});
+
+test('motionApply drops a person\'s state after MOTION.GAP without them, and the map does not grow past the people drawn', () => {
+  const { motionApply, MOTION_STATE } = F, stand = { name: 'stand', face: 1, view: 'side', frame: 0, x: 3, deck: 1 };
+  MOTION_STATE.clear();
+  for (let now = 0; now < 1; now += dt) for (const id of ['a', 'b', 'c']) motionApply(id, stand, now, 0.3, false);
+  assert.equal(MOTION_STATE.size, 3);
+  for (let now = 1; now < 1 + MOTION.GAP + 0.2; now += dt) motionApply('a', stand, now, 0.3, false);
+  assert.deepEqual([...MOTION_STATE.keys()], ['a'], 'b and c, gone a while, are dropped');
+  const p = motionApply('a', stand, 3, 0.3, false);
+  assert.ok(p.q && p.x === 3 && p.deck === 1, 'the pose keeps where they stand, with the angles to draw');
+  assert.deepEqual(p.q, F.motionRound(p.q), 'the angles drawn are the rounded ones the figure cache keys on');
+  const cat = { name: 'cat-walk', face: 1, view: 'side', frame: 2 };
+  assert.equal(motionApply('cat', cat, 3, 0.3, false), cat, 'an unkeyed posture is drawn as it was');
+  assert.ok(!MOTION_STATE.has('cat'));
 });

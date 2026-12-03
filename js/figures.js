@@ -490,6 +490,19 @@ function motionStep(state, want, now, seed, reduce) {
 // a hundredth, every angle to MOTION.ROUND.
 const motionRound = q => JSON.parse(JSON.stringify(q, (k, v) => (typeof v !== 'number' ? v : +(k === 'hip' ? Math.round(v * 2) / 2 : k === 'squash' ? Math.round(v * 100) / 100 : Math.round(v / MOTION.ROUND) * MOTION.ROUND).toFixed(4))));
 
+// Each person's movement kept from frame to frame, by their id (motionStep's state): in memory only, not on G and not saved. Someone not drawn
+// for longer than MOTION.GAP is dropped. motionApply gives the pose to draw: the angles (rounded, so the figure cache sees a few steps of a
+// movement, not every frame's own), the arms facing you, and the face and view a turn holds; an unkeyed posture comes back as it was.
+const MOTION_STATE = new Map();
+function motionApply(id, pose, now, seed, reduce) {
+  for (const [k, s] of MOTION_STATE) if (now - s.seen > MOTION.GAP) MOTION_STATE.delete(k);
+  const r = motionStep(MOTION_STATE.get(id) || null, pose, now, seed, reduce);
+  if (!r.q) { MOTION_STATE.delete(id); return pose; }
+  MOTION_STATE.set(id, r.state);
+  const { phase, ...rest } = pose;
+  return { ...rest, frame: pose.name === 'climb' ? pose.frame : 0, face: r.face, view: r.view, q: motionRound(r.q), ...(r.va ? { va: motionRound(r.va) } : {}) };  // on the ladder the frame still steps the feet (figView)
+}
+
 // The burn view's figures kept as images (#1130): while drawCutaway draws its people (figSprites a Map), a figure in a pose and a look seen before is
 // drawn once into an image at the screen's scale (rooms.js keptImage) and copied in after; one seen for the first time is drawn as it is and
 // noted, so a pose that does not come again (a float at the flip) is not kept. Under a rotation, a stretch, a fade or a blend it is drawn as it is.

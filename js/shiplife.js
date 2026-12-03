@@ -729,6 +729,9 @@ function poseFrame(p, name, time) {
   if (name === 'climb') return (Math.floor((p.climbed || 0) / CLIMB_RUNG) + own) % frames;
   return fps ? (Math.floor(time * fps) + own) % frames : 0;
 }
+// How far through its cycle a walk or a climb is, for the motion layer (figures.js motionApply): by the ground covered or the rungs climbed, as
+// poseFrame's frames are, so the feet do not slide.
+const motionPhase = (p, pose, time) => (pose.name === 'walk' ? { ...pose, phase: p.walked !== undefined ? p.walked * 160 / CUT_K / 8 : time * POSTURES.walk.fps / 8 } : pose.name === 'climb' ? { ...pose, phase: (p.climbed || 0) / CLIMB_RUNG / 4 } : pose);
 function posture(p, ph, time, asleep) {
   let name;
   if (p.role === 'cat') name = ph === 'float' ? 'cat-float' : ph !== 'move' ? 'cat-sleep' : p.tx !== null ? 'cat-walk' : 'cat-sit';
@@ -1100,7 +1103,7 @@ function drawDowntimeTags(tags, rooms, hits, clear, c = ctx) {  // clear: the pa
 // burn's t, its people placed and posed, where the camera looks ({ x, dk }), its clock, the thrust sign's words and what the rooms show. No
 // thrust: no plume, shake or thrusters, the cruise's light, and the camera on the beat's place instead of the hand.
 function drawCutaway(box, clear = box, dock = null) {
-  const t = dock ? dock.t : G.transit, st = G.state, people = dock ? dock.people : shipPeople(), ph = dock ? 'move' : phase(), still = Settings.reduceMotion, now = dock ? dock.clock : G.time, time = still ? 0 : now;
+  const t = dock ? dock.t : G.transit, st = G.state, people = dock ? dock.people : shipPeople(), ph = dock ? 'move' : phase(), still = Settings.reduceMotion, now = dock ? dock.clock : G.time, time = still ? 0 : now, clock = performance.now() / 1000;  // clock: the real one, for how people move (motionApply)
   const lay = LAYOUTS.freighter, W = lay.width, o = towerOutline(lay), ol = outlineLayout(box, lay), left = outlineLeft(box, ol), view = viewOf(box, lay, left), zoom = view.zoom, half = view.span / 2;
   const pr = Math.min(1, Math.max(0, 1 - t.left / t.total)), w = dock ? { burn: 0, cruise: 1, flip: 0 } : phaseWeights(pr, burnStages(t.days, t.hard));  // the stages in ship time (#992)
   // The tower stands across the middle of the part of the box a docked dialog leaves clear (all of it with none) right of the outline's
@@ -1231,7 +1234,7 @@ function drawCutaway(box, clear = box, dock = null) {
       const p = lap ? { ...p0, ...lap, tx: null, tdk: lap.dk } : p0;  // in time-lapse, as they were where they last rested
       ctx.globalAlpha = lap ? lap.a : 1;  // fading out of a place or into one (set back after the people)
       if (p.outside) continue;  // on the gangway, outside the hull (dock.js drawDockOutside)
-      const pose = p.pose ? { x: p.x, deck: p.dk, ...p.pose } : posture(p, ph, time, asleep), bunk = asleep && berthBunk(berths, nb, slots.get(p0), s.well);
+      const pose = motionApply(p.id || p.name, motionPhase(p, p.pose ? { x: p.x, deck: p.dk, ...p.pose } : posture(p, ph, time, asleep), now), clock, personShare(p, 7), still), bunk = asleep && berthBunk(berths, nb, slots.get(p0), s.well);
       const med = roomAt('medbay'), cot = pose.name === 'bunk' && !bunk && Math.round(p.dk) === med.deck && p.x >= med.x0 && p.x <= med.x1;  // a patient on the medbay's cot (rooms.js roomMedbay), not the floor
       const lift = pose.name === 'couch' ? p.lift || 0 : 0;  // on a couch, as high as its pad (#990)
       const x = bunk ? berthSleeper(bunk).x : X(p.x), y = bunk ? berthSleeper(bunk).y : towerDeckY(lay, p.dk) - (cot ? MED_COT : 0) - lift, dk = Math.round(p.dk);
