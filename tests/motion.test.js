@@ -1,0 +1,136 @@
+'use strict';
+
+// How the people move (#1444, docs/superpowers/specs/2026-12-03-figure-movement-design.md): each posture is a few key poses eased into each
+// other, a change of posture blends, a turn holds side-on before it flips, and an idle layer breathes, glances and fidgets, each person on their
+// own timing. Under reduced motion the idle layer is off and changes cut. Postures without keys draw as they did.
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./nodecontext');
+
+const F = load(['js/util.js', 'js/figures.js'], { Mods: { register() {} } }, ['MOTION', 'MOTION_KEYS', 'MOTION_VIEW_KEYS', 'motionAt', 'motionViewAt', 'motionIdle', 'motionStep', 'motionRound', 'figPose', 'drawPerson', 'POSTURES']);
+const { MOTION, MOTION_KEYS, motionAt, motionViewAt, motionIdle, motionStep, figPose, drawPerson, POSTURES } = F;
+
+const angles = q => [q.rot, ...q.arms, ...q.legs, q.head, q.squash];
+const most = (a, b) => Math.max(...angles(a).map((v, i) => Math.abs(v - angles(b)[i])));
+const KEYED = ['stand', 'walk', 'sit', 'work', 'work-sit', 'climb'];
+const dt = 1 / 60;
+
+test('no posture jumps: through its keys, every keyed posture\'s angles move less than 0.12 rad between two moments a sixtieth of a second apart', () => {
+  for (const name of KEYED) {
+    assert.ok(MOTION_KEYS[name], `${name} has keys`);
+    let prev = motionAt(name, 0, 0.3), worst = 0, hip = 0;
+    for (let t = dt; t <= 10; t += dt) {
+      const q = motionAt(name, t, 0.3);
+      worst = Math.max(worst, most(prev, q)); hip = Math.max(hip, Math.abs(q.hip - prev.hip)); prev = q;
+    }
+    assert.ok(worst < 0.12, `${name}: ${worst.toFixed(3)} rad in a frame`);
+    assert.ok(hip < 1.5, `${name}: the hip ${hip.toFixed(2)} in a frame`);
+  }
+});
+
+test('the walk repeats with the step, so the feet do not slide: motionAt(\'walk\', p) equals motionAt(\'walk\', p + 1)', () => {
+  for (const p of [0, 0.13, 0.5, 0.77]) {
+    const a = motionAt('walk', p, 0.4), b = motionAt('walk', p + 1, 0.4);
+    assert.ok(most(a, b) < 1e-9 && Math.abs(a.hip - b.hip) < 1e-9, `at ${p}`);
+  }
+});
+
+// Steps one person from `from` to `to` at 60 a second; returns each frame's result after the change, which comes at time 1.
+const run = (from, to, { reduce = false, seed = 0.2, until = 2 } = {}) => {
+  let state = null; const out = [];
+  for (let now = 0; now < until; now += dt) {
+    const want = now < 1 ? from : to, r = motionStep(state, want, now, seed, reduce);
+    state = r.state; if (now >= 1) out.push({ now, ...r });
+  }
+  return out;
+};
+const target = (want, now, seed, reduce) => motionStep(null, want, now, seed, reduce).q;
+
+test('a change of posture blends over MOTION.BLEND, not one frame', () => {
+  const stand = { name: 'stand', face: 1, view: 'side' }, sit = { name: 'sit', face: 1, view: 'side' };
+  const out = run(stand, sit);
+  for (let i = 1; i < out.length; i++) assert.ok(Math.abs(out[i].q.hip - out[i - 1].q.hip) < 1.5, `the hip moves ${Math.abs(out[i].q.hip - out[i - 1].q.hip).toFixed(2)} at ${out[i].now.toFixed(3)}`);
+  const first = out.find(r => Math.abs(r.q.hip - target(sit, r.now, 0.2).hip) < 1e-6);
+  assert.ok(first, 'it reaches the sit');
+  assert.ok(Math.abs(first.now - out[0].now - MOTION.BLEND) < 0.05, `it takes ${(first.now - out[0].now).toFixed(3)} s, against ${MOTION.BLEND}`);
+});
+
+test('under reduced motion a change of posture cuts, and the idle layer adds nothing', () => {
+  const stand = { name: 'stand', face: 1, view: 'side' }, sit = { name: 'sit', face: 1, view: 'side' };
+  const out = run(stand, sit, { reduce: true });
+  assert.deepEqual(out[0].q, target(sit, out[0].now, 0.2, true), 'the first frame after the change is the sit');
+  const q = motionAt('stand', 3, 0.2);
+  for (const t of [0, 2.5, 7, 40]) assert.deepEqual(motionIdle(q, 'stand', t, 0.2, true), q, `at ${t}`);
+});
+
+test('a turn holds side-on, then flips', () => {
+  const right = { name: 'walk', face: 1, view: 'side', phase: 0 }, left = { name: 'walk', face: -1, view: 'side', phase: 0 };
+  const out = run(right, left);
+  for (const r of out) {
+    const held = r.now - out[0].now < MOTION.TURN_HOLD - 1e-9;
+    assert.equal(r.view, 'side', `side-on at ${r.now.toFixed(3)}`);
+    assert.equal(r.face, held ? 1 : -1, `facing at ${(r.now - out[0].now).toFixed(3)} s after the turn`);
+  }
+  // standing side-on, then facing you: side-on through the hold, then the front
+  const side = { name: 'stand', face: 1, view: 'side' }, front = { name: 'stand', face: 1, view: 'front' };
+  const turn = run(side, front);
+  for (const r of turn) assert.equal(r.view, r.now - turn[0].now < MOTION.TURN_HOLD - 1e-9 ? 'side' : 'front', `at ${(r.now - turn[0].now).toFixed(3)}`);
+});
+
+test('a gap in the clock resets the state: a step after now + 5 plays no blend', () => {
+  const stand = { name: 'stand', face: 1, view: 'side' }, sit = { name: 'sit', face: 1, view: 'side' };
+  const a = motionStep(null, stand, 0, 0.2, false), b = motionStep(a.state, sit, 5, 0.2, false);
+  assert.deepEqual(b.q, target(sit, 5, 0.2));
+  const c = motionStep(a.state, { ...stand, face: -1 }, 5, 0.2, false);
+  assert.equal(c.face, -1, 'no turn is held over a gap');
+});
+
+test('two people idle differently: motionIdle with seeds 0.1 and 0.6 differs at the same t', () => {
+  const q = motionAt('stand', 0, 0);
+  assert.notDeepEqual(motionIdle(q, 'stand', 3, 0.1, false), motionIdle(q, 'stand', 3, 0.6, false));
+});
+
+test('the idle layer is bounded: over 120 s, squash within 0.98 to 1.02, head within 0.25 of the key\'s, arms within 0.2', () => {
+  for (const name of ['stand', 'sit', 'work', 'work-sit']) for (const seed of [0, 0.37, 0.81]) {
+    const q = motionAt(name, 0, seed);
+    for (let t = 0; t < 120; t += 0.05) {
+      const i = motionIdle(q, name, t, seed, false);
+      assert.ok(i.squash >= 0.98 && i.squash <= 1.02, `${name} squash ${i.squash} at ${t}`);
+      assert.ok(Math.abs(i.head - q.head) <= 0.25, `${name} head at ${t}`);
+      i.arms.forEach((a, k) => assert.ok(Math.abs(a - q.arms[k]) <= 0.2, `${name} arm ${k} at ${t}`));
+    }
+  }
+});
+
+test('postures without keys draw as now: motionAt returns null for couch, bunk, strap, tether and cat-walk', () => {
+  for (const name of ['couch', 'bunk', 'strap', 'tether', 'cat-walk']) {
+    assert.equal(motionAt(name, 1, 0.5), null, name);
+    assert.equal(motionStep(null, { name, face: 1, view: 'side', frame: 0 }, 1, 0.5, false).q, null, name);
+  }
+  assert.equal(motionViewAt('couch', 1, 0.5), null);
+  for (const name of ['stand', 'sit', 'work', 'climb']) assert.ok(motionViewAt(name, 1, 0.5), name);
+});
+
+test('drawPerson draws from pose.q when given, and as before without it', () => {
+  const calls = [], ctx = new Proxy({ getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }, {
+    get: (o, k) => (k in o ? o[k] : (...a) => calls.push([k, ...a.map(v => (typeof v === 'number' ? +v.toFixed(6) : v))])),
+    set: (o, k, v) => { calls.push(['=', k, v]); return true; },
+  });
+  const look = { color: '#4a7ab0', skin: '#c9a98a', hair: '#2a2018', cut: 0, v: 0 };
+  for (const name of ['stand', 'walk', 'sit', 'work']) for (const frame of [0, 1]) {
+    const pose = { name, face: 1, view: 'side', frame };
+    calls.length = 0; drawPerson(ctx, pose, 10, 20, look); const before = JSON.stringify(calls);
+    calls.length = 0; drawPerson(ctx, { ...pose, q: figPose(name, frame, POSTURES[name].frames) }, 10, 20, look);
+    assert.equal(JSON.stringify(calls), before, `${name} ${frame}`);
+    calls.length = 0; drawPerson(ctx, { ...pose, q: motionAt('sit', 0.5, 0) }, 10, 20, look);
+    assert.notEqual(JSON.stringify(calls), before, `${name} ${frame}: drawn from q`);
+  }
+  // facing you: pose.va in place of the posture's arms
+  const front = { name: 'stand', face: 1, view: 'front', frame: 0 };
+  calls.length = 0; drawPerson(ctx, front, 10, 20, look); const before = JSON.stringify(calls);
+  calls.length = 0; drawPerson(ctx, { ...front, va: motionViewAt('stand', 0, 0) }, 10, 20, look);
+  assert.equal(JSON.stringify(calls), before, 'the neutral key draws as before');
+  calls.length = 0; drawPerson(ctx, { ...front, va: motionViewAt('sit', 0, 0) }, 10, 20, look);
+  assert.notEqual(JSON.stringify(calls), before, 'drawn from va');
+});
