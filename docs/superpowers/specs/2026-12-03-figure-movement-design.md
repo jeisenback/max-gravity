@@ -1,6 +1,6 @@
 # Figure movement and idle life (#1444)
 
-Date: 2026-12-03. Status: draft, for the owner's approval. The first of the graphics overhaul's eight projects (#1443).
+Date: 2026-12-03. Status: draft, for the owner's approval. The approach (A) and how a turn looks are the owner's choices (2026-12-03). The first of the graphics overhaul's eight projects (#1443).
 
 ## Intent
 
@@ -29,7 +29,7 @@ The owner, 2026-12-03, on playing: the game looks "pretty flat and a little life
    - `climb`: hand over hand on the rungs, keyed the same way.
 2. **Blended transitions.** Each person keeps a small animation state, so a change of posture blends over about a third of a second, never one frame. Three transitions need their own shape:
    - **Stopping:** a walk slows over its last step into the stand.
-   - **Turning:** a change of facing turns through side-on before the new way.
+   - **Turning:** a change of facing holds side-on for a beat, then flips to the new way (the owner, 2026-12-03). No new in-between drawings: a walker reversing pauses side-on and turns; someone stopping to stand facing you holds side-on, then faces you.
    - **Sitting down and getting up:** the hip lowers into the seat and rises from it.
 3. **Weight.**
    - In a walk, the hips sway and the shoulders counter them.
