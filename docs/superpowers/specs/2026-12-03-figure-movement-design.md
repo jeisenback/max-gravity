@@ -1,6 +1,6 @@
 # Figure movement and idle life (#1444)
 
-Date: 2026-12-03. Status: draft, for the owner's approval. The approach (A) and how a turn looks are the owner's choices (2026-12-03). The first of the graphics overhaul's eight projects (#1443).
+Date: 2026-12-03. Status: approved by the owner, 2026-12-03. The approach (A) and how a turn looks are the owner's choices (2026-12-03). The first of the graphics overhaul's eight projects (#1443).
 
 ## Intent
 
