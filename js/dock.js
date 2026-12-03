@@ -53,7 +53,7 @@ function dockDeckAt(lay, y) {
   return lay.decks.length - 1;
 }
 // Where someone is `t` seconds along `stops`: { x, dk, pose, moving }, walking side-on the way they go (the stride by the ground covered, as
-// shiplife.js posture's), climbing at the ladder, or at the end in `rest`; before the start at the first stop in `from`. Reduced motion (still):
+// shiplife.js posture's; phase, the same in cycles, for the motion layer), climbing at the ladder, or at the end in `rest`; before the start at the first stop in `from`. Reduced motion (still):
 // at the end at once. A path with no rest is gone at its end: null. `cut`: its climbs are cuts (dockLegs).
 function dockAlong(stops, t, rest, still, from = rest, cut = false) {
   const legs = dockLegs(stops, cut), end = stops[stops.length - 1], first = stops[0];
@@ -65,10 +65,10 @@ function dockAlong(stops, t, rest, still, from = rest, cut = false) {
     const f = (t - g.t0) / (g.t1 - g.t0 || 1);
     if (g.climb) {
       const lay = LAYOUTS.freighter, ya = towerDeckY(lay, g.a.dk), y = ya + (towerDeckY(lay, g.b.dk) - ya) * f;
-      return { x: g.a.x, dk: dockDeckAt(lay, y), pose: { name: 'climb', view: 'side', face: 1, frame: Math.floor(Math.abs(y - ya) / (DOCK_PACE.climb / POSTURES.climb.fps)) % POSTURES.climb.frames }, moving: true };
+      return { x: g.a.x, dk: dockDeckAt(lay, y), pose: { name: 'climb', view: 'side', face: 1, frame: Math.floor(Math.abs(y - ya) / (DOCK_PACE.climb / POSTURES.climb.fps)) % POSTURES.climb.frames, phase: Math.abs(y - ya) / (DOCK_PACE.climb / POSTURES.climb.fps) / POSTURES.climb.frames }, moving: true };
     }
     const x = g.a.x + (g.b.x - g.a.x) * f;
-    return { x, dk: g.a.dk, pose: { name: 'walk', view: 'side', face: Math.sign(g.b.x - g.a.x) || 1, frame: Math.floor((walked + Math.abs(x - g.a.x)) / 10) % POSTURES.walk.frames }, moving: true };
+    return { x, dk: g.a.dk, pose: { name: 'walk', view: 'side', face: Math.sign(g.b.x - g.a.x) || 1, frame: Math.floor((walked + Math.abs(x - g.a.x)) / 10) % POSTURES.walk.frames, phase: (walked + Math.abs(x - g.a.x)) / 10 / POSTURES.walk.frames }, moving: true };
   }
   return { x: end.x, dk: end.dk, pose: rest, moving: false };
 }

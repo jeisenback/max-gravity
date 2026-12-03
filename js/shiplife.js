@@ -730,8 +730,8 @@ function poseFrame(p, name, time) {
   return fps ? (Math.floor(time * fps) + own) % frames : 0;
 }
 // How far through its cycle a walk or a climb is, for the motion layer (figures.js motionApply): by the ground covered or the rungs climbed, as
-// poseFrame's frames are, so the feet do not slide.
-const motionPhase = (p, pose, time) => (pose.name === 'walk' ? { ...pose, phase: p.walked !== undefined ? p.walked * 160 / CUT_K / 8 : time * POSTURES.walk.fps / 8 } : pose.name === 'climb' ? { ...pose, phase: (p.climbed || 0) / CLIMB_RUNG / 4 } : pose);
+// poseFrame's frames are, so the feet do not slide. A phase the pose brings (the dock's people, dock.js dockAlong) is kept.
+const motionPhase = (p, pose, time) => (pose.phase !== undefined ? pose : pose.name === 'walk' ? { ...pose, phase: p.walked !== undefined ? p.walked * 160 / CUT_K / 8 : time * POSTURES.walk.fps / 8 } : pose.name === 'climb' ? { ...pose, phase: (p.climbed || 0) / CLIMB_RUNG / 4 } : pose);
 function posture(p, ph, time, asleep) {
   let name;
   if (p.role === 'cat') name = ph === 'float' ? 'cat-float' : ph !== 'move' ? 'cat-sleep' : p.tx !== null ? 'cat-walk' : 'cat-sit';

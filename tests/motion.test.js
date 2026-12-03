@@ -8,7 +8,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./nodecontext');
 
-const F = load(['js/util.js', 'js/figures.js'], { Mods: { register() {} } }, ['MOTION', 'MOTION_KEYS', 'MOTION_VIEW_KEYS', 'motionAt', 'motionViewAt', 'motionIdle', 'motionStep', 'motionRound', 'figPose', 'drawPerson', 'POSTURES', 'motionApply', 'MOTION_STATE']);
+const F = load(['js/util.js', 'js/figures.js'], { Mods: { register() {} } }, ['MOTION', 'MOTION_KEYS', 'MOTION_VIEW_KEYS', 'motionAt', 'motionViewAt', 'motionIdle', 'motionStep', 'motionRound', 'figPose', 'drawPerson', 'POSTURES', 'motionApply', 'MOTION_STATE', 'figJoints']);
 const { MOTION, MOTION_KEYS, motionAt, motionViewAt, motionIdle, motionStep, figPose, drawPerson, POSTURES } = F;
 
 const angles = q => [q.rot, ...q.arms, ...q.legs, q.head, q.squash];
@@ -109,7 +109,7 @@ test('postures without keys draw as now: motionAt returns null for couch, bunk, 
     assert.equal(motionStep(null, { name, face: 1, view: 'side', frame: 0 }, 1, 0.5, false).q, null, name);
   }
   assert.equal(motionViewAt('couch', 1, 0.5), null);
-  for (const name of ['stand', 'sit', 'work', 'climb']) assert.ok(motionViewAt(name, 1, 0.5), name);
+  for (const name of ['stand', 'sit', 'work']) assert.ok(motionViewAt(name, 1, 0.5), name);
 });
 
 test('drawPerson draws from pose.q when given, and as before without it', () => {
@@ -160,4 +160,34 @@ test('motionApply drops a person\'s state after MOTION.GAP without them, and the
   const cat = { name: 'cat-walk', face: 1, view: 'side', frame: 2 };
   assert.equal(motionApply('cat', cat, 3, 0.3, false), cat, 'an unkeyed posture is drawn as it was');
   assert.ok(!MOTION_STATE.has('cat'));
+});
+
+test('climbing seen from behind keeps its arms and legs in step: the back view draws from its frame, not from a phase of its own (#1444 review)', () => {
+  const p = F.motionApply('climber', { name: 'climb', view: 'back', face: 1, frame: 2, phase: 0.37 }, 1, 0.24, false);
+  assert.equal(p.va, undefined, 'no arms of its own');
+  assert.equal(p.frame, 2);
+});
+
+test('sitting down onto a low seat lowers the drawn hip without a jump (#1444 review)', () => {
+  const { figJoints } = F, stand = { name: 'stand', face: 1, view: 'side' };
+  for (const seat of [undefined, 10]) {
+    const out = run(stand, { name: 'sit', face: 1, view: 'side', seat });
+    let worst = 0;
+    for (let i = 1; i < out.length; i++) worst = Math.max(worst, Math.abs(figJoints(out[i].q).hip[1] - figJoints(out[i - 1].q).hip[1]));
+    assert.ok(worst < 1.5, `seat ${seat}: the hip drops ${worst.toFixed(2)} in a frame`);
+  }
+});
+
+test('facing you, the idle layer shows: the glance turns the head and the fidget moves a hand, and under reduced motion neither (#1444 review)', () => {
+  const front = { name: 'stand', face: 1, view: 'front' };
+  let state = null, heads = new Set(), arms = new Set();
+  for (let now = 0; now < 30; now += 0.05) { const r = motionStep(state, front, now, 0.4, false); state = r.state; heads.add((r.q.vglance || 0).toFixed(3)); arms.add((r.va[0][1] - motionViewAt('stand', now, 0.4)[0][1]).toFixed(3)); }
+  assert.ok(heads.size > 3, 'the head glances'); assert.ok(arms.size > 3, 'a hand fidgets');
+  const still = motionStep(null, front, 12, 0.4, true);
+  assert.ok(!still.q.vglance, 'no glance under reduced motion');
+  assert.deepEqual(still.va, motionViewAt('stand', 0, 0.4), 'the arms as their key under reduced motion');
+  const segs = [], ctx = new Proxy({}, { get: (o, k) => (k === 'getTransform' ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) : () => {}), set: () => true });
+  const look = { color: '#4a7ab0', skin: '#c9a98a', hair: '#2a2018', cut: 0, v: 0 }, pose = { ...front, frame: 0, q: { ...motionAt('stand', 0, 0), sway: 0 } };
+  const a = drawPerson(ctx, pose, 0, 0, look), b = drawPerson(ctx, { ...pose, q: { ...pose.q, vglance: 0.2 } }, 0, 0, look);
+  assert.ok(b.head.x !== a.head.x, 'the glance moves the head');
 });

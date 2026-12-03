@@ -12,14 +12,16 @@ const { open, closeBrowser } = require('./helpers');
 after(closeBrowser);
 
 // The ceilings, about 3% over a second's average when it was set (the owner, 2026-12-03, #1444: the frames averaged, the ceilings raised for people who
-// move). Without the motion layer the averages were move 2257, flip 2431, couch 2204, night 2262; with it, move 2606 and night 2381.
-const CEILING = { move: 2685, flip: 2505, couch: 2300, night: 2455 };
-const CROWD_CEILING = 2580;  // the whole crew idling in one room in view at night: 2440 to 2499 on the real clock when it was set (#1444)
+// move). The real clock, which moves people, is held to the frames, so the counts do not hang on the machine's speed. Without the motion layer the
+// averages were move 2257, flip 2431, couch 2204, night 2262; with it, move 2606 and night 2490.
+const CEILING = { move: 2685, flip: 2505, couch: 2300, night: 2565 };
+const CROWD_CEILING = 2600;  // the whole crew idling in one room in view at night: 2525 when it was set (#1444)
 
 test('a burn frame stays within its budget of canvas calls, in the burn, at the flip, on the couches and at night', async () => {
   const { ev, done } = await open();
   const r = await ev(() => {
     startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+    let fake = 1e6; const realNow = performance.now; performance.now = () => fake; const step = () => { fake += 1000 / 60; update(1 / 60); };  // the real clock (how people move, #1444) held to the frames: a frame a sixtieth of a second
     G.state.story.next = 1e9; G.state.tutorial = null; uatBurn('Earth', 'mars'); const t = G.transit;
     t.lifeOffered = { before: true, m1: true, m2: true, m3: true, after: true };
     const c = document.querySelector('canvas'), P = CanvasRenderingContext2D.prototype;
@@ -30,8 +32,9 @@ test('a burn frame stays within its budget of canvas calls, in the burn, at the 
       try { render(); } finally { Object.assign(P, real); }
       return n;
     };
-    const at = (f, elapsed) => { t.left = t.total * (1 - f); if (elapsed !== undefined) t.elapsed = elapsed; for (let i = 0; i < 30; i++) update(1 / 60); render(); const was = { phase: phase(), dark: isDark() }; const left = t.left; let n = 0; for (let i = 0; i < 60; i++) { update(1 / 60); t.left = left; n += count(); }  /* the voyage held where it is, the people moving on */ return { ...was, calls: Math.round(n / 60), still: phase() === was.phase }; };  // a second's frames, averaged: people who move draw a new pose in full now and then (#1444)
-    return { move: at(0.3), flip: at(0.5), couch: at(t.hard / 4),  /* on the hard burn out: the frames run on at its own pace (#1195) */ night: at(0.3, SHIP_DAY * 0.75 - 6) };
+    const at = (f, elapsed) => { t.left = t.total * (1 - f); if (elapsed !== undefined) t.elapsed = elapsed; for (let i = 0; i < 30; i++) step(); render(); const was = { phase: phase(), dark: isDark() }; const left = t.left; let n = 0; for (let i = 0; i < 60; i++) { step(); t.left = left; n += count(); }  /* the voyage held where it is, the people moving on */ return { ...was, calls: Math.round(n / 60), still: phase() === was.phase }; };  // a second's frames, averaged: people who move draw a new pose in full now and then (#1444)
+    const out = { move: at(0.3), flip: at(0.5), couch: at(t.hard / 4),  /* on the hard burn out: the frames run on at its own pace (#1195) */ night: at(0.3, SHIP_DAY * 0.75 - 6) };
+    performance.now = realNow; return out;
   });
   await done();
   for (const k of Object.keys(CEILING)) assert.ok(r[k].still, `${k}: the second counted stays in its phase`);
@@ -44,6 +47,7 @@ test('a burn frame with the whole crew idling at night, standing and sitting in 
   const { ev, done } = await open();
   const r = await ev(() => {
     startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+    let fake = 1e6; const realNow = performance.now; performance.now = () => fake; const step = () => { fake += 1000 / 60; update(1 / 60); };  // the real clock (how people move, #1444) held to the frames: a frame a sixtieth of a second
     G.state.story.next = 1e9; G.state.tutorial = null; uatBurn('Earth', 'mars'); const t = G.transit;
     t.lifeOffered = { before: true, m1: true, m2: true, m3: true, after: true };
     const c = document.querySelector('canvas'), P = CanvasRenderingContext2D.prototype;
@@ -57,9 +61,10 @@ test('a burn frame with the whole crew idling at night, standing and sitting in 
     t.left = t.total * 0.7; t.elapsed = SHIP_DAY * 0.75 - 6;
     const mess = ROOMS.find(rm => rm.id === 'galley'), crowd = () => shipPeople().filter(p => p.role !== 'cat').forEach((p, i, all) => Object.assign(p, { dk: mess.deck, tdk: mess.deck, tx: null, x: mess.x0 + (mess.x1 - mess.x0) * (i + 1) / (all.length + 1), pose: { name: i % 2 ? 'sit' : 'stand', view: 'front', face: 1 } }));
     G.camView.follow = null; G.camView.y = camTarget(LAYOUTS.freighter, mess.deck);
-    const left = t.left; for (let i = 0; i < 30; i++) { update(1 / 60); t.left = left; crowd(); } render();
-    MOTION_STATE.clear(); let n = 0; for (let i = 0; i < 60; i++) { update(1 / 60); t.left = left; crowd(); n += count(); }
-    return { dark: isDark(), calls: Math.round(n / 60), moving: MOTION_STATE.size, crew: shipPeople().filter(p => p.role !== 'cat').length };
+    const left = t.left; for (let i = 0; i < 30; i++) { step(); t.left = left; crowd(); } render();
+    MOTION_STATE.clear(); let n = 0; for (let i = 0; i < 60; i++) { step(); t.left = left; crowd(); n += count(); }
+    const out = { dark: isDark(), calls: Math.round(n / 60), moving: MOTION_STATE.size, crew: shipPeople().filter(p => p.role !== 'cat').length };
+    performance.now = realNow; return out;
   });
   await done();
   assert.equal(r.dark, true);

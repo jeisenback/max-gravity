@@ -200,7 +200,7 @@
   {
     "name": "motion-no-blend",
     "file": "js/figures.js",
-    "find": "  if (s.from && now - s.at < MOTION.BLEND) {",
+    "find": "  if (s.from && now - s.at < s.dur) {",
     "replace": "  if (s.from && now - s.at < 0) {"
   }
 ]
