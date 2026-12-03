@@ -365,10 +365,10 @@ function figViewTorso(ctx, hipH, col, build, back) {
   ctx.restore();
   figPath(ctx, d); ctx.lineWidth = 0.9; ctx.strokeStyle = FIG_LINE; ctx.stroke();
 }
-function figViewLegs(ctx, hipH, col, boot, build, seated, low, lift = null) {  // low: on a low seat, the knees up over the hip (figLowHip); lift: on a ladder, how far each foot is up a rung (0 to 1, left and right)
+function figViewLegs(ctx, hipH, col, boot, build, seated, low, lift = null, sway = 0) {  // low: on a low seat, the knees up over the hip (figLowHip); lift: on a ladder, how far each foot is up a rung (0 to 1, left and right); sway: the hips moved over, the feet where they were
   for (const sx of [-1, 1]) {
     const up = lift ? lift[sx < 0 ? 0 : 1] : 0, hx = sx * FIG_VIEW.legGap * build, fx = hx * (seated ? 1.15 : 1.08), knee = low ? [hx * 1.4, -hipH - 10] : seated ? [fx, -hipH + 4] : [hx * 1.05, -hipH + FIG_LEN.thigh - up * FIG_CLIMB.knee], fy = -up * FIG_CLIMB.foot;
-    figViewLimb(ctx, [[hx, -hipH], knee, [fx, fy - 3.8]], [(seated ? 8.2 : 7.6) * build, 5.4 * build], col);  // seated, the thigh comes toward you, short
+    figViewLimb(ctx, [[hx + sway, -hipH], [knee[0] + sway / 2, knee[1]], [fx, fy - 3.8]], [(seated ? 8.2 : 7.6) * build, 5.4 * build], col);  // seated, the thigh comes toward you, short
     figPath(ctx, `M ${fx - 2.8} ${fy - 4.4} L ${fx + 2.8} ${fy - 4.4} L ${fx + 3.6} ${fy} L ${fx - 3.6} ${fy} Z`); ctx.fillStyle = boot; ctx.fill(); ctx.lineWidth = 0.9; ctx.strokeStyle = FIG_LINE; ctx.stroke();
   }
 }
@@ -395,9 +395,11 @@ function figView(ctx, pose, look, frames) {
   const st = figStyle(look), b = st.build, col = look.color, seated = pose.name === 'sit' || pose.name === 'work-sit', back = pose.view === 'back', climb = pose.name === 'climb', s = climb ? Math.sin(Math.PI * 2 * pose.frame / frames) : 0;
   const low = figLowHip(pose), hipH = low !== null ? low : seated ? FIG_VIEW.seatHip : FIG_LEN.thigh + FIG_LEN.shin + FIG_LEN.ankle, neck = -hipH - FIG_LEN.torso, headY = neck - FIG_LEN.neck - FIG_LEN.head;
   const arms0 = pose.va ? pose.va : climb ? figClimbArms(s) : FIG_VIEW_ARMS[pose.name.startsWith('work') ? 'work' : pose.name === 'sit' ? 'sit' : 'stand'], arms = look.carry && pose.name === 'stand' && !back ? [arms0[0], FIG_CARRY_ARM] : arms0, wave = !pose.va && pose.name.startsWith('work') ? Math.sin(Math.PI * 2 * pose.frame / frames) : 0;
+  const sway = !seated && !climb && pose.q ? pose.q.sway || 0 : 0;  // the weight over one foot: the hips and all above them move over, the feet stay
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (!climb) { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0, 0, 12, 2.4, 0, 0, Math.PI * 2); ctx.fill(); }  // a shadow on the deck (none on the ladder)
-  figViewLegs(ctx, hipH, figShade(col, 0.92), '#262b33', b, seated, low !== null, climb ? figClimbLift(s) : null);
+  figViewLegs(ctx, hipH, figShade(col, 0.92), '#262b33', b, seated, low !== null, climb ? figClimbLift(s) : null, sway);
+  ctx.save(); ctx.translate(sway, 0);
   if (back) figViewArms(ctx, hipH, col, '#2c3139', b, arms, true, wave);  // from behind, the hands at the panel, or on the rungs, are on the far side of the body
   figViewTorso(ctx, hipH, col, b, back);
   ctx.fillStyle = figShade(look.skin || '#c9a98a', 0.82); ctx.fillRect(-2.2, neck - FIG_LEN.neck - 1, 4.4, FIG_LEN.neck + 2);
@@ -407,7 +409,8 @@ function figView(ctx, pose, look, frames) {
     figFrontHead(ctx, 0, headY, look, st);
     if (look.carry) figCarry(ctx, look.carry, hands[1][0], hands[1][1] + 1, look.trim);  // in the right hand, in front
   }
-  return { tap: { x: 0, y: -hipH - FIG_LEN.torso / 2 }, head: { x: 0, y: headY }, foot: { x: 0, y: 0 } };
+  ctx.restore();
+  return { tap: { x: sway, y: -hipH - FIG_LEN.torso / 2 }, head: { x: sway, y: headY }, foot: { x: 0, y: 0 } };
 }
 
 // ---- How people move (#1444, docs/superpowers/specs/2026-12-03-figure-movement-design.md) ----
@@ -416,11 +419,11 @@ function figView(ctx, pose, look, frames) {
 // to key and rest at each, so a person mostly holds still. The front and back views have their own keys, arms in FIG_VIEW_ARMS's shape.
 // motionStep keeps a person's small state: a change of posture blends from the last drawn angles; a change of facing holds side-on, then turns.
 const MOTION = { BLEND: 0.33, TURN_HOLD: 0.2, GAP: 1.5, ROUND: 0.04 };  // seconds, seconds, seconds, radians
-const motionKey = (q, d) => ({ hip: 36, rot: 0, arms: [0.1, 0.2, -0.1, 0.1], legs: [0.04, 0, -0.04, 0], head: 0, squash: 1, strap: 0, ...q, ...d });
+const motionKey = (q, d) => ({ hip: 36, rot: 0, arms: [0.1, 0.2, -0.1, 0.1], legs: [0.04, 0, -0.04, 0], head: 0, squash: 1, strap: 0, sway: 0, ...q, ...d });  // sway: facing you or the wall, how far the hips are over one foot (figView)
 const motionCycle = (name, n, d = () => ({})) => ({ loop: true, keys: [...Array(n).keys()].map(i => motionKey(figPose(name, i, n), d(i, n))), beats: Array(n).fill(1 / n) });
 const MOTION_SIT = { hip: 18, rot: -0.06, legs: [1.57, 0, 1.5, -0.05], head: 0.1 }, MOTION_WORK_SIT = { hip: 18, rot: -0.04, legs: [1.57, 0, 1.5, -0.05], head: 0.12 };
 const MOTION_KEYS = {
-  stand: { keys: [motionKey({}), motionKey({ hip: 35.6, rot: -0.02, legs: [0.08, -0.06, -0.04, 0] }), motionKey({ hip: 35.6, rot: 0.02, legs: [0.04, 0, -0.08, -0.06] }), motionKey({ squash: 1.01, arms: [0.13, 0.22, -0.13, 0.12] })], beats: [2.6, 1.8, 2.4, 1.6] },  // neutral, the weight on one hip, on the other, a breath
+  stand: { keys: [motionKey({}), motionKey({ hip: 35.6, rot: -0.02, legs: [0.08, -0.06, -0.04, 0], sway: -1.8 }), motionKey({ hip: 35.6, rot: 0.02, legs: [0.04, 0, -0.08, -0.06], sway: 1.8 }), motionKey({ squash: 1.01, arms: [0.13, 0.22, -0.13, 0.12] })], beats: [2.6, 1.8, 2.4, 1.6] },  // neutral, the weight on one hip, on the other, a breath
   walk: motionCycle('walk', 8, (i, n) => ({ rot: 0.05 + 0.015 * Math.cos(Math.PI * 4 * i / n) })),  // contact, down, passing, up, on each side; the body dips forward at each contact
   climb: motionCycle('climb', 4),
   sit: { keys: [motionKey({ ...MOTION_SIT, arms: [0.35, 1.5, 0.25, 1.4] }), motionKey({ ...MOTION_SIT, rot: 0.04, arms: [0.45, 1.6, 0.35, 1.5], head: 0.16 }), motionKey({ ...MOTION_SIT, arms: [0.3, 1.3, 0.25, 1.45], legs: [1.52, 0.05, 1.5, -0.05], head: 0.06 })], beats: [3, 1.6, 2.2] },  // settled, a lean forward, an adjustment

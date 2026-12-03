@@ -134,3 +134,15 @@ test('drawPerson draws from pose.q when given, and as before without it', () => 
   calls.length = 0; drawPerson(ctx, { ...front, va: motionViewAt('sit', 0, 0) }, 10, 20, look);
   assert.notEqual(JSON.stringify(calls), before, 'drawn from va');
 });
+
+test('facing you, the weight shifts from foot to foot: the stand\'s keys sway the hips each way, and a sway moves the body but not the feet', () => {
+  const sways = MOTION_KEYS.stand.keys.map(k => k.sway || 0);
+  assert.ok(Math.min(...sways) < -1 && Math.max(...sways) > 1, `the keys sway each way: ${sways}`);
+  const segs = [], ctx = new Proxy({}, { get: (o, k) => (k === 'getTransform' ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) : k === 'moveTo' || k === 'lineTo' ? (x, y) => segs.push([+x.toFixed(3), +y.toFixed(3)]) : () => {}), set: () => true });
+  const look = { color: '#4a7ab0', skin: '#c9a98a', hair: '#2a2018', cut: 0, v: 0 }, front = { name: 'stand', face: 1, view: 'front', frame: 0 };
+  const draw = pose => { segs.length = 0; const r = drawPerson(ctx, pose, 0, 0, look); return { segs: [...segs], r }; };
+  const still = draw(front), zero = draw({ ...front, q: { ...motionAt('stand', 0, 0), sway: 0 } }), moved = draw({ ...front, q: { ...motionAt('stand', 0, 0), sway: 2 } });
+  assert.deepEqual(zero.segs, still.segs, 'no sway draws as before');
+  assert.ok(moved.r.x > still.r.x + 1 && moved.r.head.x > still.r.head.x + 1, 'the body moves over');
+  assert.deepEqual(moved.r.foot, still.r.foot, 'the feet stay where they are');
+});
