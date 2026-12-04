@@ -2404,7 +2404,7 @@ function roomLight(r, w, night, keepsLights, at, glow = {}) {
 }
 // The light map (#1445, look.md rule 10): the light (L, roomLight) at a point of the room, { dark, lit }: lit, how much of the lamps' colour
 // reaches it before L.k (so the night and the damage flicker scale it outside), from each lamp a wash widening softly down to the floor, a glow
-// round the fitting and a brighter strip of floor under it, less what the casters hide of that lamp (roomShadow); dark, how deep the room's
+// round the fitting and a brighter strip of floor under it, less what the casters hide of that lamp (roomLampShadow); dark, how deep the room's
 // dark colour is there: toward the ends away from the lamps, toward the ceiling, and a little wherever the lamps do not reach.
 function roomLightAt(r, L, casters, x, y) {
   const W = r.x1 - r.x0, H = r.floor - r.top, R = L.spread * 1.6, fy = r.top + 4, low = r.floor - H * 0.15;
@@ -2413,7 +2413,7 @@ function roomLightAt(r, L, casters, x, y) {
     const dx = x - lx, dy = y - fy, down = Math.max(0, Math.min(1, dy / H));
     let a = 0.6 * Math.exp(-((dx / (R * (0.6 + 0.6 * down))) ** 2)) + 0.4 * Math.exp(-(dx * dx + dy * dy) / 900);
     if (y > low) a += 0.4 * Math.exp(-((dx / L.spread) ** 2)) * Math.min(1, (y - low) / (H * 0.15));
-    lit += a * (casters.length ? 1 - roomShadow(r, casters, lx, x, y) : 1);
+    lit += a * (casters.length ? 1 - roomLampShadow(r, casters, lx, x, y) : 1);
   }
   lit = Math.min(1, lit);
   const near = Math.min(...L.at.map(l => Math.abs(x - l))) / (W * 0.4), ends = L.ends * Math.min(1, near) ** 1.5;
@@ -2440,7 +2440,7 @@ const roomRamp = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
 // How much of the lamp at lx the casters hide from the point (x, y), 0 to 1: each throws its outline on the floor and up the back wall away from
 // the lamp, past its far side by ROOM_SHADOW_K of the distance, as high as it stands, its edges softer the farther it is from the lamp, and its
 // shadow fainter for a farther lamp. The prop itself is not in its own shadow (its drawing shades it). A lamp over a prop throws to both sides.
-function roomShadow(r, casters, lx, x, y) {
+function roomLampShadow(r, casters, lx, x, y) {
   const up = r.floor - y; let hid = 0;
   for (const c of casters) {
     if (x >= c.x0 && x <= c.x1 && up <= c.h) continue;

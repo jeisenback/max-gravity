@@ -399,7 +399,7 @@ function figView(ctx, pose, look, frames) {
   const sway = !seated && !climb && pose.q ? pose.q.sway || 0 : 0;  // the weight over one foot: the hips and all above them move over, the feet stay
   const hx = pose.q ? Math.sin(pose.q.vglance || 0) * 3 : 0, hy = headY - (pose.q ? pose.q.vlift || 0 : 0);  // the idle layer's glance and breath (motionStep)
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  if (!climb) { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(0, 0, 12, 2.4, 0, 0, Math.PI * 2); ctx.fill(); }  // a shadow on the deck (none on the ladder)
+  if (!climb && !figNoShadow) { const o = figCast(look.light, pose); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(o.dx, 0, 12 + o.dw, 2.4, 0, 0, Math.PI * 2); ctx.fill(); }  // a shadow on the deck (none on the ladder), away from the lamp (#1445)
   figViewLegs(ctx, hipH, figShade(col, 0.92), '#262b33', b, seated, low !== null, climb ? figClimbLift(s) : null, sway);
   ctx.save(); ctx.translate(sway, 0);
   if (back) figViewArms(ctx, hipH, col, '#2c3139', b, arms, true, wave);  // from behind, the hands at the panel, or on the rungs, are on the far side of the body
@@ -528,8 +528,57 @@ function figKept(ctx, pose, x, y, look) {
   const r = e.ret, to = q => ({ x: x + q.x, y: y + q.y });
   return { ...to(r), head: to(r.head), foot: to(r.foot) };
 }
+// A person's light (#1445, look.md rule 10): people are drawn over the room's light map and stay the brightest thing, but the nearest lit lamp
+// warms their side toward it and throws their shadow away from it. From where they stand (x, world) and the room's light (L, rooms.js
+// roomLight, before the damage flicker): side, which side the lamp is on (0 under it, or with the lamps down); warm, how strongly, 0 to 3;
+// col, the lamp's colour; cast, the shadow's reach along the floor, away from the lamp, longer the farther they stand. In steps, so the figure
+// images (figKept) are few.
+function personLight(x, L) {
+  const col = L.pool.join(','), near = L.at.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)), d = Math.abs(near - x);
+  if (L.k < 0.15 || d <= 12) return { side: 0, warm: 0, col, cast: 0 };
+  const side = Math.sign(near - x), base = d <= 60 ? 3 : d >= 240 ? 1 : 3 - Math.round((d - 60) / 90);
+  return { side, warm: Math.max(1, Math.round(base * Math.min(1, L.k))), col, cast: -side * Math.min(24, 4 * Math.round(d / 40)) || 0 };
+}
+// The shadow's shift and its added half-length (light.cast, personLight) in the figure's own units: turned by its facing, and scaled by FIG_SCALE.
+function figCast(light, pose) {
+  if (!light || !light.cast) return { dx: 0, dw: 0 };
+  const face = pose.face < 0 && pose.name !== 'bunk' && pose.name !== 'couch' ? -1 : 1;
+  return { dx: light.cast / 2 * face / FIG_SCALE, dw: Math.abs(light.cast) / 2 / FIG_SCALE };
+}
+// While a figure is drawn into figWarm's scratch image its floor shadow is left out (drawn under it on the room), so the warmth does not tint it.
+let figNoShadow = false, FIG_WARM = null;
+// A person drawn with the lamp's warmth on their side toward it (look.light, personLight): the figure into a scratch image, the lamp's colour
+// laid over it from that side (on the figure only), then copied in over their shadow. Under a turn or a skew, drawn plain (null).
+function figWarm(ctx, pose, x, y, look) {
+  const m = ctx.getTransform(), a = m.a;
+  if (m.b || m.c || a <= 0 || Math.abs(a - m.d) > 1e-9) return null;
+  const { light, ...plain } = look, b = FIG_BOX, W = Math.ceil((b[2] - b[0]) * a), H = Math.ceil((b[3] - b[1]) * a);
+  if (!FIG_WARM) FIG_WARM = document.createElement('canvas');
+  const c = FIG_WARM; if (c.width < W || c.height < H) { c.width = Math.max(c.width, W); c.height = Math.max(c.height, H); }
+  const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(a, 0, 0, a, -b[0] * a, -b[1] * a);
+  figNoShadow = true; let ret;
+  try { ret = drawPerson(g, pose, 0, 0, plain); } finally { figNoShadow = false; }
+  g.globalCompositeOperation = 'source-atop';
+  const s = light.side, q = g.createLinearGradient(s * 16, 0, -s * 8, 0);
+  q.addColorStop(0, `rgba(${light.col},${0.12 * light.warm})`); q.addColorStop(1, `rgba(${light.col},0)`);
+  g.fillStyle = q; g.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); g.globalCompositeOperation = 'source-over';
+  figShadowOnly(ctx, pose, x, y, look);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, 0, 0, W, H, Math.round(a * (x + b[0]) + m.e), Math.round(a * (y + b[1]) + m.f), W, H); ctx.restore();
+  const at = p => ({ x: x + p.x, y: y + p.y });
+  return { ...at(ret), head: at(ret.head), foot: at(ret.foot) };
+}
+// Only a figure's floor shadow, as drawPerson would draw it (for figWarm, whose image leaves it out).
+function figShadowOnly(ctx, pose, x, y, look) {
+  const face = pose.face < 0 && pose.name !== 'bunk' && pose.name !== 'couch' ? -1 : 1, view = (pose.view === 'front' || pose.view === 'back') && FIG_FACING.includes(pose.name);
+  if (pose.name === 'climb' || pose.name.startsWith('cat') || look.floating || (!view && !FIG_GROUNDED.includes(pose.name))) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(face, 1); ctx.scale(FIG_SCALE, FIG_SCALE);
+  const o = figCast(look.light, pose); ctx.fillStyle = view ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.32)'; ctx.beginPath();
+  if (view) ctx.ellipse(o.dx, 0, 12 + o.dw, 2.4, 0, 0, Math.PI * 2); else ctx.ellipse(2 + o.dx, 0, 15 + o.dw, 2.8, 0, Math.PI, Math.PI * 2);
+  ctx.fill(); ctx.restore();
+}
 function drawPerson(ctx, pose, x, y, look) {
   if (figSprites) { const kept = figKept(ctx, pose, x, y, look); if (kept) return kept; }
+  if (look.light && look.light.warm && typeof document === 'object' && !figNoShadow) { const lit = figWarm(ctx, pose, x, y, look); if (lit) return lit; }
   const frames = POSTURES[pose.name].frames, face = pose.face < 0 && pose.name !== 'bunk' && pose.name !== 'couch' ? -1 : 1;  // a sleeper lies head to the left; so does someone on a crash couch, its head end on the left (#949, #972)
   ctx.save(); ctx.translate(x, y); ctx.scale(face, 1);
   let tap, head, foot;
@@ -541,7 +590,7 @@ function drawPerson(ctx, pose, x, y, look) {
     const k = FIG_SCALE, low = figLowHip(pose), q0 = pose.q || figPose(pose.name, pose.frame, frames, +look.floating || 0), q = pose.q || low === null ? q0 : figSitLow(q0, low), j = figJoints(q), col = look.color, st = figStyle(look), b = st.build;
     ctx.scale(k, k); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const boot = '#262b33', glove = '#2c3139';
-    if (!look.floating && FIG_GROUNDED.includes(pose.name)) { ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(2, 0, 15, 2.8, 0, Math.PI, Math.PI * 2); ctx.fill(); }  // a shadow on the floor's strip, behind the feet (#1024)
+    if (!look.floating && !figNoShadow && FIG_GROUNDED.includes(pose.name)) { const o = figCast(look.light, pose); ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(2 + o.dx, 0, 15 + o.dw, 2.8, 0, Math.PI, Math.PI * 2); ctx.fill(); }  // a shadow on the floor's strip, behind the feet (#1024), away from the lamp (#1445)
     figLeg(ctx, j.legB, figShade(col, 0.66), figShade(boot, 0.85), b);
     figArm(ctx, j.armB, figShade(col, 0.6), figShade(glove, 0.85), b);
     figLeg(ctx, j.legF, col, boot, b);

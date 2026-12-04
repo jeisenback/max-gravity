@@ -1,16 +1,16 @@
 'use strict';
 
 // Lamps light the room (#1445, look.md rule 10): the light map (rooms.js roomLightAt, sampled by roomLightGrid), the props' shadows away from
-// each lamp (roomShadow), and a person's warm side and shadow (figures.js personLight). Pure, in plain Node.
+// each lamp (roomLampShadow), and a person's warm side and shadow (figures.js personLight). Pure, in plain Node.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./nodecontext');
 
 const FILES = ['js/data.js', 'js/util.js', 'js/figures.js', 'js/layouts.js', 'js/camera.js', 'js/rooms.js'];
-const NAMES = ['roomLight', 'roomLamps', 'ROOM_GLOW', 'GALLEY_SPIRITS', 'roomMix', 'roomLightAt', 'roomLightGrid', 'ROOM_MAP_CELL', 'roomShadow', 'roomCasters', 'ROOM_CASTERS'];
+const NAMES = ['roomLight', 'roomLamps', 'ROOM_GLOW', 'GALLEY_SPIRITS', 'roomMix', 'roomLightAt', 'roomLightGrid', 'ROOM_MAP_CELL', 'roomLampShadow', 'roomCasters', 'ROOM_CASTERS', 'personLight', 'drawPerson'];
 const api = load(FILES, { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, NAMES);
-const { roomLight, roomLamps, ROOM_GLOW, GALLEY_SPIRITS, roomMix, roomLightAt, roomLightGrid, ROOM_MAP_CELL, roomShadow, roomCasters, ROOM_CASTERS } = api;
+const { roomLight, roomLamps, ROOM_GLOW, GALLEY_SPIRITS, roomMix, roomLightAt, roomLightGrid, ROOM_MAP_CELL, roomLampShadow, roomCasters, ROOM_CASTERS, personLight, drawPerson } = api;
 
 const r = { x0: 0, x1: 480, top: 0, floor: 100 }, at = roomLamps('', r);
 const cruise = { burn: 0, cruise: 1, flip: 0 };
@@ -71,37 +71,37 @@ test('roomLightGrid samples at cell centres', () => {
 
 const box = { x0: 200, x1: 240, h: 30 };
 
-test('roomShadow far side only', () => {
-  assert.ok(roomShadow(r, [box], 160, 260, 98) > 0.3, 'behind the caster, away from the lamp');
-  assert.equal(roomShadow(r, [box], 160, 180, 98), 0, 'on the lamp\'s side');
-  assert.ok(roomShadow(r, [box], 280, 180, 98) > 0.3, 'a lamp on the right casts to the left');
-  assert.equal(roomShadow(r, [box], 280, 260, 98), 0);
+test('roomLampShadow far side only', () => {
+  assert.ok(roomLampShadow(r, [box], 160, 260, 98) > 0.3, 'behind the caster, away from the lamp');
+  assert.equal(roomLampShadow(r, [box], 160, 180, 98), 0, 'on the lamp\'s side');
+  assert.ok(roomLampShadow(r, [box], 280, 180, 98) > 0.3, 'a lamp on the right casts to the left');
+  assert.equal(roomLampShadow(r, [box], 280, 260, 98), 0);
 });
 
-test('roomShadow up the back wall', () => {
-  assert.ok(roomShadow(r, [box], 160, 250, 75) > roomShadow(r, [box], 160, 250, 30));
+test('roomLampShadow up the back wall', () => {
+  assert.ok(roomLampShadow(r, [box], 160, 250, 75) > roomLampShadow(r, [box], 160, 250, 30));
 });
 
-test('roomShadow soft edge', () => {
-  let prev = roomShadow(r, [box], 160, 244, 98), rose = false;
+test('roomLampShadow soft edge', () => {
+  let prev = roomLampShadow(r, [box], 160, 244, 98), rose = false;
   for (let x = 246; x <= 300; x += 2) {
-    const v = roomShadow(r, [box], 160, x, 98);
+    const v = roomLampShadow(r, [box], 160, x, 98);
     assert.ok(Math.abs(v - prev) <= 0.25, `step ${v - prev} at ${x}`);
     if (v < prev) rose = true; prev = v;
   }
   assert.ok(rose && prev === 0, 'it fades out past the shadow');
 });
 
-test('roomShadow lamp above caster', () => {
-  for (let x = 2; x < 480; x += 6) for (let y = 2; y < 100; y += 6) assert.ok(Number.isFinite(roomShadow(r, [box], 220, x, y)));
-  for (const d of [4, 8, 12]) assert.ok(Math.abs(roomShadow(r, [box], 220, 200 - d, 98) - roomShadow(r, [box], 220, 240 + d, 98)) < 1e-9, 'both sides alike');
-  assert.equal(roomShadow(r, [{ x0: 200, x1: 240, h: 120 }], 220, 300, 50) >= 0, true, 'a caster taller than the lamp');
+test('roomLampShadow lamp above caster', () => {
+  for (let x = 2; x < 480; x += 6) for (let y = 2; y < 100; y += 6) assert.ok(Number.isFinite(roomLampShadow(r, [box], 220, x, y)));
+  for (const d of [4, 8, 12]) assert.ok(Math.abs(roomLampShadow(r, [box], 220, 200 - d, 98) - roomLampShadow(r, [box], 220, 240 + d, 98)) < 1e-9, 'both sides alike');
+  assert.equal(roomLampShadow(r, [{ x0: 200, x1: 240, h: 120 }], 220, 300, 50) >= 0, true, 'a caster taller than the lamp');
 });
 
-test('roomShadow farther lamp fainter', () => {
+test('roomLampShadow farther lamp fainter', () => {
   const c = { x0: 300, x1: 340, h: 30 };
-  assert.ok(roomShadow(r, [c], 100, 345, 98) < roomShadow(r, [c], 260, 345, 98));
-  assert.ok(roomShadow(r, [c], 100, 345, 98) > 0);
+  assert.ok(roomLampShadow(r, [c], 100, 345, 98) < roomLampShadow(r, [c], 260, 345, 98));
+  assert.ok(roomLampShadow(r, [c], 100, 345, 98) > 0);
 });
 
 test('roomLightAt with casters', () => {
@@ -112,4 +112,62 @@ test('roomLightAt with casters', () => {
 test('roomCasters in world x for every room with casters', () => {
   for (const id of Object.keys(ROOM_CASTERS)) for (const c of roomCasters(id, r)) assert.ok(c.x0 >= r.x0 && c.x1 <= r.x1 && c.x0 < c.x1 && c.h > 0 && c.h < 100, id);
   assert.equal(roomCasters('nowhere', r).length, 0);
+});
+
+test('personLight side toward the lamp', () => {
+  assert.equal(personLight(100, L).side, 1); assert.equal(personLight(380, L).side, -1);
+  assert.equal(personLight(100, L).col, L.pool.join(','));
+});
+
+test('personLight under a lamp', () => {
+  for (const x of [160, 165]) { const p = personLight(x, L); assert.equal(p.side, 0); assert.equal(p.cast, 0); assert.equal(p.warm, 0); }
+  let prev = personLight(140, L).side;
+  for (let x = 141; x <= 180; x++) { const s = personLight(x, L).side; assert.ok(Math.abs(s - prev) <= 1, `flips at ${x}`); prev = s; }
+});
+
+test('personLight off when the lamps are out', () => {
+  const night = roomLight(r, cruise, 1, false, at);
+  assert.ok(night.k < 0.15 + 0.2);
+  const out = personLight(100, { ...L, k: 0.1 });
+  assert.equal(out.warm, 0); assert.equal(out.side, 0); assert.equal(out.cast, 0);
+});
+
+test('personLight shadow away and longer', () => {
+  assert.ok(personLight(100, L).cast < 0, 'the lamp at 160 is to the right');
+  assert.ok(personLight(400, L).cast > 0, 'the lamp at 320 is to the left');
+  assert.ok(Math.abs(personLight(40, L).cast) > Math.abs(personLight(100, L).cast));
+});
+
+test('personLight steps', () => {
+  for (let x = 0; x <= 480; x++) {
+    const p = personLight(x, L);
+    assert.ok([0, 1, 2, 3].includes(p.warm), `${p.warm}`);
+    assert.equal(Math.abs(p.cast) % 4, 0); assert.ok(Math.abs(p.cast) <= 24);
+  }
+  assert.ok(personLight(100, L).warm > personLight(0, L).warm, 'nearer is warmer');
+});
+
+// A context that records its ellipses (the floor shadow) and does nothing else.
+function recorder() {
+  const out = [], noop = () => {}, grad = { addColorStop: noop };
+  const ctx = new Proxy({ ellipse: (...a) => out.push(a), getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }), createLinearGradient: () => grad, createRadialGradient: () => grad }, { get: (t, k) => (k in t ? t[k] : noop), set: () => true });
+  return { ctx, out };
+}
+const look = { color: '#4a7090', id: 'x', name: 'Ann' };
+
+test('drawPerson casts away from the lamp', () => {
+  for (const view of ['side', 'front']) for (const face of [1, -1]) {
+    const plain = recorder(); drawPerson(plain.ctx, { name: 'stand', frame: 0, face, view }, 0, 0, look);
+    const lit = recorder(); drawPerson(lit.ctx, { name: 'stand', frame: 0, face, view }, 0, 0, { ...look, light: { side: 1, warm: 3, col: '255,190,118', cast: -16 } });
+    const [p, q] = [plain.out[0], lit.out[0]], world = e => e[0] * face;
+    assert.ok(world(q) < world(p), `${view} ${face}: the shadow moves left, away from the lamp on the right`);
+    assert.ok(q[2] > p[2], 'and is longer');
+  }
+});
+
+test('drawPerson without light draws today\'s shadow', () => {
+  const side = recorder(); drawPerson(side.ctx, { name: 'stand', frame: 0, face: 1, view: 'side' }, 0, 0, look);
+  assert.deepEqual(side.out[0].slice(0, 4), [2, 0, 15, 2.8]);
+  const front = recorder(); drawPerson(front.ctx, { name: 'stand', frame: 0, face: 1, view: 'front' }, 0, 0, look);
+  assert.deepEqual(front.out[0].slice(0, 4), [0, 0, 12, 2.4]);
 });
