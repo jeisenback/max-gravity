@@ -73,3 +73,17 @@ test("life support's fan blades are drawn as before (roomFan)", () => {
     assert.ok(lines.some(l => Math.abs(l[1] - x) < 1e-6 && Math.abs(l[2] - y) < 1e-6), `fan ${k}, blade ${b}`);
   }
 });
+
+test('every burn room moves: drawn at two times, its calls differ', () => {
+  for (const id of Object.keys(ROOM_DRAW)) assert.notEqual(roomCalls(id, { time: 0.7 }), roomCalls(id, { time: 2.9 }), id);
+});
+
+test('a burn room holds still on a held clock (reduced motion)', () => {
+  for (const id of Object.keys(ROOM_DRAW)) assert.equal(roomCalls(id, { time: 0.7, still: true }), roomCalls(id, { time: 2.9, still: true }), id);
+});
+
+test("the airlock's standby light is off while the lock is lit (nothing else in it moves)", () => {
+  const lit = { open: true, lit: true }, times = [0, 0.4, 0.9, 1.5, 2.2, 3.1];
+  assert.equal(new Set(times.map(time => roomCalls('airlock', { time, lock: lit }))).size, 1, 'lit: the same at every time');
+  assert.ok(new Set(times.map(time => roomCalls('airlock', { time }))).size > 1, 'idle: it blinks');
+});

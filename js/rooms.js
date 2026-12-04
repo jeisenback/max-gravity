@@ -1957,6 +1957,7 @@ function roomHead(ctx, r, s, X) {
     ctx.fillStyle = roomTint('#7a8a98'); ctx.beginPath(); ctx.ellipse(x, y, 14, 3, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = roomTint('#2e3c4a'); ctx.beginPath(); ctx.ellipse(x, y + 0.3, 11, 2, 0, 0, Math.PI * 2); ctx.fill();
     roomFlat(ctx, x + 5, y - 7, 2, 6, '#8796a5'); roomFlat(ctx, x, y - 7, 6, 1.6, '#8796a5'); roomDot(ctx, x + 6, y - 7.8, 1, '#56708c');
+    roomLive(ctx, s, (ctx, s) => roomDrip(ctx, x + 0.8, y - 5.2, 5.2, s.time, 1));  // the tap drips into the basin (#1446)
   });
 }
 
@@ -2047,7 +2048,10 @@ function roomWorkshop(ctx, r, s) {
   roomPart(ctx, roomRound(u(26), F - 45, 10, 6, 0.8), '#8a6a48', { top: 0.6 });
   for (const ly of [F - 43.5, F - 42]) roomFlat(ctx, u(26.5), ly, 9, 0.4, '#6a5038');
   roomPart(ctx, roomRound(u(47), F - 59, 11, 8, 0.8), '#263442', { top: 0.5 });  // its screen, the time left as a bar, and its keys
-  roomFlat(ctx, u(48), F - 58, 9, 6, '#03121c'); roomFlat(ctx, u(49), F - 55.5, 7, 1.4, '#24384c'); roomFlat(ctx, u(49), F - 55.5, 4.5, 1.4, '#4f9a5f');
+  roomFlat(ctx, u(48), F - 58, 9, 6, '#03121c'); roomFlat(ctx, u(49), F - 55.5, 7, 1.4, '#24384c');
+  roomLive(ctx, s, (ctx, s) => {  // the print's time left runs down as the bar grows, and its run light blinks (#1446)
+    roomFlat(ctx, u(49), F - 55.5, 7 * (0.3 + 0.7 * roomPhase(s.time, 2, 30)), 1.4, '#4f9a5f'); roomBlink(ctx, u(55.4), F - 52.5, 0.7, '#6fd08a', s.time, 2);
+  });
   for (const kx of [u(49.5), u(53.5)]) roomDot(ctx, kx, F - 47, 1, '#5a6a78');
   roomFlat(ctx, u(58), F - 52, 4, 1.6, '#34404c');  // the spool on its spindle, its weight written on its side, the stock fed in
   roomPart(ctx, roomRound(u(60), F - 57, 13, 13, 6.5), '#3a6a70', { top: 0.8, side: 1.2 }); roomPart(ctx, roomRound(u(64.5), F - 52.5, 4, 4, 2), '#2a3440', { top: 0 });
@@ -2141,6 +2145,7 @@ function roomAirlock(ctx, r, s = {}) {
     for (const gx of [x - 4.3, x + 4.3]) roomGauge(ctx, gx, y - 6, 2.8, 0.62);
     roomPart(ctx, roomRound(x - 3.5, y - 23, 7, 7, 2), '#263a50', { top: 0.5, under: 0.8 });  // the cycle lamp, its lens dark while the lock is idle
     roomDot(ctx, x, y - 19.5, 2, s.lock && s.lock.lit ? LOCK_LIT : LOCK_LAMP);
+    if (!(s.lock && s.lock.lit)) roomLive(ctx, s, (ctx, s) => roomBlink(ctx, x + 6, y - 16, 0.8, '#4f8ab0', s.time, 3, '#1e2e3c'));  // the panel's standby light, while the lock is idle (#1446)
     ctx.strokeStyle = roomTint('#56626e'); ctx.lineWidth = 0.5; roomSeg(ctx, [[x - 2, y - 19.5], [x + 2, y - 19.5]]);
     roomFlat(ctx, x - 1, y + 3, 2, 10, '#141c24');  // the lever's slot, the lever, its printed guard with its layers and its tag
     roomPart(ctx, roomRound(x - 3, y + 3, 6, 3.5, 1), '#5e666e', { top: 0.5 });
