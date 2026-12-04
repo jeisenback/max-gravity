@@ -817,7 +817,7 @@ const PORT_LIVE = {
   yard(ctx, r, F, time) { roomScreen(ctx, 404, F - 58, 30, 22, 'nav', time); },
   clinic(ctx, r, F, time) { portTrace(ctx, 600, F - 80, 22, 12, time, 4); },
   infirmary(ctx, r, F, time) { portTrace(ctx, r.x0 + 62, F - 80, 22, 12, time, 5); },
-  bunks(ctx, r, F, time) { roomCable(ctx, r.x0 + 180, F - 99, r.x0 + 240, F - 99, 6, time, 6); },
+  bunks(ctx, r, F, time) { const x = r.x0 + Math.min(180, (r.x1 - r.x0) / 2 - 30); roomCable(ctx, x, F - 99, x + 60, F - 99, 6, time, 6); },  // within the room, however narrow
   coop(ctx, r, F, time) { for (let k = 0; k < 3; k++) { const p = roomPhase(time, k * 0.9, 2.7); roomDot(ctx, r.x0 + 28 + Math.sin(p * 6 + k) * 3, F - 52 - p * 22, 3 + p * 4, `rgba(230,230,230,${0.28 * (1 - p)})`); } },
   lockroom(ctx, r, F, time) { roomBlink(ctx, r.x1 - 36, F - 80, 1.5, '#e0a040', time, 7, '#4a3a26'); },
   stalls(ctx, r, F, time, open = {}) {
@@ -835,7 +835,7 @@ const PORT_LIVE = {
   docks(ctx, r, F, time) { roomScreen(ctx, r.x0 + 250, F - 66, 24, 14, 'status', time); roomBlink(ctx, r.x0 + 75, F - 94, 1.5, '#5a9a6a', time, 12, '#26302a'); },
   trust(ctx, r, F, time) { roomScreen(ctx, r.x0 + 184, F - 52, 22, 13, 'plot', time); },
   shutdocks(ctx, r, F, time) {  // dead: one berth's light stutters, two short flickers in a long dark
-    const p = roomPhase(time, 13, 7), on = (p > 0.8 && p < 0.875) || p > 0.92;
+    const p = roomPhase(time, 13, 7), on = (p > 0.77 && p < 0.85) || p > 0.925;  // each spell over half a second
     roomDot(ctx, r.x0 + 30 + 160 * 3 + 35, F - 86, 2, on ? 'rgba(232,200,120,0.9)' : '#2a2a26');
   },
   tradestalls(ctx, r, F, time) {  // a work lamp on its cable, swaying

@@ -122,3 +122,22 @@ test("a shut bay's fittings hold still: the market's repair bay shut has no sold
   assert.ok(TIMES.some(t => lamp.test(liveCalls('market', q, t, { repairer: true }))), 'open: it flickers');
   assert.ok(TIMES.every(t => !lamp.test(liveCalls('market', q, t, { repairer: false }))), 'shut: none');
 });
+
+test("a port's lights change no more than twice a second: the old docks' stutter", () => {
+  const q = portRooms().get('shutdocks'), seen = [];
+  for (let i = 0; i < 14 * 60; i++) { const { ctx, calls } = recorder(); port.PORT_LIVE.shutdocks(ctx, q.r, q.F, i / 60, {}); seen.push(fills(calls).join()); }
+  let run = 1; const runs = [];
+  for (let i = 1; i < seen.length; i++) { if (seen[i] === seen[i - 1]) run++; else { runs.push(run); run = 1; } }
+  assert.ok(runs.length >= 4, 'it stutters');
+  assert.ok(runs.slice(1).every(n => n >= 30), `runs ${runs.slice(1)}`);
+});
+
+test("every port's moving things stay inside their room, in every port", () => {
+  const xs = c => (c[0] === 'moveTo' || c[0] === 'lineTo' ? [c[1]] : c[0] === 'quadraticCurveTo' ? [c[3]] : c[0] === 'arc' ? [c[1]] : []);
+  for (const lay of Object.values(port.PORT_LAYOUTS)) for (const rm of lay.rooms) {
+    if (!port.PORT_LIVE[rm.kind] || rm.kind === 'market') continue;  // the market's floor port is drawn under its floor, clipped
+    const F = lay.levels[rm.level], r = { x0: rm.x0, x1: rm.x1, top: lay.levels[rm.to !== undefined ? rm.to : rm.level] - 100, floor: F, levels: lay.levels, well: lay.well, bays: rm.bays };
+    const open = Object.fromEntries(lay.folk.map(f => [f.key, true]));
+    for (const t of [0, 1.1, 2.6]) { const { ctx, calls } = recorder(); port.PORT_LIVE[rm.kind](ctx, r, F, t, open); for (const x of calls.flatMap(xs)) assert.ok(x >= rm.x0 && x <= rm.x1, `${lay.place} ${rm.id} (${rm.kind}): ${x} outside ${rm.x0} to ${rm.x1}`); }
+  }
+});
