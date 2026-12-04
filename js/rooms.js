@@ -2513,7 +2513,7 @@ function berthReading(r, s) {
 }
 // The room's light (#932, #1445), its lamps' fittings and the reading lamps' small pools. o: glow (ROOM_GLOW), small (berthReading), off (the
 // damage flicker: the lamps out, the dark left), casters (roomCasters: the props' shadows), floor (the least the dark goes to) and resample
-// (a room under a turn, the port views: the map drawn under the turn rather than copied on whole pixels). Where there is no canvas (Node), the
+// (a room under a turn, the port views: the map drawn under the turn rather than copied on whole pixels) and bare (no fittings drawn). Where there is no canvas (Node), the
 // map is left out.
 function drawPhaseLight(ctx, r, w, time, night, keepsLights, fitted = null, at = roomLamps('', r), o = {}) {
   const lamp = roomMix([[255, 90, 70], [255, 226, 184], [255, 176, 48]], [w.burn, w.cruise, w.flip]), L = roomLight(r, { burn: roomLightStep(w.burn), cruise: roomLightStep(w.cruise), flip: roomLightStep(w.flip) }, roomLightStep(night), keepsLights, at, o.glow);
@@ -2542,7 +2542,7 @@ function drawPhaseLight(ctx, r, w, time, night, keepsLights, fitted = null, at =
     ctx.fillStyle = g; ctx.fillRect(p.at.x, p.at.y, p.at.w, p.at.h); ctx.restore();
   }
   ctx.globalCompositeOperation = 'source-over';
-  for (const x of at) {
+  for (const x of o.bare ? [] : at) {  // bare: the caller draws its own fittings (the port views)
     const lit = o.off ? '#4a5560' : `rgba(${lamp},${0.4 + 0.6 * dim})`, bay = fitted && fitted.find(q => x >= q.x0 && x <= q.x1);
     if (bay) roomLampFitting(ctx, x, r.top, lit, roomEye(bay)); else roomBox(ctx, x - 12, r.top, 24, 3, lit);
     if (w.flip > 0.05 && !o.off) roomDot(ctx, x, r.top + 3, 3, `rgba(255,176,48,${0.4 + 0.6 * w.flip * (0.5 + 0.5 * Math.sin(time * 6))})`);

@@ -481,6 +481,13 @@ function portLamp(ctx, x, y, rad, a = 0.42) {
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y + rad * 0.4, rad, 0, Math.PI * 2); ctx.fill();
   roomFlat(ctx, x - 6, y - 2, 12, 3, '#d8b070');
 }
+// A room's ceiling lamp (#1445): its fitting under the ceiling at x, and its strength a, noted for the room's light map (portCeilingInto, while
+// the room is drawn), which lights the room from it (rooms.js drawPhaseLight).
+let portCeilingInto = null;
+function portCeiling(ctx, x, F, a = 0.42) {
+  if (portCeilingInto) portCeilingInto.push([x, a]);
+  roomFlat(ctx, x - 6, F - 100, 12, 3, '#d8b070');
+}
 // Wear where people go: a scuff on the floor strip, a stain down a wall, a panel patched with a plate that does not match (look.md rule 9).
 function portScuff(ctx, x, F, w) {
   ctx.fillStyle = 'rgba(4,8,12,0.35)'; ctx.beginPath(); ctx.ellipse(x, F - 4, w, 3, 0, 0, Math.PI * 2); ctx.fill();
@@ -587,7 +594,7 @@ const PORT_ROOMS = {
     portScuff(ctx, c + 10, F, 30);
   },
   market(ctx, r, F, time, open = {}) {  // bays rented in the wall: Ngozi's food bay, the bay between tenants that becomes Funmilayo's, a repair bay; the port in the floor. A bay is shut outside its keeper's hours
-    portLamp(ctx, 200, F - 98, 70); portLamp(ctx, 330, F - 98, 60, 0.3); portLamp(ctx, 450, F - 98, 70);
+    portCeiling(ctx, 200, F); portCeiling(ctx, 330, F, 0.3); portCeiling(ctx, 450, F);
     portScuff(ctx, 200, F, 50); portScuff(ctx, 330, F, 40); portScuff(ctx, 430, F, 30); portStain(ctx, 150, F - 84, 40, 30);
     portBay(ctx, 140, 110, open.ngozi === false);
     if (open.ngozi !== false) {
@@ -603,7 +610,7 @@ const PORT_ROOMS = {
     if (open.repairer !== false) { roomFlat(ctx, 470, F - 54, 1.5, 16, '#6a747c'); roomPart(ctx, roomRound(466, F - 40, 10, 5, 1), '#c8b070', { top: 0.6 }); portLamp(ctx, 471, F - 42, 22, 0.35); }
   },
   bar(ctx, r, F) {  // the Gravity Well: the copper counter, its stools, the posters and the shelf of bottles
-    portLamp(ctx, 600, F - 98, 60, 0.3); portLamp(ctx, 700, F - 98, 60, 0.3); portLamp(ctx, 800, F - 98, 50, 0.2);
+    portCeiling(ctx, 600, F, 0.3); portCeiling(ctx, 700, F, 0.3); portCeiling(ctx, 800, F, 0.2);
     roomOnWall(ctx, 560, F - 50, () => {
       for (const [px, c] of [[548, '#a0503a'], [600, '#3a6a8a'], [770, '#8a7a3a'], [820, '#5a3a6a']]) { roomPart(ctx, roomRound(px, F - 86, 30, 40, 0.5), c, { top: 0, side: 1.5 }); roomFlat(ctx, px + 4, F - 80, 22, 18, '#d8c8a0'); }
       for (let k = 0; k < 10; k++) roomPart(ctx, roomRound(660 + k * 9, F - 72 - (k % 3) * 2, 6, 18 + (k % 3) * 2, 2), ['#4a7a4a', '#8a5a2a', '#c8c0a0'][k % 3], { top: 0.5 });
@@ -616,7 +623,7 @@ const PORT_ROOMS = {
     for (const sx of [620, 660, 740, 790]) roomStool(ctx, sx, F, 0);
   },
   yard(ctx, r, F, time) {  // the agencies' hiring boards, and the yard's own desk where a refit is signed
-    portLamp(ctx, 250, F - 98, 60, 0.18); portLamp(ctx, 400, F - 98, 60, 0.18);
+    portCeiling(ctx, 250, F, 0.18); portCeiling(ctx, 400, F, 0.18);
     roomPinboard(ctx, 150, F, 120); roomPinboard(ctx, 280, F, 90);
     portPlate(ctx, 170, F - 92, 70, '#8a7a5a'); portPlate(ctx, 290, F - 92, 60, '#7a8a5a');
     portScuff(ctx, 210, F, 50); portScuff(ctx, 330, F, 40); portPatch(ctx, 136, F - 90, 12, 16);
@@ -625,7 +632,7 @@ const PORT_ROOMS = {
     portMug(ctx, 446, F - 30);
   },
   clinic(ctx, r, F) {  // under contract: the counter and its window, the notice, the bench to wait on
-    portLamp(ctx, 640, F - 98, 70, 0.15);
+    portCeiling(ctx, 640, F, 0.15);
     roomPart(ctx, roomRound(490, F - 40, 140, 40, 1), '#2a3a48', { top: 1, solid: 0.3 });
     roomPart(ctx, roomRound(490, F - 84, 140, 34, 1), 'rgba(140,190,220,0.15)', {});
     portPlate(ctx, 525, F - 92, 70, '#5a8a9a');
@@ -634,7 +641,7 @@ const PORT_ROOMS = {
     portScuff(ctx, 740, F, 50); portScuff(ctx, 560, F, 30);
   },
   bunks(ctx, r, F) {  // the agency berths, three high, held as long as the contract: some curtained, a few with photos under a reading lamp, a bag on the floor
-    portLamp(ctx, 200, F - 98, 40, 0.12); portLamp(ctx, 640, F - 98, 40, 0.12);
+    portCeiling(ctx, 200, F, 0.12); portCeiling(ctx, 640, F, 0.12);
     for (let k = 0; k < 18; k++) roomBunk(ctx, berthBunk(r, 18, k), F, false, k % 5 === 3, 0);
     for (const k of [0, 4, 10]) { const b = berthBunk(r, 18, k); for (let q = 0; q < 3; q++) roomFlat(ctx, b.x + 10 + q * 7, b.y - 20, 5, 6, ['#a09a8c', '#8a9a7a', '#9a8a7a'][q]); portLamp(ctx, b.x + 8, b.y - 24, 18, 0.35); }
     roomPart(ctx, roomRound(470, F - 14, 22, 14, 3), '#4a5a3a', { top: 1 }); portScuff(ctx, 430, F, 60);
@@ -642,7 +649,7 @@ const PORT_ROOMS = {
   // ---------- Ceres Station's rooms (ports.md, Ceres: the station; ceres-target.png, #1256), drawn from their own box, so they sit anywhere on a level ----------
   coop(ctx, r, F) {  // the co-op's office: the noodle stall under the stair up from the yard floor, the counter, the board of hulls and where each is, the back room's door
     const x = r.x0;
-    portLamp(ctx, x + 40, F - 98, 40, 0.3); portLamp(ctx, x + 170, F - 98, 60, 0.2);
+    portCeiling(ctx, x + 40, F, 0.3); portCeiling(ctx, x + 170, F, 0.2);
     roomPart(ctx, roomRound(x + 12, F - 34, 56, 34, 1), '#5a3a2a', { top: 1, solid: 0.4 }); roomPart(ctx, roomRound(x + 20, F - 46, 16, 12, 3), '#8a8a8a', { top: 1 }); roomDot(ctx, x + 28, F - 52, 5, 'rgba(230,230,230,0.25)');
     portSign(ctx, x + 14, F - 70, 52, 'NOODLES', '#b0503a');
     ctx.strokeStyle = '#4a5a6a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 70, F); ctx.lineTo(x + 110, F - 100); ctx.stroke();
@@ -653,40 +660,40 @@ const PORT_ROOMS = {
   },
   lockroom(ctx, r, F) {  // the council's lock: the warden's window, the hatch with the Guild Federation's mark, the queue rail
     const x = r.x0;
-    portLamp(ctx, x + 80, F - 98, 60, 0.2);
+    portCeiling(ctx, x + 80, F, 0.2);
     roomPart(ctx, roomRound(x + 20, F - 42, 90, 42, 1), '#2a3a48', { top: 1, solid: 0.3 }); roomPart(ctx, roomRound(x + 20, F - 86, 90, 36, 1), 'rgba(140,190,220,0.15)', {});
     roomPart(ctx, roomRound(r.x1 - 60, F - 88, 48, 88, 3), '#3a4652', { top: 1, side: 2 }); roomDot(ctx, r.x1 - 36, F - 60, 9, '#2a5a8a'); roomDot(ctx, r.x1 - 36, F - 60, 5, '#c8b070');
     roomFlat(ctx, x + 120, F - 34, r.x1 - x - 190, 2, '#6a7a8a');
   },
   stalls(ctx, r, F, time, open = {}) {  // the trade floor's stalls, shut outside their keepers' hours, and the ration notice
     const x = r.x0, w = (r.x1 - x - 40) / 3;
-    portLamp(ctx, x + 60, F - 98, 50, 0.25); portLamp(ctx, x + 180, F - 98, 50, 0.25);
+    portCeiling(ctx, x + 60, F, 0.25); portCeiling(ctx, x + 180, F, 0.25);
     (r.bays || []).forEach((k, i) => portBay(ctx, x + 14 + i * (w + 6), w - 6, F, !open[k]));
     roomOnWall(ctx, x + 60, F - 60, () => { roomPart(ctx, roomRound(r.x1 - 60, F - 96, 50, 20, 0.4), '#d8d0b8', { top: 0 }); for (let l = 0; l < 2; l++) roomFlat(ctx, r.x1 - 56, F - 92 + l * 7, 42, 2, '#3a3a3a'); });
   },
   kaur(ctx, r, F) {  // Kaur Enrichment's buying office: a counter, and the price board for ice
     const x = r.x0;
-    portLamp(ctx, x + 70, F - 98, 50, 0.2);
+    portCeiling(ctx, x + 70, F, 0.2);
     roomPart(ctx, roomRound(x + 30, F - 40, 100, 40, 1), '#3a3026', { top: 1, solid: 0.4 });
     roomOnWall(ctx, x + 80, F - 70, () => { roomPart(ctx, roomRound(x + 40, F - 84, 100, 32, 0.4), '#101820', { top: 0 }); portBoardText(ctx, x + 46, F - 71, 'ICE /T  412', '#e0a040'); portBoardText(ctx, x + 46, F - 59, 'D2O /L  ---', '#e0a040'); });
     portSign(ctx, x + 40, F - 48, 80, 'KAUR ENRICHMENT', '#7a8a6a');
   },
   guild(ctx, r, F) {  // the Ice Haulers' Guild: the board of names, the banner, the desk
     const x = r.x0;
-    portLamp(ctx, x + 90, F - 98, 60, 0.2);
+    portCeiling(ctx, x + 90, F, 0.2);
     roomPinboard(ctx, x + 14, F, 80);
     roomPart(ctx, roomRound(x + 104, F - 92, 64, 26, 0.4), '#7a2a24', { top: 0 }); portBoardText(ctx, x + 108, F - 81, 'ICE HAULERS', '#e8d8b8'); portBoardText(ctx, x + 122, F - 71, 'GUILD', '#e8d8b8');
     roomPart(ctx, roomRound(x + 110, F - 30, 60, 30, 1), '#2e3e50', { top: 1, solid: 0.4 }); portMug(ctx, x + 160, F - 30);
   },
   infirmary(ctx, r, F) {  // the council's clinic: the counter and its window, the bench to wait on
     const x = r.x0;
-    portLamp(ctx, x + 70, F - 98, 60, 0.15);
+    portCeiling(ctx, x + 70, F, 0.15);
     roomPart(ctx, roomRound(x + 10, F - 40, 80, 40, 1), '#2a3a48', { top: 1, solid: 0.3 }); roomPart(ctx, roomRound(x + 10, F - 84, 80, 34, 1), 'rgba(140,190,220,0.15)', {});
     roomBench(ctx, x + 100, r.x1 - 8, F, true);
   },
   warren(ctx, r, F) {  // the Warren: the long counter, the water ration over the taps, the stools, the posters, the shrine for the people the ice took at the far end
     const x = r.x0, cx = x + 160;
-    for (const lx of [x + 100, x + 240, x + 380]) portLamp(ctx, lx, F - 98, 60, 0.28);
+    for (const lx of [x + 100, x + 240, x + 380]) portCeiling(ctx, lx, F, 0.28);
     roomOnWall(ctx, x + 200, F - 60, () => {
       for (const [px, c] of [[x + 20, '#a0503a'], [x + 60, '#3a6a8a']]) roomPart(ctx, roomRound(px, F - 86, 30, 40, 0.5), c, { top: 0, side: 1.5 });
       roomPart(ctx, roomRound(cx + 20, F - 96, 90, 24, 0.4), '#e8e0c8', { top: 0 }); portBoardText(ctx, cx + 26, F - 86, 'WATER RATION', '#2a2a2a'); portBoardText(ctx, cx + 26, F - 77, '2.4 L  18:00', '#2a2a2a');
@@ -703,13 +710,13 @@ const PORT_ROOMS = {
   pad() {},  // outside: the crater floor and the ship are the backdrop's (portCrater)
   // Eros Old Town's rooms (#1424, ports.md, Eros Old Town)
   docks(ctx, r, F) {  // the lit berth: the ship's collar, the lock office with nobody inspecting, the line people pull along
-    portLamp(ctx, r.x0 + 80, F - 98, 60, 0.25); portLamp(ctx, r.x0 + 240, F - 98, 60, 0.25);
+    portCeiling(ctx, r.x0 + 80, F, 0.25); portCeiling(ctx, r.x0 + 240, F, 0.25);
     roomPart(ctx, roomRound(r.x0 + 30, F - 90, 90, 90, 40), '#3a4450', { top: 0, side: 2 }); roomPart(ctx, roomRound(r.x0 + 50, F - 70, 50, 70, 20), '#1a2028', { top: 0 });
     roomPart(ctx, roomRound(r.x0 + 180, F - 80, 110, 80, 2), '#2a3038', { top: 1 }); roomFlat(ctx, r.x0 + 190, F - 70, 50, 26, '#3a5060'); erosSign(ctx, r.x0 + 190, F - 96, 'LOCK');
     roomFlat(ctx, r.x0, F - 30, r.x1 - r.x0, 2, '#5a6a7a');
   },
   trust(ctx, r, F) {  // the Eros Town Trust's office: the service charge's rates, the inspectors' rota, Feld's desk
-    portLamp(ctx, r.x0 + 120, F - 98, 70, 0.3);
+    portCeiling(ctx, r.x0 + 120, F, 0.3);
     roomPart(ctx, roomRound(r.x0 + 20, F - 80, 70, 46, 1), '#e8e0c8', { top: 0 });
     portBoardText(ctx, r.x0 + 26, F - 70, 'AIR   38', '#2a2a2a'); portBoardText(ctx, r.x0 + 26, F - 60, 'HEAT  22', '#2a2a2a'); portBoardText(ctx, r.x0 + 26, F - 50, 'LIGHT 14', '#2a2a2a');
     roomPinboard(ctx, r.x0 + 110, F, 50);
@@ -720,37 +727,37 @@ const PORT_ROOMS = {
     roomFlat(ctx, r.x0, r.top, r.x1 - r.x0, F - r.top, 'rgba(2,4,8,0.55)');
   },
   tradestalls(ctx, r, F) {  // salvage and repair on cloths and racks at the foot of the drop
-    for (const lx of [r.x0 + 60, r.x0 + 200]) portLamp(ctx, lx, F - 98, 60, 0.3);
+    for (const lx of [r.x0 + 60, r.x0 + 200]) portCeiling(ctx, lx, F, 0.3);
     for (let x = r.x0 + 20; x < r.x1 - 80; x += 90) {
       roomPart(ctx, roomRound(x, F - 30, 70, 30, 1), '#4a3a2a', { top: 0.6 }); roomPart(ctx, roomRound(x, F - 80, 70, 40, 1), '#3a3530', { top: 0 });
       for (let k = 0; k < 4; k++) roomDot(ctx, x + 10 + k * 14, F - 34, 3, ['#8a8a7a', '#6a5a4a', '#a08a50', '#5a6a74'][k]);
     }
   },
   desk(ctx, r, F) {  // the agencies' board, nearly empty, and the Old Town traders' desk
-    portLamp(ctx, r.x0 + 90, F - 98, 60, 0.25);
+    portCeiling(ctx, r.x0 + 90, F, 0.25);
     roomPinboard(ctx, r.x0 + 20, F, 60);
     roomPart(ctx, roomRound(r.x0 + 100, F - 40, 70, 40, 1.5), '#5a4a3a', { top: 0, solid: 0.45 });
   },
   strike(ctx, r, F) {  // the Last Strike: the counter, its two stools, sepia holos of the boom on the walls
-    for (const lx of [r.x0 + 80, r.x0 + 220, r.x0 + 340]) portLamp(ctx, lx, F - 98, 60, 0.32);
+    for (const lx of [r.x0 + 80, r.x0 + 220, r.x0 + 340]) portCeiling(ctx, lx, F, 0.32);
     for (const hx of [r.x0 + 40, r.x0 + 130, r.x0 + 220]) { roomPart(ctx, roomRound(hx, F - 80, 60, 36, 1), '#6a5038', { top: 0 }); roomFlat(ctx, hx + 6, F - 74, 48, 24, '#b09060'); }
     roomPart(ctx, roomRound(r.x0 + 120, F - 40, 220, 40, 1.5), '#4a3020', { top: 0, solid: 0.45 }); roomPart(ctx, roomRound(r.x0 + 116, F - 44, 228, 6, 1), '#a07a40', { top: 1.5 });
     for (const sx of [r.x0 + 150, r.x0 + 200]) roomStool(ctx, sx, F, 0);
   },
   bays(ctx, r, F) {  // a patch, not a refit: a bench, a welder, parts on the wall
-    portLamp(ctx, r.x0 + 110, F - 98, 70, 0.3);
+    portCeiling(ctx, r.x0 + 110, F, 0.3);
     roomPart(ctx, roomRound(r.x0 + 30, F - 36, 120, 36, 1), '#3a4048', { top: 0 }); for (let k = 0; k < 6; k++) roomDot(ctx, r.x0 + 40 + k * 18, F - 70, 4, '#6a6a60');
   },
   fence(ctx, r, F) {  // the fence: a glass case of the boom's heirlooms
-    portLamp(ctx, r.x0 + 80, F - 98, 60, 0.32); erosSign(ctx, r.x0 + 30, F - 70, 'BOUGHT & SOLD');
+    portCeiling(ctx, r.x0 + 80, F, 0.32); erosSign(ctx, r.x0 + 30, F - 70, 'BOUGHT & SOLD');
     roomPart(ctx, roomRound(r.x0 + 30, F - 44, 100, 44, 1), '#2a3a44', { top: 0 }); for (let k = 0; k < 5; k++) roomDot(ctx, r.x0 + 44 + k * 18, F - 30, 3, ['#e8c860', '#c8c8d0', '#e8c860', '#a06030', '#c8c8d0'][k]);
   },
   flats(ctx, r, F) {  // the old families' rooms: doors with the boom's brass numbers
-    portLamp(ctx, r.x0 + 90, F - 98, 60, 0.25);
+    portCeiling(ctx, r.x0 + 90, F, 0.25);
     for (let k = 0; k < 3; k++) { const x = r.x0 + 20 + k * 54; roomPart(ctx, roomRound(x, F - 66, 30, 66, 1), '#4a3a30', { top: 0 }); roomDot(ctx, x + 15, F - 56, 3, '#c8a050'); }
   },
   airplant(ctx, r, F) {  // the town's old plant, loud: tanks, a fan housing, pipes both ways; and at its far side the line where the trust's light ends
-    portLamp(ctx, r.x0 + 60, F - 98, 50, 0.3);
+    portCeiling(ctx, r.x0 + 60, F, 0.3); portCeiling(ctx, r.x1 - 30, F, 0.3);  // the trust's last lamp over the line, so the line is lit (#1445)
     roomPart(ctx, roomRound(r.x0 + 20, F - 90, 60, 90, 8), '#3a5048', { top: 0, side: 2 }); roomPart(ctx, roomRound(r.x0 + 90, F - 70, 50, 70, 25), '#2a3a40', { top: 0 });
     roomFlat(ctx, r.x0, F - 94, r.x1 - r.x0, 6, '#4a5a5a'); roomFlat(ctx, r.x0, F - 84, r.x1 - r.x0, 4, '#3a4a4a');
     roomFlat(ctx, r.x1 - 8, F - 100, 4, 100, '#e8d070');
@@ -787,7 +794,7 @@ const PORT_LIVE = {
 // once at the screen's scale `sc` into an image and copied in each frame after, under the room's turn on the curve. Made again when the scale
 // changes or a bay in it opens or shuts (`shut`: whether each of the room's `bays` is open). Null where there is no canvas to
 // draw into (the Node tests), where the room is drawn as it is.
-const PORT_ROOM_IMAGES = new Map();
+const PORT_ROOM_IMAGES = new Map(), PORT_CEILINGS = new Map();  // and its ceiling lamps (portCeiling), by room and bays
 function portRoomImage(rm, r, F, open, sc, shut) {
   if (typeof document === 'undefined') return null;
   const key = `${rm.id}|${sc.toFixed(3)}|${shut}`;
@@ -796,12 +803,28 @@ function portRoomImage(rm, r, F, open, sc, shut) {
     if (PORT_ROOM_IMAGES.size > 48) PORT_ROOM_IMAGES.clear();
     c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * sc); c.height = Math.ceil((F - r.top + HULL.plate) * sc);
     const g = c.getContext('2d'); g.setTransform(sc, 0, 0, sc, -r.x0 * sc, -r.top * sc);
-    roomIn([r], () => { roomShell(g, r); PORT_ROOMS[rm.kind](g, r, F, 0, open); });
+    portCeilingInto = []; roomIn([r], () => { roomShell(g, r); PORT_ROOMS[rm.kind](g, r, F, 0, open); }); PORT_CEILINGS.set(`${rm.id}|${shut}`, portCeilingInto); portCeilingInto = null;
     PORT_ROOM_IMAGES.set(key, c);
   }
   return c;
 }
 
+// How much a port's dark dims the people in it (#1445, owner 2026-12-03: some dimming kept, less than the room's): at night, and in a dark quarter.
+const PORT_PEOPLE_DIM = { night: 0.2, closed: 0.3 };
+// A port room's light (#1445, look.md rule 12), drawn over its contents and under its people: its ceiling lamps (lamps, [x, a] from portCeiling)
+// light it as the burn view's lamps do (rooms.js drawPhaseLight), in cruise's warm colour, as strong as its lamps on the whole; at night the
+// rim's lights go down but the bar's stay up; the closed half is unlit at every hour. The dark here and the dim over the people after them
+// (PORT_PEOPLE_DIM) come to today's dark over the room. Returns the light the people in it take (figures.js personLight), or null for a room
+// with no ceiling lamps, which is left as it was.
+function portRoomLight(g, rm, r, F, hour, lamps, time) {
+  if (!lamps.length || rm.kind === 'well') return null;
+  const box = { x0: r.x0, x1: r.x1, top: F - 100, floor: F }, xs = lamps.map(q => q[0]), gain = lamps.reduce((t, q) => t + q[1], 0) / lamps.length / 0.3;
+  const night = rm.dark || (portDark(hour) && rm.id !== 'bar') ? 1 : 0, dim = rm.dark ? PORT_PEOPLE_DIM.closed : night ? PORT_PEOPLE_DIM.night : 0;
+  const floor = rm.dark ? 1 - (1 - 0.62) / (1 - dim) : 0;  // the closed half's dark with the dim over it as deep as before
+  drawPhaseLight(g, box, { burn: 0, cruise: 1, flip: 0 }, time, night, rm.id === 'bar', null, xs, { glow: { gain }, off: !!rm.dark, floor, resample: true, bare: true });
+  const L = roomLight(box, { burn: 0, cruise: 1, flip: 0 }, night, rm.id === 'bar', xs, { gain });
+  return rm.dark ? { ...L, k: 0 } : L;
+}
 // The view at `planet` into a canvas context g of w by h px: the frame's bar along the top (the section, the berth), the spoke rising to the hub, the
 // rooms on the rim's curve, its outer hull, and Earth going by under it. `time` is ms (performance.now). Text is 12 px or more (#265). Returns where each
 // room was drawn, { id, page, x, y, w, h } in the canvas's px, and each of the port's own people, { who, x, y, w, h }, for a click (#1132, #1103).
@@ -856,25 +879,30 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
     g.save(); g.translate(mid, F - lift); g.rotate(-a); g.translate(-mid, -F);
     g.beginPath(); g.rect(r.x0, r.top, r.x1 - r.x0, F - r.top + HULL.plate); g.clip();  // a room's things stay in its box
     const open = Object.fromEntries(layout.folk.map(f => [f.key, portOpen(f.hours, hour)]));
-    const m = g.getTransform ? g.getTransform() : null, sc = m ? Math.hypot(m.a, m.b) : 0, still = m && portRoomImage(rm, r, F, open, sc, (rm.bays || []).map(k => (open[k] ? 1 : 0)).join(''));
+    const shut = (rm.bays || []).map(k => (open[k] ? 1 : 0)).join(''), m = g.getTransform ? g.getTransform() : null, sc = m ? Math.hypot(m.a, m.b) : 0, still = m && portRoomImage(rm, r, F, open, sc, shut);
     roomIn([r], () => {
       if (still) g.drawImage(still, r.x0, r.top, r.x1 - r.x0, F - r.top + HULL.plate);  // its still picture (portRoomImage), under its turn
-      else { roomShell(g, r); PORT_ROOMS[rm.kind](g, r, F, time / 1000, open); }
+      else { portCeilingInto = []; roomShell(g, r); PORT_ROOMS[rm.kind](g, r, F, time / 1000, open); PORT_CEILINGS.set(`${rm.id}|${shut}`, portCeilingInto); portCeilingInto = null; }
       if (PORT_LIVE[rm.kind]) PORT_LIVE[rm.kind](g, r, F, time / 1000, open);  // and what moves in it; the rooms' own clock is seconds, as the burn view's
+      const L = portRoomLight(g, rm, r, F, hour, PORT_CEILINGS.get(`${rm.id}|${shut}`) || [], time / 1000);  // its ceiling lamps light it (#1445)
       const here = cast.filter(c => portRoomAt(layout, c) === rm.id);
       for (const y of new Set(here.filter(c => c.via === 'car').map(c => portFloor(layout, c.lv)))) portCar(g, layout.well.car, y);  // the car, where it is in the well
       for (const c of here) {  // the people in this room, in their postures (figures.js), each as look gives them; a walk's stride by the ground covered
         const frames = POSTURES[c.name].frames, fps = POSTURES[c.name].fps, frame = c.name === 'walk' ? Math.floor((c.walked || 0) / 10) % frames : fps ? Math.floor(time / 1000 * fps + c.x) % frames : 0;
         const pose = motionApply(c.who, { name: c.name, view: c.view, face: c.face, frame, ...(c.name === 'walk' ? { phase: (c.walked || 0) / 10 / frames } : {}) }, performance.now() / 1000, ((hash(c.who) >>> 0) % 997) / 997, Settings.reduceMotion), y = portFloor(layout, c.lv) - (c.name === 'work' || c.name === 'work-sit' ? 2 : 0);  // through the motion layer (figures.js motionApply, #1444), each on their own timing
-        if (!m) { drawPerson(g, pose, c.x, y, look(c)); continue; }
+        const lk = L ? { ...look(c), light: personLight(c.x, L) } : look(c);  // the room's lamps on them (#1445)
+        if (!m) { drawPerson(g, pose, c.x, y, lk); continue; }
         // upright where they stand, so the burn view's figure images serve (figures.js figKept, which takes no turn): the room's turn is a degree or two
         const at = g.getTransform().transformPoint(new DOMPoint(c.x, y));
         g.save(); g.setTransform(sc, 0, 0, sc, at.x, at.y);
         figSprites = FIG_SPRITE_CACHE;
-        try { drawPerson(g, pose, 0, 0, look(c)); } finally { figSprites = null; g.restore(); }
+        try { drawPerson(g, pose, 0, 0, lk); } finally { figSprites = null; g.restore(); }
       }
-      if (rm.dark) { g.fillStyle = 'rgba(2,4,8,0.62)'; g.fillRect(r.x0, r.top, r.x1 - r.x0, F - r.top); portGlow(g, r, F, hour); }  // the closed half: unlit at every hour, its heaters glowing at the doors (#1424)
-      else if (portDark(hour) && rm.id !== 'bar') { g.fillStyle = 'rgba(2,5,10,0.5)'; g.fillRect(r.x0, r.top, r.x1 - r.x0, F - r.top); }  // the rim's lights down; the bar's stay up
+      // the dark over its people too, less than over the room (#1445; a room with no ceiling lamps dark as before): the closed half unlit at every
+      // hour, its heaters glowing at the doors (#1424); the rim's lights down at night, the bar's up
+      const dim = rm.dark ? (L ? PORT_PEOPLE_DIM.closed : 0.62) : portDark(hour) && rm.id !== 'bar' ? (L ? PORT_PEOPLE_DIM.night : 0.5) : 0;
+      if (dim) { g.fillStyle = `rgba(2,4,8,${dim})`; g.fillRect(r.x0, r.top, r.x1 - r.x0, F - r.top); }
+      if (rm.dark) portGlow(g, r, F, hour);
     });
     g.restore();
   }
