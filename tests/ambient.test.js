@@ -1,0 +1,75 @@
+'use strict';
+
+// Small things move (#1446, look.md rule 13): the shared pieces (rooms.js roomPhase, roomBlink, roomDrip, roomCable, roomFan), every burn room
+// and every port room moving on its own clock, and still on a held one. In plain Node.
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { load } = require('./nodecontext');
+
+const FILES = ['js/data.js', 'js/util.js', 'js/figures.js', 'js/layouts.js', 'js/camera.js', 'js/rooms.js', 'js/shiplife.js', 'js/burnspeed.js'];
+const NAMES = ['roomPhase', 'roomBlink', 'roomDrip', 'roomCable', 'roomFan', 'drawRoom', 'ROOM_DRAW'];
+const api = load(FILES, { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, NAMES);
+const { roomPhase, roomBlink, roomDrip, roomCable, drawRoom, ROOM_DRAW } = api;
+
+// A canvas that records its calls (as tests/livingship.test.js's recorder).
+const recorder = () => { const calls = []; const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : String(k).startsWith('create') ? () => ({ addColorStop() {} }) : String(k) === 'measureText' ? () => ({ width: 10 }) : String(k) === 'getTransform' ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, inverse() { return this; }, multiply() { return this; } }) : (...a) => calls.push([k, ...a])), set: (t, k, v) => { t[k] = v; if (k === 'fillStyle' || k === 'strokeStyle') calls.push([k, v]); return true; } }); return { ctx, calls }; };
+const fills = calls => calls.filter(c => c[0] === 'fillStyle').map(c => c[1]);
+
+test('roomPhase stays in [0, 1) for negative and large times', () => {
+  for (const t of [-1000.3, -1, 0, 0.5, 3, 1e6 + 0.7]) for (const seed of [0, 1, 7.5]) {
+    const p = roomPhase(t, seed, 2.5);
+    assert.ok(p >= 0 && p < 1, `${t}, ${seed}: ${p}`);
+  }
+});
+
+test('roomBlink holds each state at least half a second (no light changes more than twice a second)', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const seen = [];
+    for (let i = 0; i < 20 * 60; i++) { const { ctx, calls } = recorder(); roomBlink(ctx, 0, 0, 1, '#ff0000', i / 60, seed); seen.push(fills(calls)[0]); }
+    let run = 1; const runs = [];
+    for (let i = 1; i < seen.length; i++) { if (seen[i] === seen[i - 1]) run++; else { runs.push(run); run = 1; } }
+    assert.ok(runs.length >= 4, `seed ${seed} blinks`);
+    assert.ok(runs.slice(1).every(n => n >= 30), `seed ${seed}: runs ${runs.slice(1, 10)}`);  // the first run is cut by the window
+  }
+});
+
+test('roomBlink with different seeds is not in step', () => {
+  let differ = 0;
+  for (let i = 0; i < 20 * 60; i++) {
+    const a = recorder(), b = recorder();
+    roomBlink(a.ctx, 0, 0, 1, '#ff0000', i / 60, 1); roomBlink(b.ctx, 0, 0, 1, '#ff0000', i / 60, 2);
+    if (fills(a.calls)[0] !== fills(b.calls)[0]) differ++;
+  }
+  assert.ok(differ > 0.2 * 20 * 60, `${differ} samples differ`);
+});
+
+test('roomDrip swells at the tap, then falls to y + fall and no further', () => {
+  const ys = [];
+  for (let i = 0; i < 6 * 60; i++) { const { ctx, calls } = recorder(); roomDrip(ctx, 10, 50, 8, i / 60, 3); ys.push(calls.find(c => c[0] === 'arc')[2]); }
+  assert.ok(Math.min(...ys) >= 50, 'never above the tap');
+  assert.ok(Math.max(...ys) <= 58 + 1e-9, 'never past the basin');
+  assert.ok(Math.max(...ys) > 56, 'it falls');
+  assert.ok(ys.filter(y => y < 51).length > ys.length * 0.6, 'most of the time it is swelling at the tap');
+});
+
+test('roomCable sways, by no more than 3 units', () => {
+  const at = t => { const { ctx, calls } = recorder(); roomCable(ctx, 0, 0, 60, 0, 6, t, 4); return calls.find(c => c[0] === 'quadraticCurveTo')[1]; };
+  const xs = Array.from({ length: 200 }, (_, i) => at(i / 10));
+  assert.notEqual(at(0), at(2));
+  assert.ok(xs.every(x => Math.abs(x - 30) <= 3 + 1e-9), 'within 3 of the middle');
+});
+
+const CRUISE = { burn: 0, cruise: 1, flip: 0 };
+const RR = { x0: 0, x1: 720, top: 0, floor: 100 };
+const RS = o => ({ w: CRUISE, time: 3, zoom: 1.45, spin: 0, still: false, berths: 6, cargo: 0.5, fuel: 0.5, burning: false, night: 0, asleep: 0, ...o });
+const roomCalls = (id, o) => { const { ctx, calls } = recorder(); drawRoom(ctx, id, RR, RS(o)); return JSON.stringify(calls); };
+
+test("life support's fan blades are drawn as before (roomFan)", () => {
+  const { ctx, calls } = recorder(); drawRoom(ctx, 'lifesupport', RR, RS({ time: 1.3 }));
+  const lines = calls.filter(c => c[0] === 'lineTo');
+  for (const [k, cx] of [[0, 407], [1, 477]]) for (let b = 0; b < 3; b++) {
+    const a = 1.3 * (7 + k) + k + b * 2.094, x = cx + Math.cos(a) * 9.5, y = 75 + Math.sin(a) * 9.5;
+    assert.ok(lines.some(l => Math.abs(l[1] - x) < 1e-6 && Math.abs(l[2] - y) < 1e-6), `fan ${k}, blade ${b}`);
+  }
+});

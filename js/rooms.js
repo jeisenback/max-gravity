@@ -107,6 +107,27 @@ function roomScreen(ctx, x, y, w, h, kind, time, hot = false) {
 }
 const roomDot = (ctx, x, y, r, col) => { ctx.fillStyle = roomTint(col); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
 const roomSeg = (ctx, pts) => { ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p); ctx.stroke(); };
+// The small things that move (#1446, look.md rule 13), each on its own clock from its seed, so no two are in step, and slow: a light holds each
+// state at least half a second. roomPhase is where in its period a piece is.
+const roomFrac = v => v - Math.floor(v);
+const roomPhase = (time, seed, period) => roomFrac((time + seed * 7.31) / period);
+function roomBlink(ctx, x, y, r, col, time, seed, dark = '#24384c') {  // an indicator, lit for part of its period
+  const period = 1.5 + roomFrac(seed * 0.618) * 2.5, duty = 0.4 + roomFrac(seed * 0.377) * 0.2;
+  roomDot(ctx, x, y, r, roomPhase(time, seed, period) < duty ? col : dark);
+}
+function roomDrip(ctx, x, y, fall, time, seed, col = 'rgba(150,200,235,0.9)') {  // a drop swelling at a tap, then falling `fall` to the basin
+  const p = roomPhase(time, seed, 2.5 + roomFrac(seed * 0.618) * 1.5);
+  if (p < 0.85) roomDot(ctx, x, y + 0.4 * p, 0.3 + 0.8 * p / 0.85, col);
+  else { const q = (p - 0.85) / 0.15; roomDot(ctx, x, y + fall * q * q, 1, col); }
+}
+function roomCable(ctx, x0, y0, x1, y1, sag, time, seed, col = '#1c2228') {  // a loop of cable hung between two points, swaying a little
+  const sw = Math.sin(roomPhase(time, seed, 5 + roomFrac(seed * 0.618) * 4) * Math.PI * 2) * 3;
+  ctx.strokeStyle = roomTint(col); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2 + sw, Math.max(y0, y1) + sag * 2, x1, y1); ctx.stroke();
+}
+function roomFan(ctx, cx, cy, len, time, rate, at, col = '#4a5662', lw = 3) {  // a fan's three blades, turning
+  ctx.strokeStyle = roomTint(col); ctx.lineWidth = lw;
+  for (let b = 0; b < 3; b++) { const a = time * rate + at + b * 2.094; roomSeg(ctx, [[cx, cy], [cx + Math.cos(a) * len, cy + Math.sin(a) * len]]); }
+}
 const roomMix = (cols, w) => { const out = [0, 0, 0]; cols.forEach((c, i) => c.forEach((v, j) => { out[j] += v * w[i]; })); return out.map(Math.round); };
 
 // The hold's lamp at the end of its cable (#1042): it hangs from the ceiling, so at the flip it floats on the slack cable no higher than its anchor
@@ -2325,8 +2346,7 @@ function roomLifeSupport(ctx, r, s) {
     const cx = x + 26, cy = F - 25;
     roomDot(ctx, cx, cy, 12, '#141c22');
     roomLive(ctx, s, (ctx, s) => {  // the blades turn (#1123)
-      ctx.strokeStyle = roomTint('#4a5662'); ctx.lineWidth = 3;
-      for (let b = 0; b < 3; b++) { const a = s.time * (7 + k) + k + b * 2.094; roomSeg(ctx, [[cx, cy], [cx + Math.cos(a) * 9.5, cy + Math.sin(a) * 9.5]]); }
+      roomFan(ctx, cx, cy, 9.5, s.time, 7 + k, k);
     });
     ctx.strokeStyle = roomTint('#56626e'); ctx.lineWidth = 0.6; ctx.beginPath();
     for (const g of [-8, -4, 0, 4, 8]) { const h = Math.sqrt(144 - g * g); ctx.moveTo(cx + g, cy - h); ctx.lineTo(cx + g, cy + h); }
