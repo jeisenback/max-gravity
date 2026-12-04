@@ -2402,45 +2402,99 @@ function roomLight(r, w, night, keepsLights, at, glow = {}) {
     spread: spread ? W * spread : Math.min(80, W * 0.3), at,
   };
 }
-// An ellipse's soft fill over the room's box, centred on (x, cy), rx across and sy times that down, its alpha by stops [[at, a]], in colour col.
-// The fill covers the box whatever the lamp, so what is recorded of it is the box's (the tests read a room's own drawing less its light).
-function roomSoft(g, r, x, cy, rx, sy, col, stops) {
-  g.save(); g.transform(1, 0, 0, sy, 0, cy * (1 - sy));
-  const q = g.createRadialGradient(x, cy, 0, x, cy, rx);
-  for (const [f, a] of stops) q.addColorStop(f, `rgba(${col},${Math.max(0, Math.min(1, a))})`);
-  g.fillStyle = q; g.fillRect(r.x0, (r.top - cy * (1 - sy)) / sy, r.x1 - r.x0, (r.floor - r.top) / sy); g.restore();
-}
-// The dark (L, roomLight) over the room's box: toward each end away from the lamps, and toward the ceiling.
-function roomDark(g, r, L) {
-  const W = r.x1 - r.x0, H = r.floor - r.top, gx = g.createLinearGradient(r.x0, 0, r.x1, 0), near = x => Math.min(...L.at.map(l => Math.abs(x - l))) / (W * 0.4);
-  for (let i = 0; i <= 16; i++) gx.addColorStop(i / 16, `rgba(${L.dark},${L.ends * Math.min(1, near(r.x0 + W * i / 16)) ** 1.5})`);
-  g.fillStyle = gx; g.fillRect(r.x0, r.top, W, H);
-  const gy = g.createLinearGradient(0, r.top, 0, r.floor);
-  gy.addColorStop(0, `rgba(${L.dark},${L.ceiling})`); gy.addColorStop(0.55, `rgba(${L.dark},0)`); g.fillStyle = gy; g.fillRect(r.x0, r.top, W, H);
-}
-// The pools (L, roomLight) over the room's box, as light: from each lamp a wash falling off softly down to the floor, a glow round the fitting,
-// and the oval on the floor's strip under it.
-function roomPools(g, r, L) {
-  const H = r.floor - r.top, k = L.k, c = L.pool;
-  for (const x of L.at) {
-    roomSoft(g, r, x, r.top + 4, L.spread * 1.15, H * 1.05 / (L.spread * 1.15), c, [[0, 0.24 * k], [0.45, 0.1 * k], [1, 0]]);
-    roomSoft(g, r, x, r.top + 5, 30, 1, c, [[0, 0.28 * k], [1, 0]]);
-    roomSoft(g, r, x, r.floor - 3, L.spread, 0.12, c, [[0, 0.46 * k], [0.6, 0.18 * k], [1, 0]]);
+// The light map (#1445, look.md rule 10): the light (L, roomLight) at a point of the room, { dark, lit }: lit, how much of the lamps' colour
+// reaches it before L.k (so the night and the damage flicker scale it outside), from each lamp a wash widening softly down to the floor, a glow
+// round the fitting and a brighter strip of floor under it, less what the casters hide of that lamp (roomLampShadow); dark, how deep the room's
+// dark colour is there: toward the ends away from the lamps, toward the ceiling, and a little wherever the lamps do not reach.
+function roomLightAt(r, L, casters, x, y) {
+  const W = r.x1 - r.x0, H = r.floor - r.top, R = L.spread * 1.15, fy = r.top + 4, low = r.floor - H * 0.15;
+  let lit = 0;
+  for (const lx of L.at) {
+    const dx = x - lx, dy = y - fy, down = Math.max(0, Math.min(1, dy / H));
+    let a = 0.6 * Math.exp(-((dx / (R * (0.6 + 0.6 * down))) ** 2)) + 0.4 * Math.exp(-(dx * dx + dy * dy) / 900);
+    if (y > low) a += 0.4 * Math.exp(-((dx / L.spread) ** 2)) * Math.min(1, (y - low) / (H * 0.15));
+    lit += a * (casters.length ? 1 - roomLampShadow(r, casters, lx, x, y) : 1);
   }
+  lit = Math.min(1, lit);
+  const near = Math.min(...L.at.map(l => Math.abs(x - l))) / (W * 0.4), ends = L.ends * Math.min(1, near) ** 1.5;
+  const ceil = L.ceiling * Math.max(0, 1 - (y - r.top) / (H * 0.55)), away = 0.3 * (1 - lit);
+  return { dark: 1 - (1 - ends) * (1 - ceil) * (1 - away), lit };
 }
-// The light drawn once per room, light (roomLight) and scale into an offscreen canvas at the screen's pixels, and then as one image a frame
-// (#932: a frame costs about what it did with the one glow): two layers, the dark (roomDark) and the pools (roomPools) over it, so the flip's
-// pulse dims the pools and not the dark. The light's inputs are rounded (roomLightStep), so a fade or a ramp reuses a few images rather than
-// making one a frame. Where there is no canvas (Node), drawn straight.
-const ROOM_LIGHTS = new Map();
+// The props that cast a shadow (#1445): the bigger standing ones, room by room, each [from, to] as shares of the room's width and its height
+// over the floor. Small props cast none.
+const ROOM_CASTERS = {
+  galley: [[0.25, 0.73, 27], [0.74, 0.96, 34]],  // the mess table, the counter and its stove
+  berths: [[0.02, 0.98, 18]],  // the bottom bunks' frames
+  bridge: [[0.04, 0.2, 34], [0.6, 0.76, 34]],  // the posts' consoles
+  gunnery: [[0.7, 0.9, 34]],
+  hold: [[0.1, 0.42, 40], [0.55, 0.85, 34]],  // the crates on their pallets
+  medbay: [[0.45, 0.85, 26]],  // the cot
+  workshop: [[0.15, 0.6, 30]],  // the bench
+  engine: [[0.3, 0.7, 50]],
+};
+// A room's casters (ROOM_CASTERS) in world x: [{ x0, x1, h }].
+const roomCasters = (id, r) => (ROOM_CASTERS[id] || []).map(([a, b, h]) => ({ x0: r.x0 + (r.x1 - r.x0) * a, x1: r.x0 + (r.x1 - r.x0) * b, h }));
+// How far a prop's shadow on the back wall is thrown past it, a share of its distance from the lamp.
+const ROOM_SHADOW_K = 0.35;
+const roomRamp = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
+// How much of the lamp at lx the casters hide from the point (x, y), 0 to 1: each throws its outline on the floor and up the back wall away from
+// the lamp, past its far side by ROOM_SHADOW_K of the distance, as high as it stands, its edges softer the farther it is from the lamp, and its
+// shadow fainter for a farther lamp. The prop itself is not in its own shadow (its drawing shades it). A lamp over a prop throws to both sides.
+function roomLampShadow(r, casters, lx, x, y) {
+  const up = r.floor - y; let hid = 0;
+  for (const c of casters) {
+    if (x >= c.x0 && x <= c.x1 && up <= c.h) continue;
+    const lo = Math.min(c.x0, c.x0 + (c.x0 - lx) * ROOM_SHADOW_K), hi = Math.max(c.x1, c.x1 + (c.x1 - lx) * ROOM_SHADOW_K);
+    const p = 4 + Math.abs((c.x0 + c.x1) / 2 - lx) * 0.1, d = lx >= c.x0 && lx <= c.x1 ? 0 : Math.min(Math.abs(c.x0 - lx), Math.abs(c.x1 - lx));
+    const across = roomRamp(x, lo - p / 2, lo + p / 2) * (1 - roomRamp(x, hi - p / 2, hi + p / 2)), tall = 1 - roomRamp(up, c.h - p / 2, c.h + p / 2);
+    hid = Math.max(hid, 0.7 * across * tall / (1 + d / 160));
+  }
+  return hid;
+}
+// The light map's grid step, in world units: it is sampled once per cell and drawn smoothly scaled up, so the light is soft.
+const ROOM_MAP_CELL = 4;
+// roomLightAt sampled at the centre of each cell of the room's box: { cols, rows, dark, lit }, row by row.
+function roomLightGrid(r, L, casters) {
+  const cols = Math.ceil((r.x1 - r.x0) / ROOM_MAP_CELL), rows = Math.ceil((r.floor - r.top) / ROOM_MAP_CELL), dark = new Float32Array(cols * rows), lit = new Float32Array(cols * rows);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const p = roomLightAt(r, L, casters, r.x0 + (i + 0.5) * ROOM_MAP_CELL, r.top + (j + 0.5) * ROOM_MAP_CELL);
+    dark[j * cols + i] = p.dark; lit[j * cols + i] = p.lit;
+  }
+  return { cols, rows, dark, lit };
+}
+// How the light map is laid over a room (#1445, approved over the mockup 2026-12-04): the dark (source-over, its depth times dark), the lamps'
+// light (soft-light, so what is near a lamp is lit and warmed rather than washed over, its strength times soft) and a bright core near each
+// lamp (screen, the light squared times core).
+// cap: the most the dark is drawn to, so a room's far ends at night stay readable (look.md rule 12: never black).
+const ROOM_LIGHT_LOOK = { dark: 1.35, soft: 0.9, core: 0.25, cap: 0.88 };
+// The dark's alpha as drawn from the map's (roomLightAt) dark d at the night (0 to 1): deepened by ROOM_LIGHT_LOOK.dark, held under its cap (a
+// little lower by day, so the night is still the darker, #932), and no lighter than floor.
+const roomDarkAlpha = (d, floor, night) => Math.max(floor, Math.min(ROOM_LIGHT_LOOK.cap - 0.08 * (1 - night), d * ROOM_LIGHT_LOOK.dark));
+// The light map drawn once per room, light (roomLight) and scale into an offscreen canvas at the screen's pixels, and then as an image a frame
+// (#932, #1445): three layers, the dark, the lamps' light and its core, so the flip's pulse dims the light and not the dark. The light's
+// inputs are rounded (roomLightStep), so a fade or a ramp reuses a few images rather than making one a frame. The grid (roomLightGrid) is kept
+// too, shared by the three. floor: the least the dark goes to (a port's closed quarter).
+const ROOM_LIGHTS = new Map(), ROOM_GRIDS = new Map();
 const roomLightStep = v => Math.round(v * 32) / 32;
-function roomLightLayer(r, L, px, part) {
-  const key = [part, r.x0, r.x1, r.top, r.floor, px, L.at.join(' '), ...(part === 'dark' ? [L.dark, L.ends, L.ceiling] : [L.pool, L.k, L.spread])].join('|');
+function roomLightLayer(r, L, px, part, casters = [], floor = 0) {
+  const box = [r.x0, r.x1, r.top, r.floor].join(' '), cast = casters.map(c => [c.x0, c.x1, c.h].join(' ')).join(';'), gk = [box, L.at.join(' '), L.spread, L.ends, L.ceiling, cast].join('|');
+  const key = [part, gk, px, floor, part === 'dark' ? L.dark : [L.pool, L.k]].join('|');
   let c = ROOM_LIGHTS.get(key);
   if (!c) {
-    if (ROOM_LIGHTS.size > 32) ROOM_LIGHTS.clear();
+    if (ROOM_LIGHTS.size > 48) ROOM_LIGHTS.clear();
+    if (ROOM_GRIDS.size > 32) ROOM_GRIDS.clear();
+    let grid = ROOM_GRIDS.get(gk);
+    if (!grid) { grid = roomLightGrid(r, L, casters); ROOM_GRIDS.set(gk, grid); }
+    const k = ROOM_LIGHT_LOOK, col = part === 'dark' ? L.dark : L.pool, n = grid.cols * grid.rows;
+    const night = (L.ends - 0.38) / 0.24, a = part === 'dark' ? i => roomDarkAlpha(grid.dark[i], floor, night) :  // the night, from the depth of the ends (roomLight)
+      part === 'soft' ? i => grid.lit[i] * L.k * k.soft : i => grid.lit[i] ** 2 * L.k * k.core;
+    const small = document.createElement('canvas'); small.width = grid.cols; small.height = grid.rows;
+    const sg = small.getContext('2d'), im = sg.createImageData(grid.cols, grid.rows);
+    for (let i = 0; i < n; i++) { im.data[i * 4] = col[0]; im.data[i * 4 + 1] = col[1]; im.data[i * 4 + 2] = col[2]; im.data[i * 4 + 3] = Math.round(255 * Math.max(0, Math.min(1, a(i)))); }
+    sg.putImageData(im, 0, 0);
     c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * px); c.height = Math.ceil((r.floor - r.top) * px);
-    const g = c.getContext('2d'); g.setTransform(px, 0, 0, px, -r.x0 * px, -r.top * px); (part === 'dark' ? roomDark : roomPools)(g, r, L);
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(small, 0, 0, grid.cols * ROOM_MAP_CELL * px, grid.rows * ROOM_MAP_CELL * px);
     ROOM_LIGHTS.set(key, c);
   }
   return c;
@@ -2462,16 +2516,29 @@ function berthReading(r, s) {
   }
   return out;
 }
+// The room's light (#932, #1445), its lamps' fittings and the reading lamps' small pools. o: glow (ROOM_GLOW), small (berthReading), off (the
+// damage flicker: the lamps out, the dark left), casters (roomCasters: the props' shadows), floor (the least the dark goes to) and resample
+// (a room under a turn, the port views: the map drawn under the turn rather than copied on whole pixels) and bare (no fittings drawn). Where there is no canvas (Node), the
+// map is left out.
 function drawPhaseLight(ctx, r, w, time, night, keepsLights, fitted = null, at = roomLamps('', r), o = {}) {
   const lamp = roomMix([[255, 90, 70], [255, 226, 184], [255, 176, 48]], [w.burn, w.cruise, w.flip]), L = roomLight(r, { burn: roomLightStep(w.burn), cruise: roomLightStep(w.cruise), flip: roomLightStep(w.flip) }, roomLightStep(night), keepsLights, at, o.glow);
   if (o.off) L.k = 0;
   const pulse = 1 - w.flip * 0.35 * (0.5 + 0.5 * Math.sin(time * 6)), dim = keepsLights ? 1 : 1 - 0.7 * night, W = r.x1 - r.x0, H = r.floor - r.top;
   ctx.save(); ctx.beginPath(); ctx.rect(r.x0, r.top, W, H); ctx.clip();
   if (typeof document === 'object' && ctx.getTransform) {
-    const m = ctx.getTransform(), px = Math.round(m.a * 1e4) / 1e4, ox = Math.round(m.a * r.x0 + m.e), oy = Math.round(m.d * r.top + m.f);  // drawn on whole pixels, unscaled: a copy, not a resample
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(roomLightLayer(r, L, px, 'dark'), ox, oy); ctx.globalAlpha = pulse; ctx.drawImage(roomLightLayer(r, L, px, 'pools'), ox, oy); ctx.restore();  // the flip's pulse on the pools
-  } else { roomDark(ctx, r, L); ctx.globalAlpha = pulse; roomPools(ctx, r, L); ctx.globalAlpha = 1; }
+    const m = ctx.getTransform(), cs = o.casters || [], fl = o.floor || 0;
+    const parts = [['dark', 'source-over', 1], ...(L.k > 0 ? [['soft', 'soft-light', pulse], ['core', 'screen', pulse]] : [])];
+    if (o.resample) {  // under the room's turn: drawn at the screen's scale, then under the turn
+      const px = Math.round(Math.hypot(m.a, m.b) * 1e4) / 1e4;
+      for (const [part, op, a] of parts) { ctx.globalCompositeOperation = op; ctx.globalAlpha = a; ctx.drawImage(roomLightLayer(r, L, px, part, cs, fl), r.x0, r.top, W, H); }
+    } else {
+      const px = Math.round(m.a * 1e4) / 1e4, ox = Math.round(m.a * r.x0 + m.e), oy = Math.round(m.d * r.top + m.f);  // drawn on whole pixels, unscaled: a copy, not a resample
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+      for (const [part, op, a] of parts) { ctx.globalCompositeOperation = op; ctx.globalAlpha = a; ctx.drawImage(roomLightLayer(r, L, px, part, cs, fl), ox, oy); }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
   ctx.globalCompositeOperation = 'screen';
   for (const p of o.off ? [] : o.small || []) {  // a reading lamp's pool, inside its bunk
     ctx.save(); ctx.beginPath(); ctx.rect(p.at.x, p.at.y, p.at.w, p.at.h); ctx.clip();
@@ -2480,7 +2547,7 @@ function drawPhaseLight(ctx, r, w, time, night, keepsLights, fitted = null, at =
     ctx.fillStyle = g; ctx.fillRect(p.at.x, p.at.y, p.at.w, p.at.h); ctx.restore();
   }
   ctx.globalCompositeOperation = 'source-over';
-  for (const x of at) {
+  for (const x of o.bare ? [] : at) {  // bare: the caller draws its own fittings (the port views)
     const lit = o.off ? '#4a5560' : `rgba(${lamp},${0.4 + 0.6 * dim})`, bay = fitted && fitted.find(q => x >= q.x0 && x <= q.x1);
     if (bay) roomLampFitting(ctx, x, r.top, lit, roomEye(bay)); else roomBox(ctx, x - 12, r.top, 24, 3, lit);
     if (w.flip > 0.05 && !o.off) roomDot(ctx, x, r.top + 3, 3, `rgba(255,176,48,${0.4 + 0.6 * w.flip * (0.5 + 0.5 * Math.sin(time * 6))})`);
@@ -2672,6 +2739,15 @@ function drawRoom(ctx, id, r, s) {
     else for (const f of seats) roomStool(ctx, r.x0 + W * f, r.floor, id === 'medbay' ? 0 : SEAT_FACE[id] || 0);  // a station's chair faces its console (#933); the medbay's is a stool
   }));
   if (marked) drawDamage(ctx, r, s);
-  drawPhaseLight(ctx, r, s.w, s.time, s.night, id === 'bridge' || id === 'engine', LAMP_FITTED.includes(id) ? roomBays(r, s.well) : null, roomLamps(id, r),
-    { glow: id === 'galley' && s.spirits ? GALLEY_SPIRITS : ROOM_GLOW[id], small: id === 'berths' ? berthReading(r, s) : [], off: marked && s.damage.severe && Math.floor(s.time * 11) % 4 === 0 });  // severe damage: the lamp flickers
+  drawPhaseLight(ctx, r, s.w, s.time, s.night, roomKeepsLights(id), LAMP_FITTED.includes(id) ? roomBays(r, s.well) : null, roomLamps(id, r),
+    { glow: roomGlowOf(id, s), small: id === 'berths' ? berthReading(r, s) : [], off: marked && s.damage.severe && Math.floor(s.time * 11) % 4 === 0, casters: roomCasters(id, r) });  // severe damage: the lamp flickers
+}
+// The rooms that keep their lights at night, and a room's glow (ROOM_GLOW; the galley's warmer with the crew in good spirits).
+const roomKeepsLights = id => id === 'bridge' || id === 'engine';
+const roomGlowOf = (id, s) => (id === 'galley' && s.spirits ? GALLEY_SPIRITS : ROOM_GLOW[id]);
+// A room's light as drawRoom draws it (roomLight, its inputs rounded as drawPhaseLight rounds them), before the damage flicker: what lights the
+// people in it (figures.js personLight, #1445).
+function roomLightOf(id, r, s) {
+  const w = s.w;
+  return roomLight(r, { burn: roomLightStep(w.burn), cruise: roomLightStep(w.cruise), flip: roomLightStep(w.flip) }, roomLightStep(s.night), roomKeepsLights(id), roomLamps(id, r), roomGlowOf(id, s));
 }

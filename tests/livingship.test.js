@@ -1267,6 +1267,7 @@ test('each bunk column\'s end toward the eye is one frame in depth: its back pos
     }
   }
 });
+const mapApi = load(['js/data.js', 'js/util.js', 'js/figures.js', 'js/layouts.js', 'js/camera.js', 'js/rooms.js'], { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['roomLight', 'roomLightAt']);
 test('the bridge\'s and the berths\' ceiling lamps are fittings: a plate on the ceiling\'s sliver, the housing, the lit lens and its guard (#1024)', () => {
   for (const id of ['bridge', 'berths']) for (const pr of [0.02, 0.3, 0.5]) {
     const r = layoutBox(LAYOUTS.freighter, id), W = r.x1 - r.x0, { ctx, calls } = recorder();
@@ -1297,8 +1298,9 @@ test('the bridge\'s and the berths\' ceiling lamps are fittings: a plate on the 
   }
   const lights = recorder(); lights.ctx.createRadialGradient = (...a) => { lights.calls.push(['createRadialGradient', ...a]); return { addColorStop() {} }; };
   drawPhaseLight(lights.ctx, r, phaseWeights(0.3), 3, 0, true, box.roomBays(r, FW), box.roomLamps('bridge', r));
-  const glow = [...new Set(lights.calls.filter(q => q[0] === 'createRadialGradient').map(q => q[1]))], guards = lights.calls.filter(q => q[0] === 'strokeRect' && q[3] === 21).map(q => q[1] + 10.5);
-  assert.deepEqual(glow.map(Math.round), Array.from(box.roomLamps('bridge', r), Math.round), 'each lamp\'s light from where its fitting is'); assert.deepEqual(guards.map(Math.round), glow.map(Math.round), 'and its fitting there');
+  const guards = lights.calls.filter(q => q[0] === 'strokeRect' && q[3] === 21).map(q => q[1] + 10.5), L = mapApi.roomLight(r, phaseWeights(0.3), 0, true, box.roomLamps('bridge', r)), lit = x => mapApi.roomLightAt(r, L, [], x, r.floor - 4).lit;
+  assert.deepEqual(guards.map(Math.round), Array.from(box.roomLamps('bridge', r), Math.round), 'a fitting at each lamp');
+  for (const x of guards) assert.ok(lit(x) > lit(x - 40) && lit(x) > lit(x + 40), `the light map brightest under the fitting at ${x} (#1445)`);
 });
 test('someone eating alone sits on the edge of the first bunk (#933)', () => {
   const api = load(['js/data.js', 'js/util.js', 'js/figures.js', 'js/layouts.js', 'js/camera.js', 'js/rooms.js', 'js/shiplife.js'], { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['routineTarget', 'roomAt', 'posture']);

@@ -1,0 +1,170 @@
+'use strict';
+
+// Lamps light the room (#1445, look.md rule 12), in the page: people stay brighter than what is behind them, lit or in the dark; the light
+// map is kept as images and not made again a frame; the damage flicker leaves people's light alone.
+
+const { test, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { open, closeBrowser } = require('./helpers');
+
+after(closeBrowser);
+
+const luma = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+
+// A room drawn on its own canvas at twice the world's scale, then a person standing at x in it with the light the room gives them: the mean
+// colour of their torso, and of what is behind it with nobody there.
+const kit = () => {
+  const K = 2, lay = LAYOUTS.freighter, W = lay.width, FW = { x0: (lay.well.x - lay.well.w / 2) * W, x1: (lay.well.x + lay.well.w / 2) * W };
+  const S = o => ({ w: o.w || { burn: 0, cruise: 1, flip: 0 }, time: 3, zoom: 1.17, spin: 0, still: true, berths: 12, cargo: 0.5, torpedoes: 2, fuel: 0.5, burning: true,
+    night: o.night || 0, asleep: 0, well: FW, damage: { marks: new Set(), severe: false }, patient: false, headIn: false });
+  window.standIn = (id, f, o = {}) => {
+    const r = layoutBox(lay, id), x = r.x0 + (r.x1 - r.x0) * f, s = S(o), c = document.createElement('canvas');
+    c.width = Math.round((r.x1 - r.x0) * K); c.height = Math.round((r.floor - r.top) * K);
+    const g = c.getContext('2d'); g.setTransform(K, 0, 0, K, -r.x0 * K, -r.top * K); drawRoom(g, id, r, s);
+    const mean = (x0, y0, x1, y1) => {
+      const d = g.getImageData(Math.round((x0 - r.x0) * K), Math.round((y0 - r.top) * K), Math.round((x1 - x0) * K), Math.round((y1 - y0) * K)).data, out = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) { out[0] += d[i]; out[1] += d[i + 1]; out[2] += d[i + 2]; }
+      return out.map(v => v / (d.length / 4));
+    };
+    const light = personLight(x, roomLightOf(id, r, s)), box = [x - 2, r.floor - 52, x + 2, r.floor - 40], behind = mean(...box);
+    drawPerson(g, { name: 'stand', frame: 0, face: 1, view: 'front' }, x, r.floor, { color: '#4a7090', light });
+    return { behind, torso: mean(...box), light };
+  };
+};
+
+test('a person is brighter than what is behind them, near a lamp and at the far end, by day and at night (#1445)', async () => {
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  await ev(kit);
+  const r = await ev(() => ['galley', 'berths', 'head'].flatMap(id => [0.06, 0.5, 0.94].flatMap(f => [0, 1].map(night => ({ id, f, night, ...standIn(id, f, { night }) })))));
+  for (const q of r) assert.ok(luma(q.torso) > luma(q.behind) + 8, `${q.id} at ${q.f}, night ${q.night}: the torso (${q.torso.map(Math.round)}) over what is behind (${q.behind.map(Math.round)})`);
+  assert.ok(r.some(q => q.light.warm > 0) && r.some(q => q.light.cast !== 0), 'some of them warmed and casting');
+  await done();
+});
+
+test('the light map is kept as images: a second frame makes none (#1445)', async () => {
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  const r = await ev(() => {
+    startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+    const st = G.state; st.tutorial = null; st.story.next = 1e9;
+    sail(); while (G.dialog) finishEvent(); tryBurn(); enterTransit(); const t = G.transit; t.times = []; t.event = null; G.dialog = null;
+    t.lifeOffered = { before: true, m1: true, m2: true, m3: true, after: true }; t.left = t.total * 0.7;
+    render(); const a = [ROOM_LIGHTS.size, ROOM_GRIDS.size]; render(); render();
+    return { a, b: [ROOM_LIGHTS.size, ROOM_GRIDS.size] };
+  });
+  assert.ok(r.a[0] > 0, 'the rooms drew their maps');
+  assert.deepEqual(r.b, r.a, 'and the next frames reused them');
+  await done();
+});
+
+test('the damage flicker puts a room\'s lamps out but not the light on the people in it (#1445)', async () => {
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  await ev(kit);
+  const r = await ev(() => {
+    const lay = LAYOUTS.freighter, id = 'galley', q = layoutBox(lay, id), base = { w: { burn: 0, cruise: 1, flip: 0 }, night: 0, still: false, spirits: false };
+    const lit = roomLightOf(id, q, { ...base, time: 0, damage: { marks: new Set([id]), severe: true } }), out = roomLightOf(id, q, { ...base, time: 1 / 11, damage: { marks: new Set([id]), severe: true } });
+    return { same: JSON.stringify(lit) === JSON.stringify(out), x: personLight(q.x0 + 20, lit) };
+  });
+  assert.ok(r.same && r.x.warm > 0, 'the people\'s light does not follow the flicker');
+  await done();
+});
+
+// The ports (#1445): each room's ceiling lamps (portview.js portCeiling) light it through the same light map, drawn over its contents and under
+// its people; a port's night and the closed half dim the people less than the room.
+const portKit = () => {
+  window.portAt = (planet, sys, hour, pan, people = true) => {
+    const st = G.state; st.systemId = sys; st.planet = planet; UI.planet = currentPlanet(); G.mode = 'landed'; G.portHour = hour; G.portWalkers = null;
+    const p = currentPlanet(), layout = portLayout(p, st), now = portViewNow(p, layout), c = document.createElement('canvas'); c.width = 1280; c.height = 800;
+    const g = c.getContext('2d'), cam = portCamera(layout, 1280, 800, pan), boxes = drawPortView(g, 1280, 800, layout, 1000, hour, people ? now.cast : [], now.look, cam);
+    const mean = (x0, y0, x1, y1) => { const d = g.getImageData(Math.round(x0), Math.round(y0), Math.max(1, Math.round(x1 - x0)), Math.max(1, Math.round(y1 - y0))).data, out = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) { out[0] += d[i]; out[1] += d[i + 1]; out[2] += d[i + 2]; } return out.map(v => v / (d.length / 4)); };
+    return { boxes, mean, zoom: cam.zoom, layout };
+  };
+};
+const startPort = () => { startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent(); G.state.story.next = 1e9; G.state.tutorial = null; };
+
+test('a port room is lit from its ceiling lamps, brighter under them than at its far end, and the light stays in its box (#1445)', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(portKit); await ev(startPort);
+  const r = await ev(() => {
+    const v = portAt('Earth', 'earth', 14, 0), bar = v.boxes.find(b => b.id === 'bar'), rm = v.layout.rooms.find(q => q.id === 'bar');
+    const lamps = [...PORT_ROOM_IMAGES.entries()].filter(([k]) => k.startsWith('bar|')).map(([, c]) => c.lamps)[0], X = x => bar.x + (x - rm.x0) * v.zoom;
+    const under = v.mean(X(lamps[0][0]) - 4, bar.y + 20, X(lamps[0][0]) + 4, bar.y + 30), end = v.mean(bar.x + 2, bar.y + 20, bar.x + 10, bar.y + 30);
+    const real = drawPhaseLight; window.drawPhaseLight = () => {}; let off; try { off = portAt('Earth', 'earth', 14, 0); } finally { window.drawPhaseLight = real; }
+    const above = [bar.x + bar.w / 2 - 4, bar.y + bar.h + 40, bar.x + bar.w / 2 + 4, bar.y + bar.h + 44];  // under the rim, outside every room
+    return { lamps: lamps.length, under, end, above: v.mean(...above), aboveOff: off.mean(...above), inside: v.mean(bar.x + 2, bar.y + 20, bar.x + 10, bar.y + 30), insideOff: off.mean(bar.x + 2, bar.y + 20, bar.x + 10, bar.y + 30) };
+  });
+  assert.ok(r.lamps > 0, 'the bar has its ceiling lamps');
+  assert.ok(luma(r.under) > luma(r.end), `under a lamp (${r.under.map(Math.round)}) brighter than the end (${r.end.map(Math.round)})`);
+  assert.deepEqual(r.above.map(Math.round), r.aboveOff.map(Math.round), 'nothing of the light outside the rooms');
+  assert.notDeepEqual(r.inside.map(Math.round), r.insideOff.map(Math.round), 'and the light in it');
+  await done();
+});
+
+test('in a port at night and in the closed half, people are dimmed but stay brighter than what is behind them (#1445, owner 2026-12-03)', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(portKit); await ev(startPort);
+  const r = await ev(() => {
+    const seen = (planet, sys, hour, pan) => {
+      const v = portAt(planet, sys, hour, pan), bg = portAt(planet, sys, hour, pan, false), out = [];
+      for (const b of v.boxes) if (b.head && b.head.x > 20 && b.head.x < 1260 && !b.head.id.startsWith('patron:')) {  // not at the bar's counter, whose lamps are brighter than anyone by design
+        const x = b.head.x, y = b.head.y + 48 * v.zoom, box = [x - 2 * v.zoom, y, x + 2 * v.zoom, y + 8 * v.zoom];
+        out.push({ id: b.head.id, torso: v.mean(...box), behind: bg.mean(...box) });
+      }
+      return out;
+    };
+    return { night: seen('Eros Old Town', 'eros', 22, 0), closed: seen('Eros Old Town', 'eros', 14, 1960 - 1280 / 1.4 / 2), day: seen('Eros Old Town', 'eros', 14, 0) };
+  });
+  for (const [k, list] of Object.entries(r)) {
+    assert.ok(list.length > 0, `${k}: people in view`);
+    for (const q of list) assert.ok(luma(q.torso) > luma(q.behind), `${k}: ${q.id}'s torso (${q.torso.map(Math.round)}) over what is behind (${q.behind.map(Math.round)})`);
+  }
+  const both = r.night.filter(q => r.day.some(d => d.id === q.id));
+  assert.ok(both.some(q => luma(q.torso) < luma(r.day.find(d => d.id === q.id).torso)), 'and dimmed at night against by day');
+  await done();
+});
+
+test('only a port room\'s ceiling lamps light it: each room lists them inside its box, and the air plant lights its line (#1445)', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(portKit); await ev(startPort);
+  const r = await ev(() => {
+    const out = [];
+    const real = drawPhaseLight;
+    for (const [pl, sy] of [['Earth', 'earth'], ['Eros Old Town', 'eros']]) for (const pan of [0, 900, 1700]) {
+      const lit = []; window.drawPhaseLight = (g, r, w, t, n, k, f, at, o) => { lit.push({ r, at: [...at] }); return real(g, r, w, t, n, k, f, at, o); };
+      let v; try { v = portAt(pl, sy, 14, pan); } finally { window.drawPhaseLight = real; }
+      for (const q of lit) { const rm = v.layout.rooms.find(m => m.x0 === q.r.x0 && m.x1 === q.r.x1 && !m.dark); if (rm) out.push({ id: rm.id, kind: rm.kind, n: q.at.length, inside: q.at.every(x => x >= rm.x0 && x <= rm.x1) }); }
+    }
+    return out;
+  });
+  assert.ok(r.every(q => q.inside), 'every ceiling lamp in its room');
+  assert.ok(r.filter(q => q.n > 0).length >= 8, 'and most rooms have them');
+  assert.equal(r.find(q => q.kind === 'airplant').n, 2, 'the air plant\'s second lamp over the line');
+  await done();
+});
+
+test('back at a port after another, each room is lit from its own lamps (review of #1445)', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(portKit); await ev(startPort);
+  const r = await ev(() => {
+    const real = drawPhaseLight, seen = [];
+    const visit = (pl, sy) => { const lit = []; window.drawPhaseLight = (g, r, w, t, n, k, f, at, o) => { lit.push({ x0: r.x0, x1: r.x1, at: [...at] }); return real(g, r, w, t, n, k, f, at, o); }; try { portAt(pl, sy, 14, 0); } finally { window.drawPhaseLight = real; } return lit; };
+    const first = visit('Earth', 'earth'); visit('Ceres Station', 'ceres'); visit('Eros Old Town', 'eros'); const back = visit('Earth', 'earth');
+    return { first, back };
+  });
+  assert.deepEqual(r.back, r.first, 'the Ring lit as on the first visit');
+  for (const q of r.back) assert.ok(q.at.every(x => x >= q.x0 && x <= q.x1), 'every lamp in its room');
+  await done();
+});
+
+test('the closed half dims its people less than its street (review of #1445, owner 2026-12-03)', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(portKit); await ev(startPort);
+  const r = await ev(() => {
+    const fills = [], desc = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'fillStyle');
+    Object.defineProperty(CanvasRenderingContext2D.prototype, 'fillStyle', { configurable: true, get() { return desc.get.call(this); }, set(v) { fills.push(String(v)); desc.set.call(this, v); } });
+    try { portAt('Eros Old Town', 'eros', 14, 1960 - 1280 / 1.4 / 2); } finally { Object.defineProperty(CanvasRenderingContext2D.prototype, 'fillStyle', desc); }
+    return { full: fills.filter(f => f.replace(/ /g, '') === 'rgba(2,4,8,0.62)').length, people: fills.filter(f => f.replace(/ /g, '') === `rgba(2,4,8,${PORT_PEOPLE_DIM.closed})`).length };
+  });
+  assert.equal(r.full, 0, 'not today\'s dark over everyone');
+  assert.ok(r.people > 0, 'the lighter dim over its people');
+  await done();
+});
