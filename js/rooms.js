@@ -2420,6 +2420,37 @@ function roomLightAt(r, L, casters, x, y) {
   const ceil = L.ceiling * Math.max(0, 1 - (y - r.top) / (H * 0.55)), away = 0.15 * (1 - lit);
   return { dark: 1 - (1 - ends) * (1 - ceil) * (1 - away), lit };
 }
+// The props that cast a shadow (#1445): the bigger standing ones, room by room, each [from, to] as shares of the room's width and its height
+// over the floor. Small props cast none.
+const ROOM_CASTERS = {
+  galley: [[0.25, 0.73, 27], [0.74, 0.96, 34]],  // the mess table, the counter and its stove
+  berths: [[0.02, 0.98, 18]],  // the bottom bunks' frames
+  bridge: [[0.04, 0.2, 34], [0.6, 0.76, 34]],  // the posts' consoles
+  gunnery: [[0.7, 0.9, 34]],
+  hold: [[0.1, 0.42, 40], [0.55, 0.85, 34]],  // the crates on their pallets
+  medbay: [[0.45, 0.85, 26]],  // the cot
+  workshop: [[0.15, 0.6, 30]],  // the bench
+  engine: [[0.3, 0.7, 50]],
+};
+// A room's casters (ROOM_CASTERS) in world x: [{ x0, x1, h }].
+const roomCasters = (id, r) => (ROOM_CASTERS[id] || []).map(([a, b, h]) => ({ x0: r.x0 + (r.x1 - r.x0) * a, x1: r.x0 + (r.x1 - r.x0) * b, h }));
+// How far a prop's shadow on the back wall is thrown past it, a share of its distance from the lamp.
+const ROOM_SHADOW_K = 0.35;
+const roomRamp = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
+// How much of the lamp at lx the casters hide from the point (x, y), 0 to 1: each throws its outline on the floor and up the back wall away from
+// the lamp, past its far side by ROOM_SHADOW_K of the distance, as high as it stands, its edges softer the farther it is from the lamp, and its
+// shadow fainter for a farther lamp. The prop itself is not in its own shadow (its drawing shades it). A lamp over a prop throws to both sides.
+function roomShadow(r, casters, lx, x, y) {
+  const up = r.floor - y; let hid = 0;
+  for (const c of casters) {
+    if (x >= c.x0 && x <= c.x1 && up <= c.h) continue;
+    const lo = Math.min(c.x0, c.x0 + (c.x0 - lx) * ROOM_SHADOW_K), hi = Math.max(c.x1, c.x1 + (c.x1 - lx) * ROOM_SHADOW_K);
+    const p = 4 + Math.abs((c.x0 + c.x1) / 2 - lx) * 0.1, d = lx >= c.x0 && lx <= c.x1 ? 0 : Math.min(Math.abs(c.x0 - lx), Math.abs(c.x1 - lx));
+    const across = roomRamp(x, lo - p / 2, lo + p / 2) * (1 - roomRamp(x, hi - p / 2, hi + p / 2)), tall = 1 - roomRamp(up, c.h - p / 2, c.h + p / 2);
+    hid = Math.max(hid, 0.7 * across * tall / (1 + d / 160));
+  }
+  return hid;
+}
 // The light map's grid step, in world units: it is sampled once per cell and drawn smoothly scaled up, so the light is soft.
 const ROOM_MAP_CELL = 4;
 // roomLightAt sampled at the centre of each cell of the room's box: { cols, rows, dark, lit }, row by row.

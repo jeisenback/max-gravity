@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 const { load } = require('./nodecontext');
 
 const FILES = ['js/data.js', 'js/util.js', 'js/figures.js', 'js/layouts.js', 'js/camera.js', 'js/rooms.js'];
-const NAMES = ['roomLight', 'roomLamps', 'ROOM_GLOW', 'GALLEY_SPIRITS', 'roomMix', 'roomLightAt', 'roomLightGrid', 'ROOM_MAP_CELL'];
+const NAMES = ['roomLight', 'roomLamps', 'ROOM_GLOW', 'GALLEY_SPIRITS', 'roomMix', 'roomLightAt', 'roomLightGrid', 'ROOM_MAP_CELL', 'roomShadow', 'roomCasters', 'ROOM_CASTERS'];
 const api = load(FILES, { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, NAMES);
-const { roomLight, roomLamps, ROOM_GLOW, GALLEY_SPIRITS, roomMix, roomLightAt, roomLightGrid, ROOM_MAP_CELL } = api;
+const { roomLight, roomLamps, ROOM_GLOW, GALLEY_SPIRITS, roomMix, roomLightAt, roomLightGrid, ROOM_MAP_CELL, roomShadow, roomCasters, ROOM_CASTERS } = api;
 
 const r = { x0: 0, x1: 480, top: 0, floor: 100 }, at = roomLamps('', r);
 const cruise = { burn: 0, cruise: 1, flip: 0 };
@@ -67,4 +67,49 @@ test('roomLightGrid samples at cell centres', () => {
   assert.equal(g.cols, 480 / ROOM_MAP_CELL); assert.equal(g.rows, 100 / ROOM_MAP_CELL);
   assert.ok(Math.abs(g.lit[2 * g.cols + 5] - roomLightAt(r, L, [], 5.5 * ROOM_MAP_CELL, 2.5 * ROOM_MAP_CELL).lit) < 1e-6);
   assert.ok(Math.abs(g.dark[2 * g.cols + 5] - roomLightAt(r, L, [], 5.5 * ROOM_MAP_CELL, 2.5 * ROOM_MAP_CELL).dark) < 1e-6);
+});
+
+const box = { x0: 200, x1: 240, h: 30 };
+
+test('roomShadow far side only', () => {
+  assert.ok(roomShadow(r, [box], 160, 260, 98) > 0.3, 'behind the caster, away from the lamp');
+  assert.equal(roomShadow(r, [box], 160, 180, 98), 0, 'on the lamp\'s side');
+  assert.ok(roomShadow(r, [box], 280, 180, 98) > 0.3, 'a lamp on the right casts to the left');
+  assert.equal(roomShadow(r, [box], 280, 260, 98), 0);
+});
+
+test('roomShadow up the back wall', () => {
+  assert.ok(roomShadow(r, [box], 160, 250, 75) > roomShadow(r, [box], 160, 250, 30));
+});
+
+test('roomShadow soft edge', () => {
+  let prev = roomShadow(r, [box], 160, 244, 98), rose = false;
+  for (let x = 246; x <= 300; x += 2) {
+    const v = roomShadow(r, [box], 160, x, 98);
+    assert.ok(Math.abs(v - prev) <= 0.25, `step ${v - prev} at ${x}`);
+    if (v < prev) rose = true; prev = v;
+  }
+  assert.ok(rose && prev === 0, 'it fades out past the shadow');
+});
+
+test('roomShadow lamp above caster', () => {
+  for (let x = 2; x < 480; x += 6) for (let y = 2; y < 100; y += 6) assert.ok(Number.isFinite(roomShadow(r, [box], 220, x, y)));
+  for (const d of [4, 8, 12]) assert.ok(Math.abs(roomShadow(r, [box], 220, 200 - d, 98) - roomShadow(r, [box], 220, 240 + d, 98)) < 1e-9, 'both sides alike');
+  assert.equal(roomShadow(r, [{ x0: 200, x1: 240, h: 120 }], 220, 300, 50) >= 0, true, 'a caster taller than the lamp');
+});
+
+test('roomShadow farther lamp fainter', () => {
+  const c = { x0: 300, x1: 340, h: 30 };
+  assert.ok(roomShadow(r, [c], 100, 345, 98) < roomShadow(r, [c], 260, 345, 98));
+  assert.ok(roomShadow(r, [c], 100, 345, 98) > 0);
+});
+
+test('roomLightAt with casters', () => {
+  assert.ok(roomLightAt(r, L, [box], 260, 98).lit < roomLightAt(r, L, [], 260, 98).lit);
+  assert.equal(roomLightAt(r, L, [box], 180, 98).lit, roomLightAt(r, L, [], 180, 98).lit);
+});
+
+test('roomCasters in world x for every room with casters', () => {
+  for (const id of Object.keys(ROOM_CASTERS)) for (const c of roomCasters(id, r)) assert.ok(c.x0 >= r.x0 && c.x1 <= r.x1 && c.x0 < c.x1 && c.h > 0 && c.h < 100, id);
+  assert.equal(roomCasters('nowhere', r).length, 0);
 });

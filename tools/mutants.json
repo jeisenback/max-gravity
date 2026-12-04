@@ -202,5 +202,11 @@
     "file": "js/figures.js",
     "find": "  if (s.from && now - s.at < s.dur) {",
     "replace": "  if (s.from && now - s.at < 0) {"
+  },
+  {
+    "name": "light-shadow-toward-lamp",
+    "file": "js/rooms.js",
+    "find": "    const lo = Math.min(c.x0, c.x0 + (c.x0 - lx) * ROOM_SHADOW_K), hi = Math.max(c.x1, c.x1 + (c.x1 - lx) * ROOM_SHADOW_K);",
+    "replace": "    const lo = Math.min(c.x0, c.x0 + (lx - c.x0) * ROOM_SHADOW_K), hi = Math.max(c.x1, c.x1 + (lx - c.x1) * ROOM_SHADOW_K);"
   }
 ]
