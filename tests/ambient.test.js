@@ -87,3 +87,38 @@ test("the airlock's standby light is off while the lock is lit (nothing else in 
   assert.equal(new Set(times.map(time => roomCalls('airlock', { time, lock: lit }))).size, 1, 'lit: the same at every time');
   assert.ok(new Set(times.map(time => roomCalls('airlock', { time }))).size > 1, 'idle: it blinks');
 });
+
+// The ports (portview.js PORT_LIVE): every room but the pad outside has something moving, on its own clock.
+const port = load([...FILES, 'js/portview.js'], { G: {}, Settings: { reduceMotion: false }, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['PORT_LAYOUTS', 'PORT_ROOMS', 'PORT_LIVE']);
+const portRooms = () => {  // the first room of each kind, as drawPortView boxes it
+  const out = new Map();
+  for (const lay of Object.values(port.PORT_LAYOUTS)) for (const rm of lay.rooms) {
+    if (out.has(rm.kind)) continue;
+    const F = lay.levels[rm.level];
+    out.set(rm.kind, { r: { x0: rm.x0, x1: rm.x1, top: lay.levels[rm.to !== undefined ? rm.to : rm.level] - 100, floor: F, levels: lay.levels, well: lay.well, bays: rm.bays }, F, keys: lay.folk.map(f => f.key) });
+  }
+  return out;
+};
+const liveCalls = (kind, { r, F }, time, open) => { const { ctx, calls } = recorder(); port.PORT_LIVE[kind](ctx, r, F, time, open); return JSON.stringify(calls); };
+const TIMES = Array.from({ length: 25 }, (_, i) => i / 2);
+
+test('every port room but the pad outside has something moving', () => {
+  const rooms = portRooms();
+  for (const kind of Object.keys(port.PORT_ROOMS)) {
+    if (kind === 'pad') continue;
+    assert.ok(port.PORT_LIVE[kind], `${kind} has its live drawing`);
+    const q = rooms.get(kind), open = Object.fromEntries(q.keys.map(k => [k, true]));
+    assert.ok(new Set(TIMES.map(t => liveCalls(kind, q, t, open))).size > 1, `${kind} moves`);
+  }
+});
+
+test('the stalls move at night with every stall shut (the cable over them)', () => {
+  const q = portRooms().get('stalls'), shut = Object.fromEntries(q.keys.map(k => [k, false]));
+  assert.ok(new Set(TIMES.map(t => liveCalls('stalls', q, t, shut))).size > 1);
+});
+
+test("a shut bay's fittings hold still: the market's repair bay shut has no soldering lamp", () => {
+  const q = portRooms().get('market'), lamp = /rgba\(255,220,160/;
+  assert.ok(TIMES.some(t => lamp.test(liveCalls('market', q, t, { repairer: true }))), 'open: it flickers');
+  assert.ok(TIMES.every(t => !lamp.test(liveCalls('market', q, t, { repairer: false }))), 'shut: none');
+});
