@@ -2407,7 +2407,7 @@ function roomLight(r, w, night, keepsLights, at, glow = {}) {
 // round the fitting and a brighter strip of floor under it, less what the casters hide of that lamp (roomLampShadow); dark, how deep the room's
 // dark colour is there: toward the ends away from the lamps, toward the ceiling, and a little wherever the lamps do not reach.
 function roomLightAt(r, L, casters, x, y) {
-  const W = r.x1 - r.x0, H = r.floor - r.top, R = L.spread * 1.6, fy = r.top + 4, low = r.floor - H * 0.15;
+  const W = r.x1 - r.x0, H = r.floor - r.top, R = L.spread * 1.15, fy = r.top + 4, low = r.floor - H * 0.15;
   let lit = 0;
   for (const lx of L.at) {
     const dx = x - lx, dy = y - fy, down = Math.max(0, Math.min(1, dy / H));
@@ -2417,7 +2417,7 @@ function roomLightAt(r, L, casters, x, y) {
   }
   lit = Math.min(1, lit);
   const near = Math.min(...L.at.map(l => Math.abs(x - l))) / (W * 0.4), ends = L.ends * Math.min(1, near) ** 1.5;
-  const ceil = L.ceiling * Math.max(0, 1 - (y - r.top) / (H * 0.55)), away = 0.15 * (1 - lit);
+  const ceil = L.ceiling * Math.max(0, 1 - (y - r.top) / (H * 0.55)), away = 0.3 * (1 - lit);
   return { dark: 1 - (1 - ends) * (1 - ceil) * (1 - away), lit };
 }
 // The props that cast a shadow (#1445): the bigger standing ones, room by room, each [from, to] as shares of the room's width and its height

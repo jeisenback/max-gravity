@@ -51,7 +51,7 @@ test('roomLightAt lamps out stays readable', () => {
   const out = { ...L, k: 0 };
   for (let x = 2; x < 480; x += 12) for (let y = 2; y < 100; y += 12) {
     const a = roomLightAt(r, out, [], x, y), b = roomLightAt(r, L, [], x, y);
-    assert.ok(a.dark <= Math.min(0.85, L.ends + L.ceiling) + 1e-9, `${a.dark} at ${x},${y}`);
+    assert.ok(a.dark <= 0.85, `${a.dark} at ${x},${y}`);
     assert.equal(a.lit, b.lit, 'k is applied outside');
   }
 });
@@ -106,7 +106,8 @@ test('roomLampShadow farther lamp fainter', () => {
 
 test('roomLightAt with casters', () => {
   assert.ok(roomLightAt(r, L, [box], 260, 98).lit < roomLightAt(r, L, [], 260, 98).lit);
-  assert.equal(roomLightAt(r, L, [box], 180, 98).lit, roomLightAt(r, L, [], 180, 98).lit);
+  const one = { ...L, at: [160] };
+  assert.equal(roomLightAt(r, one, [box], 180, 98).lit, roomLightAt(r, one, [], 180, 98).lit, 'the lamp\'s own side is not shadowed');
 });
 
 test('roomCasters in world x for every room with casters', () => {
