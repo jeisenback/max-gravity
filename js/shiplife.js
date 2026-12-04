@@ -1226,6 +1226,11 @@ function drawCutaway(box, clear = box, dock = null) {
   const berths = layoutBox(lay, 'berths'), labels = [], racked = [], dots = [], hits = [];
   const fl = burnStages(t.days, t.hard).float, floatW = burnRamp(pr, 0.5 - fl, 0.5 - fl / 3) - burnRamp(pr, 0.5 + fl / 3, 0.5 + fl);  // how far the float has built at the flip, 0 to 1 and back (#927), in ship time (#992)
   const youHurt = handHurt();
+  const roomLit = new Map(), personLightIn = (dk, x) => {  // a person's light (figures.js personLight) from the lamps of the room they stand in, its light worked out once a frame
+    const r = ROOMS.find(q => { const b = q.deck === dk && layoutBox(lay, q.id); return b && x >= b.x0 && x <= b.x1; }); if (!r) return null;
+    if (!roomLit.has(r.id)) roomLit.set(r.id, roomLightOf(r.id, layoutBox(lay, r.id), s));
+    return personLight(x, roomLit.get(r.id));
+  };
   figSprites = FIG_SPRITE_CACHE;  // each figure in a pose seen before copied from an image (figures.js figKept)
   try {
     for (const p0 of people) {
@@ -1242,7 +1247,8 @@ function drawCutaway(box, clear = box, dock = null) {
       if (!seen(y - 160, y + 60)) continue;  // out of view (a little margin, so no one pops in at the edge)
       const inView = seen(y - 60, y);
       if (pose.name === 'strap') roomJumpSeat(ctx, x, y, pose.face, w.flip);  // a jump seat folded down from the wall behind them (#927)
-      const tap = drawPerson(ctx, pose, x, y, { color: p.color || ROLE_COLORS[p.role], floating: ph === 'float' ? floatW : 0, ...(p.role === 'cat' ? {} : { ...portraitLook({ id: p.id, name: p.name }), mood: figureMood(st, p.id, youHurt) }), ...(p.look || {}) });  // look: what a visitor wears and carries (dock.js)
+      const lit = p.role !== 'cat' && !bunk && ph !== 'float' && FIG_GROUNDED.includes(pose.name) && personLightIn(dk, x);  // the room's lamps on them (#1445)
+      const tap = drawPerson(ctx, pose, x, y, { color: p.color || ROLE_COLORS[p.role], floating: ph === 'float' ? floatW : 0, ...(p.role === 'cat' ? {} : { ...portraitLook({ id: p.id, name: p.name }), mood: figureMood(st, p.id, youHurt) }), ...(p.look || {}), ...(lit ? { light: lit } : {}) });  // look: what a visitor wears and carries (dock.js)
       if ((p.room === 'bridge' || p.room === 'gunnery') && p.role !== 'cat' && pose.view === 'side' && /sit/.test(pose.name)) roomScreenGlow(ctx, tap.head, pose.face);  // seated at a post, the console's screen on the face (#932)
       if (pose.name === 'tether') {  // a line to a ring on the nearest room wall on their deck
         const walls = ROOMS.filter(r => r.deck === dk).flatMap(r => [X(r.x0), X(r.x1)]), bx = walls.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)), rx = bx + Math.sign(x - bx) * 6, ry = deckFloor(lay, dk) - 60;
