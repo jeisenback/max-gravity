@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 const { load } = require('./nodecontext');
 
 const FILES = ['js/data.js', 'js/util.js', 'js/figures.js', 'js/layouts.js', 'js/camera.js', 'js/rooms.js'];
-const NAMES = ['roomLight', 'roomLamps', 'ROOM_GLOW', 'GALLEY_SPIRITS', 'roomMix', 'roomLightAt', 'roomLightGrid', 'ROOM_MAP_CELL', 'roomLampShadow', 'roomCasters', 'ROOM_CASTERS', 'personLight', 'drawPerson'];
+const NAMES = ['roomLight', 'roomLamps', 'ROOM_GLOW', 'GALLEY_SPIRITS', 'roomMix', 'roomLightAt', 'roomLightGrid', 'ROOM_MAP_CELL', 'roomLampShadow', 'roomCasters', 'ROOM_CASTERS', 'personLight', 'drawPerson', 'roomDarkAlpha', 'ROOM_LIGHT_LOOK', 'layoutBox', 'LAYOUTS', 'layoutRooms'];
 const api = load(FILES, { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, NAMES);
-const { roomLight, roomLamps, ROOM_GLOW, GALLEY_SPIRITS, roomMix, roomLightAt, roomLightGrid, ROOM_MAP_CELL, roomLampShadow, roomCasters, ROOM_CASTERS, personLight, drawPerson } = api;
+const { roomLight, roomLamps, ROOM_GLOW, GALLEY_SPIRITS, roomMix, roomLightAt, roomLightGrid, ROOM_MAP_CELL, roomLampShadow, roomCasters, ROOM_CASTERS, personLight, drawPerson, roomDarkAlpha, ROOM_LIGHT_LOOK, layoutBox, LAYOUTS, layoutRooms } = api;
 
 const r = { x0: 0, x1: 480, top: 0, floor: 100 }, at = roomLamps('', r);
 const cruise = { burn: 0, cruise: 1, flip: 0 };
@@ -171,4 +171,27 @@ test('drawPerson without light draws today\'s shadow', () => {
   assert.deepEqual(side.out[0].slice(0, 4), [2, 0, 15, 2.8]);
   const front = recorder(); drawPerson(front.ctx, { name: 'stand', frame: 0, face: 1, view: 'front' }, 0, 0, look);
   assert.deepEqual(front.out[0].slice(0, 4), [0, 0, 12, 2.4]);
+});
+
+test('the dark as drawn never hides a room\'s ends, by day or at night, lamps on or out (review of #1445)', () => {
+  assert.ok(ROOM_LIGHT_LOOK.cap <= 0.9);
+  for (const { id } of layoutRooms(LAYOUTS.freighter)) {
+    const q = layoutBox(LAYOUTS.freighter, id);
+    for (const night of [0, 1]) for (const keeps of [true, false]) {
+      const Lr = roomLight(q, cruise, night, keeps, roomLamps(id, q));
+      for (const k of [Lr.k, 0]) for (let x = q.x0 + 2; x < q.x1; x += 20) for (const y of [q.top + 2, q.floor - 20, q.floor - 2]) {
+        const a = roomDarkAlpha(roomLightAt(q, { ...Lr, k }, [], x, y).dark, 0);
+        assert.ok(a <= ROOM_LIGHT_LOOK.cap + 1e-9, `${id} night ${night} at ${x},${y}: drawn ${a}`);
+      }
+    }
+  }
+  assert.equal(roomDarkAlpha(0.1, 0.46), 0.46, 'a dark quarter\'s floor still holds');
+});
+
+test('the warm side builds up beside a lamp rather than jumping on (review of #1445)', () => {
+  const one = { ...L, at: [160] };
+  assert.equal(personLight(160 + 13, one).warm, 1, 'weakest just off the lamp');
+  let prev = 0;
+  for (let d = 13; d <= 60; d++) { const w = personLight(160 + d, one).warm; assert.ok(w >= prev, `falls at ${d}`); prev = w; }
+  assert.equal(prev, 3, 'full at a lamp\'s length');
 });

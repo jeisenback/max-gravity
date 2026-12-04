@@ -2465,7 +2465,10 @@ function roomLightGrid(r, L, casters) {
 // How the light map is laid over a room (#1445, approved over the mockup 2026-12-04): the dark (source-over, its depth times dark), the lamps'
 // light (soft-light, so what is near a lamp is lit and warmed rather than washed over, its strength times soft) and a bright core near each
 // lamp (screen, the light squared times core).
-const ROOM_LIGHT_LOOK = { dark: 1.35, soft: 0.9, core: 0.25 };
+// cap: the most the dark is drawn to, so a room's far ends at night stay readable (look.md rule 12: never black).
+const ROOM_LIGHT_LOOK = { dark: 1.35, soft: 0.9, core: 0.25, cap: 0.88 };
+// The dark's alpha as drawn from the map's (roomLightAt) dark d: deepened by ROOM_LIGHT_LOOK.dark, held under its cap, and no lighter than floor.
+const roomDarkAlpha = (d, floor) => Math.max(floor, Math.min(ROOM_LIGHT_LOOK.cap, d * ROOM_LIGHT_LOOK.dark));
 // The light map drawn once per room, light (roomLight) and scale into an offscreen canvas at the screen's pixels, and then as an image a frame
 // (#932, #1445): three layers, the dark, the lamps' light and its core, so the flip's pulse dims the light and not the dark. The light's
 // inputs are rounded (roomLightStep), so a fade or a ramp reuses a few images rather than making one a frame. The grid (roomLightGrid) is kept
@@ -2482,7 +2485,7 @@ function roomLightLayer(r, L, px, part, casters = [], floor = 0) {
     let grid = ROOM_GRIDS.get(gk);
     if (!grid) { grid = roomLightGrid(r, L, casters); ROOM_GRIDS.set(gk, grid); }
     const k = ROOM_LIGHT_LOOK, col = part === 'dark' ? L.dark : L.pool, n = grid.cols * grid.rows;
-    const a = part === 'dark' ? i => Math.max(floor, grid.dark[i] * k.dark) : part === 'soft' ? i => grid.lit[i] * L.k * k.soft : i => grid.lit[i] ** 2 * L.k * k.core;
+    const a = part === 'dark' ? i => roomDarkAlpha(grid.dark[i], floor) : part === 'soft' ? i => grid.lit[i] * L.k * k.soft : i => grid.lit[i] ** 2 * L.k * k.core;
     const small = document.createElement('canvas'); small.width = grid.cols; small.height = grid.rows;
     const sg = small.getContext('2d'), im = sg.createImageData(grid.cols, grid.rows);
     for (let i = 0; i < n; i++) { im.data[i * 4] = col[0]; im.data[i * 4 + 1] = col[1]; im.data[i * 4 + 2] = col[2]; im.data[i * 4 + 3] = Math.round(255 * Math.max(0, Math.min(1, a(i)))); }

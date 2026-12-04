@@ -536,7 +536,7 @@ function figKept(ctx, pose, x, y, look) {
 function personLight(x, L) {
   const col = L.pool.join(','), near = L.at.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)), d = Math.abs(near - x);
   if (L.k < 0.15 || d <= 12) return { side: 0, warm: 0, col, cast: 0 };
-  const side = Math.sign(near - x), base = d <= 60 ? 3 : d >= 240 ? 1 : 3 - Math.round((d - 60) / 90);
+  const side = Math.sign(near - x), base = d <= 60 ? 1 + Math.round(2 * (d - 12) / 48) : d >= 240 ? 1 : 3 - Math.round((d - 60) / 90);  // weakest just off the lamp, strongest a lamp's length away, then less again
   return { side, warm: Math.max(1, Math.round(base * Math.min(1, L.k))), col, cast: -side * Math.min(24, 4 * Math.round(d / 40)) || 0 };
 }
 // The shadow's shift and its added half-length (light.cast, personLight) in the figure's own units: turned by its facing, and scaled by FIG_SCALE.

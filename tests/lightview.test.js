@@ -86,7 +86,7 @@ test('a port room is lit from its ceiling lamps, brighter under them than at its
   await ev(portKit); await ev(startPort);
   const r = await ev(() => {
     const v = portAt('Earth', 'earth', 14, 0), bar = v.boxes.find(b => b.id === 'bar'), rm = v.layout.rooms.find(q => q.id === 'bar');
-    const lamps = [...PORT_CEILINGS.entries()].filter(([k]) => k.startsWith('bar|')).map(([, l]) => l)[0], X = x => bar.x + (x - rm.x0) * v.zoom;
+    const lamps = [...PORT_ROOM_IMAGES.entries()].filter(([k]) => k.startsWith('bar|')).map(([, c]) => c.lamps)[0], X = x => bar.x + (x - rm.x0) * v.zoom;
     const under = v.mean(X(lamps[0][0]) - 4, bar.y + 20, X(lamps[0][0]) + 4, bar.y + 30), end = v.mean(bar.x + 2, bar.y + 20, bar.x + 10, bar.y + 30);
     const real = drawPhaseLight; window.drawPhaseLight = () => {}; let off; try { off = portAt('Earth', 'earth', 14, 0); } finally { window.drawPhaseLight = real; }
     const above = [bar.x + bar.w / 2 - 4, bar.y + bar.h + 40, bar.x + bar.w / 2 + 4, bar.y + bar.h + 44];  // under the rim, outside every room
@@ -127,14 +127,44 @@ test('only a port room\'s ceiling lamps light it: each room lists them inside it
   await ev(portKit); await ev(startPort);
   const r = await ev(() => {
     const out = [];
+    const real = drawPhaseLight;
     for (const [pl, sy] of [['Earth', 'earth'], ['Eros Old Town', 'eros']]) for (const pan of [0, 900, 1700]) {
-      PORT_CEILINGS.clear(); PORT_ROOM_IMAGES.clear(); const v = portAt(pl, sy, 14, pan);
-      for (const [k, l] of PORT_CEILINGS) { const rm = v.layout.rooms.find(q => k.startsWith(q.id + '|')); out.push({ id: rm.id, kind: rm.kind, n: l.length, inside: l.every(([x]) => x >= rm.x0 && x <= rm.x1) }); }
+      const lit = []; window.drawPhaseLight = (g, r, w, t, n, k, f, at, o) => { lit.push({ r, at: [...at] }); return real(g, r, w, t, n, k, f, at, o); };
+      let v; try { v = portAt(pl, sy, 14, pan); } finally { window.drawPhaseLight = real; }
+      for (const q of lit) { const rm = v.layout.rooms.find(m => m.x0 === q.r.x0 && m.x1 === q.r.x1 && !m.dark); if (rm) out.push({ id: rm.id, kind: rm.kind, n: q.at.length, inside: q.at.every(x => x >= rm.x0 && x <= rm.x1) }); }
     }
     return out;
   });
   assert.ok(r.every(q => q.inside), 'every ceiling lamp in its room');
   assert.ok(r.filter(q => q.n > 0).length >= 8, 'and most rooms have them');
   assert.equal(r.find(q => q.kind === 'airplant').n, 2, 'the air plant\'s second lamp over the line');
+  await done();
+});
+
+test('back at a port after another, each room is lit from its own lamps (review of #1445)', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(portKit); await ev(startPort);
+  const r = await ev(() => {
+    const real = drawPhaseLight, seen = [];
+    const visit = (pl, sy) => { const lit = []; window.drawPhaseLight = (g, r, w, t, n, k, f, at, o) => { lit.push({ x0: r.x0, x1: r.x1, at: [...at] }); return real(g, r, w, t, n, k, f, at, o); }; try { portAt(pl, sy, 14, 0); } finally { window.drawPhaseLight = real; } return lit; };
+    const first = visit('Earth', 'earth'); visit('Ceres Station', 'ceres'); visit('Eros Old Town', 'eros'); const back = visit('Earth', 'earth');
+    return { first, back };
+  });
+  assert.deepEqual(r.back, r.first, 'the Ring lit as on the first visit');
+  for (const q of r.back) assert.ok(q.at.every(x => x >= q.x0 && x <= q.x1), 'every lamp in its room');
+  await done();
+});
+
+test('the closed half dims its people less than its street (review of #1445, owner 2026-12-03)', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(portKit); await ev(startPort);
+  const r = await ev(() => {
+    const fills = [], desc = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'fillStyle');
+    Object.defineProperty(CanvasRenderingContext2D.prototype, 'fillStyle', { configurable: true, get() { return desc.get.call(this); }, set(v) { fills.push(String(v)); desc.set.call(this, v); } });
+    try { portAt('Eros Old Town', 'eros', 14, 1960 - 1280 / 1.4 / 2); } finally { Object.defineProperty(CanvasRenderingContext2D.prototype, 'fillStyle', desc); }
+    return { full: fills.filter(f => f.replace(/ /g, '') === 'rgba(2,4,8,0.62)').length, people: fills.filter(f => f.replace(/ /g, '') === `rgba(2,4,8,${PORT_PEOPLE_DIM.closed})`).length };
+  });
+  assert.equal(r.full, 0, 'not today\'s dark over everyone');
+  assert.ok(r.people > 0, 'the lighter dim over its people');
   await done();
 });

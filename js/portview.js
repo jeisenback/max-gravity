@@ -794,7 +794,7 @@ const PORT_LIVE = {
 // once at the screen's scale `sc` into an image and copied in each frame after, under the room's turn on the curve. Made again when the scale
 // changes or a bay in it opens or shuts (`shut`: whether each of the room's `bays` is open). Null where there is no canvas to
 // draw into (the Node tests), where the room is drawn as it is.
-const PORT_ROOM_IMAGES = new Map(), PORT_CEILINGS = new Map();  // and its ceiling lamps (portCeiling), by room and bays
+const PORT_ROOM_IMAGES = new Map();
 function portRoomImage(rm, r, F, open, sc, shut) {
   if (typeof document === 'undefined') return null;
   const key = `${rm.id}|${sc.toFixed(3)}|${shut}`;
@@ -803,7 +803,7 @@ function portRoomImage(rm, r, F, open, sc, shut) {
     if (PORT_ROOM_IMAGES.size > 48) PORT_ROOM_IMAGES.clear();
     c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * sc); c.height = Math.ceil((F - r.top + HULL.plate) * sc);
     const g = c.getContext('2d'); g.setTransform(sc, 0, 0, sc, -r.x0 * sc, -r.top * sc);
-    portCeilingInto = []; roomIn([r], () => { roomShell(g, r); PORT_ROOMS[rm.kind](g, r, F, 0, open); }); PORT_CEILINGS.set(`${rm.id}|${shut}`, portCeilingInto); portCeilingInto = null;
+    portCeilingInto = []; roomIn([r], () => { roomShell(g, r); PORT_ROOMS[rm.kind](g, r, F, 0, open); }); c.lamps = portCeilingInto; portCeilingInto = null;  // its ceiling lamps kept with its picture (#1445)
     PORT_ROOM_IMAGES.set(key, c);
   }
   return c;
@@ -817,8 +817,8 @@ const PORT_PEOPLE_DIM = { night: 0.2, closed: 0.3 };
 // (PORT_PEOPLE_DIM) come to today's dark over the room. Returns the light the people in it take (figures.js personLight), or null for a room
 // with no ceiling lamps, which is left as it was.
 function portRoomLight(g, rm, r, F, hour, lamps, time) {
-  if (!lamps.length || rm.kind === 'well') return null;
-  const box = { x0: r.x0, x1: r.x1, top: F - 100, floor: F }, xs = lamps.map(q => q[0]), gain = lamps.reduce((t, q) => t + q[1], 0) / lamps.length / 0.3;
+  if ((!lamps.length && !rm.dark) || rm.kind === 'well') return null;  // a dark quarter has no lamps lit, but takes the map's dark all the same
+  const box = { x0: r.x0, x1: r.x1, top: F - 100, floor: F }, xs = lamps.length ? lamps.map(q => q[0]) : [(r.x0 + r.x1) / 2], gain = lamps.length ? lamps.reduce((t, q) => t + q[1], 0) / lamps.length / 0.3 : 1;
   const night = rm.dark || (portDark(hour) && rm.id !== 'bar') ? 1 : 0, dim = rm.dark ? PORT_PEOPLE_DIM.closed : night ? PORT_PEOPLE_DIM.night : 0;
   const floor = rm.dark ? 1 - (1 - 0.62) / (1 - dim) : 0;  // the closed half's dark with the dim over it as deep as before
   drawPhaseLight(g, box, { burn: 0, cruise: 1, flip: 0 }, time, night, rm.id === 'bar', null, xs, { glow: { gain }, off: !!rm.dark, floor, resample: true, bare: true });
@@ -880,11 +880,12 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
     g.beginPath(); g.rect(r.x0, r.top, r.x1 - r.x0, F - r.top + HULL.plate); g.clip();  // a room's things stay in its box
     const open = Object.fromEntries(layout.folk.map(f => [f.key, portOpen(f.hours, hour)]));
     const shut = (rm.bays || []).map(k => (open[k] ? 1 : 0)).join(''), m = g.getTransform ? g.getTransform() : null, sc = m ? Math.hypot(m.a, m.b) : 0, still = m && portRoomImage(rm, r, F, open, sc, shut);
+    let lamps = [];
     roomIn([r], () => {
       if (still) g.drawImage(still, r.x0, r.top, r.x1 - r.x0, F - r.top + HULL.plate);  // its still picture (portRoomImage), under its turn
-      else { portCeilingInto = []; roomShell(g, r); PORT_ROOMS[rm.kind](g, r, F, time / 1000, open); PORT_CEILINGS.set(`${rm.id}|${shut}`, portCeilingInto); portCeilingInto = null; }
+      else { portCeilingInto = []; roomShell(g, r); PORT_ROOMS[rm.kind](g, r, F, time / 1000, open); lamps = portCeilingInto; portCeilingInto = null; }
       if (PORT_LIVE[rm.kind]) PORT_LIVE[rm.kind](g, r, F, time / 1000, open);  // and what moves in it; the rooms' own clock is seconds, as the burn view's
-      const L = portRoomLight(g, rm, r, F, hour, PORT_CEILINGS.get(`${rm.id}|${shut}`) || [], time / 1000);  // its ceiling lamps light it (#1445)
+      const L = portRoomLight(g, rm, r, F, hour, still ? still.lamps : lamps, time / 1000);  // its ceiling lamps light it (#1445)
       const here = cast.filter(c => portRoomAt(layout, c) === rm.id);
       for (const y of new Set(here.filter(c => c.via === 'car').map(c => portFloor(layout, c.lv)))) portCar(g, layout.well.car, y);  // the car, where it is in the well
       for (const c of here) {  // the people in this room, in their postures (figures.js), each as look gives them; a walk's stride by the ground covered
