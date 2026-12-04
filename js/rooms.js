@@ -2402,6 +2402,35 @@ function roomLight(r, w, night, keepsLights, at, glow = {}) {
     spread: spread ? W * spread : Math.min(80, W * 0.3), at,
   };
 }
+// The light map (#1445, look.md rule 10): the light (L, roomLight) at a point of the room, { dark, lit }: lit, how much of the lamps' colour
+// reaches it before L.k (so the night and the damage flicker scale it outside), from each lamp a wash widening softly down to the floor, a glow
+// round the fitting and a brighter strip of floor under it, less what the casters hide of that lamp (roomShadow); dark, how deep the room's
+// dark colour is there: toward the ends away from the lamps, toward the ceiling, and a little wherever the lamps do not reach.
+function roomLightAt(r, L, casters, x, y) {
+  const W = r.x1 - r.x0, H = r.floor - r.top, R = L.spread * 1.6, fy = r.top + 4, low = r.floor - H * 0.15;
+  let lit = 0;
+  for (const lx of L.at) {
+    const dx = x - lx, dy = y - fy, down = Math.max(0, Math.min(1, dy / H));
+    let a = 0.6 * Math.exp(-((dx / (R * (0.6 + 0.6 * down))) ** 2)) + 0.4 * Math.exp(-(dx * dx + dy * dy) / 900);
+    if (y > low) a += 0.4 * Math.exp(-((dx / L.spread) ** 2)) * Math.min(1, (y - low) / (H * 0.15));
+    lit += a * (casters.length ? 1 - roomShadow(r, casters, lx, x, y) : 1);
+  }
+  lit = Math.min(1, lit);
+  const near = Math.min(...L.at.map(l => Math.abs(x - l))) / (W * 0.4), ends = L.ends * Math.min(1, near) ** 1.5;
+  const ceil = L.ceiling * Math.max(0, 1 - (y - r.top) / (H * 0.55)), away = 0.15 * (1 - lit);
+  return { dark: 1 - (1 - ends) * (1 - ceil) * (1 - away), lit };
+}
+// The light map's grid step, in world units: it is sampled once per cell and drawn smoothly scaled up, so the light is soft.
+const ROOM_MAP_CELL = 4;
+// roomLightAt sampled at the centre of each cell of the room's box: { cols, rows, dark, lit }, row by row.
+function roomLightGrid(r, L, casters) {
+  const cols = Math.ceil((r.x1 - r.x0) / ROOM_MAP_CELL), rows = Math.ceil((r.floor - r.top) / ROOM_MAP_CELL), dark = new Float32Array(cols * rows), lit = new Float32Array(cols * rows);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const p = roomLightAt(r, L, casters, r.x0 + (i + 0.5) * ROOM_MAP_CELL, r.top + (j + 0.5) * ROOM_MAP_CELL);
+    dark[j * cols + i] = p.dark; lit[j * cols + i] = p.lit;
+  }
+  return { cols, rows, dark, lit };
+}
 // An ellipse's soft fill over the room's box, centred on (x, cy), rx across and sy times that down, its alpha by stops [[at, a]], in colour col.
 // The fill covers the box whatever the lamp, so what is recorded of it is the box's (the tests read a room's own drawing less its light).
 function roomSoft(g, r, x, cy, rx, sy, col, stops) {
