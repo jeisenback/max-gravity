@@ -479,8 +479,8 @@ test('each figure has its portrait\'s skin and hair, and no picture is drawn int
     burn(); const t = G.transit; t.left = t.total * 0.7; t.angle = -Math.PI / 2; t.flipped = false;
     let pictures = 0; const real = ctx.drawImage.bind(ctx); ctx.drawImage = (...a) => { if (a[0] instanceof HTMLImageElement) pictures++; return real(...a); };
     const fills = []; const desc = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'fillStyle');
-    Object.defineProperty(ctx, 'fillStyle', { configurable: true, get() { return desc.get.call(this); }, set(v) { fills.push(String(v).toLowerCase()); desc.set.call(this, v); } });
-    drawTransit(innerWidth, innerHeight); delete ctx.fillStyle; ctx.drawImage = real;
+    Object.defineProperty(CanvasRenderingContext2D.prototype, 'fillStyle', { configurable: true, get() { return desc.get.call(this); }, set(v) { fills.push(String(v).toLowerCase()); desc.set.call(this, v); } });  // on every canvas: a figure lit by a lamp is drawn through a scratch image first (figures.js figWarm, #1445)
+    FIG_SPRITE_CACHE.clear(); try { drawTransit(innerWidth, innerHeight); } finally { Object.defineProperty(CanvasRenderingContext2D.prototype, 'fillStyle', desc); } ctx.drawImage = real;
     const awake = shipPeople().filter(p => p.role !== 'cat' && !isAsleep(p) && G.cutHits.some(h => h.id === p.id));
     return { pictures, people: awake.length, matched: awake.filter(p => { const l = portraitLook({ id: p.id, name: p.name }); return fills.includes(l.skin.toLowerCase()) && fills.includes(l.hair.toLowerCase()); }).length };
   });

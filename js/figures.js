@@ -557,7 +557,7 @@ function figWarm(ctx, pose, x, y, look) {
   const c = FIG_WARM; if (c.width < W || c.height < H) { c.width = Math.max(c.width, W); c.height = Math.max(c.height, H); }
   const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(a, 0, 0, a, -b[0] * a, -b[1] * a);
   figNoShadow = true; let ret;
-  try { ret = drawPerson(g, pose, 0, 0, plain); } finally { figNoShadow = false; }
+  try { ret = figDraw(g, pose, 0, 0, plain); } finally { figNoShadow = false; }
   g.globalCompositeOperation = 'source-atop';
   const s = light.side, q = g.createLinearGradient(s * 16, 0, -s * 8, 0);
   q.addColorStop(0, `rgba(${light.col},${0.12 * light.warm})`); q.addColorStop(1, `rgba(${light.col},0)`);
@@ -579,6 +579,10 @@ function figShadowOnly(ctx, pose, x, y, look) {
 function drawPerson(ctx, pose, x, y, look) {
   if (figSprites) { const kept = figKept(ctx, pose, x, y, look); if (kept) return kept; }
   if (look.light && look.light.warm && typeof document === 'object' && !figNoShadow) { const lit = figWarm(ctx, pose, x, y, look); if (lit) return lit; }
+  return figDraw(ctx, pose, x, y, look);
+}
+// A person drawn from their parts, as drawPerson draws them when no kept image or scratch image serves.
+function figDraw(ctx, pose, x, y, look) {
   const frames = POSTURES[pose.name].frames, face = pose.face < 0 && pose.name !== 'bunk' && pose.name !== 'couch' ? -1 : 1;  // a sleeper lies head to the left; so does someone on a crash couch, its head end on the left (#949, #972)
   ctx.save(); ctx.translate(x, y); ctx.scale(face, 1);
   let tap, head, foot;
