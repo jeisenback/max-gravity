@@ -287,7 +287,7 @@ function drawDockView(W, H) {
   const bg = ctx.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#03060f'); bg.addColorStop(1, '#070b18');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, viewW, H);
-  drawStars({ x: 0, y: 0 }, viewW, H, { x: 0, y: 0 });
+  drawStars({ x: 0, y: farShift(G.cam) / 0.4 }, viewW, H, { x: 0, y: 0 });  // the far layer (#1448): drawStars scales by each star layer's own f, so its middle one (0.4) moves at DEPTH.far
   const v = dockBeats(d.page, d.t, d.choice, post, still), gov = system().gov, trim = GOV_COLORS[gov], off = dockOfficial(currentPlanet());
   const company = [{ id: 'you', role: 'you', name: 'You' }, ...crewMembers().map(c => ({ id: c.id, role: c.role, name: c.first }))];
   const cap = hiredCaptain();

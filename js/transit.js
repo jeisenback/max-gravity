@@ -681,7 +681,7 @@ function drawTransit(W, H) {
   const behind = (x, y) => x > shipBox.x && x < shipBox.x + shipBox.w && y > shipBox.y && y < shipBox.y + shipBox.h;
   const m = ctx.getTransform(), ra = m.a * ca + m.c * sa, rb = m.b * ca + m.d * sa, rc = m.c * ca - m.a * sa, rd = m.d * ca - m.b * sa;  // the turn, once for every streak (#1117)
   const streak = (x, y, draw, k = 1) => {  // draw(dim): dim is how bright a streak is where it passes behind the ship; k: its length's scale along it
-    const dx = x - ox, dy = y - oy, px = wrap(ox + dx * ca - dy * sa, viewW), py = wrap(oy + dx * sa + dy * ca, H);
+    const dx = x - ox, dy = y - oy, px = wrap(ox + dx * ca - dy * sa, viewW), py = wrap(oy + dx * sa + dy * ca - farShift(G.cam), H);  // the far layer, wrapped with them (#1448)
     ctx.setTransform(ra * k, rb * k, rc, rd, m.a * px + m.c * py + m.e, m.b * px + m.d * py + m.f); draw(still || !behind(px, py) ? 1 : 0.4);
   };
   const hot = Math.min(1, speed * 1.4), fill = streakFill(ctx, hot), alpha = ctx.globalAlpha;

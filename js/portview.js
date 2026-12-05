@@ -535,9 +535,51 @@ function portEarth(ctx, cx, cy, r, turn) {
 // hull standing on it, her legs and bell, cut off by the frame's top, with the pressurised walkway to the lock. `X` maps world x to the canvas, `oy` and
 // `zoom` the world's y. Pure drawing.
 // Eros's rock (#1424): the town is dug into it, so there is no sky; dark grey-brown, with the strata showing.
-function portRock(g, w, h) {
+function portRock(g, w, h, shift = 0) {  // shift: the pan's offset at the rock's depth (DEPTH.mid, #1448)
   g.fillStyle = '#17130f'; g.fillRect(0, PORT_BAR, w, h - PORT_BAR);
   for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(60,50,40,${0.15 + (k % 4) * 0.08})`; g.fillRect(0, PORT_BAR + ((k * 97) % (h - PORT_BAR)), w, 2 + (k % 3)); }
+  // the bore's upright marks, every 170 px: a dark seam with a lit edge, and the drill's holes beside it, so a pan shows the rock's depth
+  const per = 170, k0 = Math.floor(-shift / per) - 1, k1 = Math.ceil((w - shift) / per) + 1;
+  for (let k = k0; k <= k1; k++) {
+    const x = shift + k * per, r = Math.sin(k * 12.9898) * 43758.5453, f = r - Math.floor(r);
+    g.fillStyle = 'rgba(8,6,4,0.55)'; g.fillRect(x, PORT_BAR, 10 + f * 8, h - PORT_BAR);
+    g.fillStyle = 'rgba(70,58,44,0.35)'; g.fillRect(x + 10 + f * 8, PORT_BAR, 2, h - PORT_BAR);
+    g.fillStyle = 'rgba(5,4,3,0.5)';
+    for (let j = 0; j < 6; j++) { g.beginPath(); g.arc(x + 60 + f * 50, PORT_BAR + 40 + ((j * 131 + k * 57) % (h - PORT_BAR - 60)), 3 + (j % 3), 0, Math.PI * 2); g.fill(); }
+  }
+}
+// The near frame (#1448, look.md rule 15): a run of conduit with its clamps, a truss of two rails and braces, and struts now and then, across the
+// box x0..x1 by y0..y1 and clipped to it, the conduit toward y0 and the truss toward y1. `phase` scrolls it (the pan at DEPTH.near); `s` scales it
+// (the view's zoom). Dark and sparse: it is nearer than the rooms, and never over them (portForeBands).
+function portForeRun(g, x0, x1, y0, y1, phase, seed, s = 1) {
+  const h = y1 - y0, R = n => { const v = Math.sin((n + seed * 31.7) * 12.9898) * 43758.5453; return v - Math.floor(v); };
+  const reps = (per, f) => { for (let k = Math.floor((x0 - phase) / per) - 1, k1 = Math.ceil((x1 - phase) / per) + 1; k <= k1; k++) f(phase + k * per, k); };
+  g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, h); g.clip();
+  const pc = y0 + h * (0.25 + R(1) * 0.3), pw = Math.max(6 * s, Math.min(16 * s, h * 0.16));  // the conduit
+  g.fillStyle = '#060b12'; g.fillRect(x0, pc - pw / 2, x1 - x0, pw);
+  g.fillStyle = 'rgba(70,100,130,0.35)'; g.fillRect(x0, pc - pw / 2, x1 - x0, Math.max(1, s));  // its lit edge
+  g.fillStyle = '#0a121b'; reps(90 * s, x => g.fillRect(x, pc - pw / 2 - 2 * s, 5 * s, pw + 4 * s));  // its clamps
+  const t0 = y0 + h * 0.62, t1 = Math.min(y1 - 2 * s, t0 + Math.max(18 * s, h * 0.22));  // the truss
+  if (t1 - t0 > 10 * s) {
+    g.strokeStyle = '#08101a'; g.lineWidth = 3 * s; g.beginPath(); g.moveTo(x0, t0); g.lineTo(x1, t0); g.moveTo(x0, t1); g.lineTo(x1, t1); g.stroke();
+    g.lineWidth = 1.6 * s; g.beginPath(); reps(60 * s, x => { g.moveTo(x, t0); g.lineTo(x + 60 * s, t1); g.moveTo(x, t1); g.lineTo(x, t0); }); g.stroke();
+    g.strokeStyle = 'rgba(70,100,130,0.25)'; g.lineWidth = s; g.beginPath(); g.moveTo(x0, t0 - 1.5 * s); g.lineTo(x1, t0 - 1.5 * s); g.stroke();
+  }
+  g.fillStyle = '#070d15'; reps(260 * s, (x, k) => g.fillRect(x + R(k) * 60 * s, y0, 7 * s, h));  // the struts
+  g.restore();
+}
+// Where the near frame goes in the port drawn by cam at w by h (#1448): the band from the frame's bar down to the top level's ceiling, and the band
+// from the bottom floor down to the frame's foot (flip: drawn upside down, its truss toward the floor). Clear of every room, the highest one's
+// lift included. A band under 24 px is left out. None at a ring (no backdrop of rock or crater): under its hull is open space, and the frame there
+// would be held by nothing (look.md rule 15).
+function portForeBands(layout, cam, w, h) {
+  if (!layout.backdrop) return [];
+  const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, zoom = cam.zoom;
+  const oy = cam.wide ? PORT_BAR + (h - PORT_BAR - (bottom - top) * zoom) / 2 - top * zoom : PORT_BAR + 30 * zoom - top * zoom;  // as drawPortView
+  const R = layout.radius, cx0 = layout.width / 2, curve = lv => (layout.curves ? layout.curves[Math.max(0, Math.min(layout.curves.length - 1, Math.round(lv)))] : layout.curve);
+  const lift = Math.max(0, ...layout.rooms.map(rm => curve(rm.level) * ((rm.x0 + rm.x1) / 2 - cx0) ** 2 / (2 * R)));
+  const bands = [{ y0: PORT_BAR, y1: oy + (top - 6 - lift) * zoom, flip: false }, { y0: oy + (bottom + 10) * zoom, y1: h, flip: true }];
+  return bands.filter(b => b.y1 - b.y0 >= 24);
 }
 // The closed half's glowing doors (#1424): every third door has a heater behind it, from taps the trust hasn't found, brightest at night.
 const portClosedDoors = r => { const out = []; for (let k = 1; k * 130 + 20 < r.x1 - r.x0 - 60; k++) out.push({ x: r.x0 + 40 + k * 130, lit: k % 3 === 1 }); return out; };
@@ -923,8 +965,8 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
   const curveAt = lv => (layout.curves ? layout.curves[Math.max(0, Math.min(layout.curves.length - 1, Math.round(lv)))] : layout.curve);  // `curves`: each level's own, a ring's against a flat floor (#1256)
   const sag = (x, lv = 0) => curveAt(lv) * (x - cx0) * (x - cx0) / (2 * R), X = x => ox + x * zoom, turn = Settings.reduceMotion ? 0.5 : (time / 40000) % 1;
   g.fillStyle = '#02050b'; g.fillRect(0, 0, w, h);
-  for (let k = 0; k < 90; k++) { const x = (Math.sin(k * 12.9898) * 0.5 + 0.5) * w, y = PORT_BAR + (Math.sin(k * 78.233) * 0.5 + 0.5) * (h - PORT_BAR); g.fillStyle = `rgba(220,230,240,${0.25 + (k % 3) * 0.2})`; g.fillRect(x, y, 1.4, 1.4); }
-  if (layout.backdrop === 'rock') portRock(g, w, h);  // Eros: the town dug into the rock, no sky (#1424)
+  for (let k = 0; k < 90; k++) { const x = (((Math.sin(k * 12.9898) * 0.5 + 0.5) * w + ox * DEPTH.far) % w + w) % w, y = PORT_BAR + (Math.sin(k * 78.233) * 0.5 + 0.5) * (h - PORT_BAR); g.fillStyle = `rgba(220,230,240,${0.25 + (k % 3) * 0.2})`; g.fillRect(x, y, 1.4, 1.4); }
+  if (layout.backdrop === 'rock') portRock(g, w, h, ox * DEPTH.mid);  // Eros: the town dug into the rock, no sky (#1424)
   else if (layout.backdrop === 'crater') portCrater(g, w, h, layout, X, oy, zoom);  // the crater's rock, and the floor outside with the ship on her pad (#1256)
   else {
     const hull = oy + bottom * zoom;  // the outer hull's line at the slice's middle
@@ -988,6 +1030,12 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
   });
   for (const c of cast) if (c.kind === 'folk' || c.kind === 'patron') boxes.push({ who: c.who, x: X(c.x) - 14 * zoom, y: oy + (portFloor(layout, c.lv) - 88 - sag(c.x, c.lv)) * zoom, w: 28 * zoom, h: 88 * zoom });  // and the port's own people and the bar's patrons, for a click on one (#1426)
   for (const c of cast) boxes.push({ head: { id: c.who, x: X(c.x), y: oy + (portFloor(layout, c.lv) - 92 - sag(c.x, c.lv)) * zoom } });  // and where everyone's head is, for an offer's tag over them (#1192)
+  // the near frame above and below the rooms, nearer than they are (#1448)
+  for (const b of portForeBands(layout, cam, w, h)) {
+    g.save(); if (b.flip) { g.translate(0, b.y0 + b.y1); g.scale(1, -1); }
+    portForeRun(g, 0, w, b.y0, b.y1, ox * DEPTH.near, b.flip ? 4 : 3, zoom);
+    g.restore();
+  }
   // the room names on their plates, and the frame's bar, at screen size
   g.font = `600 12px ${roomFont}`; g.textBaseline = 'alphabetic';
   for (const rm of layout.rooms) {
