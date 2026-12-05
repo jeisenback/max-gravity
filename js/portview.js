@@ -570,8 +570,10 @@ function portForeRun(g, x0, x1, y0, y1, phase, seed, s = 1) {
 }
 // Where the near frame goes in the port drawn by cam at w by h (#1448): the band from the frame's bar down to the top level's ceiling, and the band
 // from the bottom floor down to the frame's foot (flip: drawn upside down, its truss toward the floor). Clear of every room, the highest one's
-// lift included. A band under 24 px is left out.
+// lift included. A band under 24 px is left out. None at a ring (no backdrop of rock or crater): under its hull is open space, and the frame there
+// would be held by nothing (look.md rule 15).
 function portForeBands(layout, cam, w, h) {
+  if (!layout.backdrop) return [];
   const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, zoom = cam.zoom;
   const oy = cam.wide ? PORT_BAR + (h - PORT_BAR - (bottom - top) * zoom) / 2 - top * zoom : PORT_BAR + 30 * zoom - top * zoom;  // as drawPortView
   const R = layout.radius, cx0 = layout.width / 2, curve = lv => (layout.curves ? layout.curves[Math.max(0, Math.min(layout.curves.length - 1, Math.round(lv)))] : layout.curve);

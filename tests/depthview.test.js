@@ -117,3 +117,15 @@ test('the near frame never crosses a room or a head', async () => {
   }
   await done();
 });
+
+test('the near frame is held by something: none over the open space under the ring at Lagos', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(ports);
+  for (const [w, h] of [[1280, 800], [1000, 700], [1920, 1080]]) {
+    const r = await ev(([w, h]) => [portDraw('Earth', 'earth', 0, w, h), portDraw('Ceres Station', 'ceres', 0, w, h), portDraw('Eros Old Town', 'eros', 0, w, h)], [w, h]);
+    assert.deepEqual(r[0].bands, [], `${w}: Lagos has no near frame`);
+    assert.equal(r[0].seen.fore.length, 0, `${w}: none drawn at Lagos`);
+    assert.ok(r[1].bands.length >= 1 && r[2].bands.length >= 1, `${w}: Ceres and Eros keep theirs, against the rock`);
+  }
+  await done();
+});
