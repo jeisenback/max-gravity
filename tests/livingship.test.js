@@ -2500,7 +2500,8 @@ test('the workshop keeps its plate stock in a rack on the wall under the bench, 
     const top = all.find(p => p.col === '#46505a'); assert.ok(b.y0 > top.y1 && b.x0 > top.x0 && b.x1 < top.x1, `${at}: under the bench's top, below where hands work`);
     const [lx] = box.roomLamps('workshop', r); assert.ok(b.y0 > r.top + 40 || b.x1 < lx - 12 || b.x0 > lx + 12, `${at}: clear of the lamp`);
     const own = new Set([...WS_RACK, wallTone('#2a3e54'), wallTone('#8a6a48'), wallTone('#7a7462'), wallTone('#7a7e82'), wallTone('#8a8676'), wallTone('#6a5038'), wallTone('#8796a5'), wallTone('#56708c')]);
-    for (const p of all.filter(q => !own.has(q.col))) assert.ok(!ov(p), `${at}: the rack (${JSON.stringify(b)}) clear of ${p.col} (${JSON.stringify(p)})`);
+    const wear = new Set(['rgba(110,140,170,0.55)', 'rgba(120,132,144,0.5)']);  // the wall's own rivets and lifted paint, behind every prop (roomWear, #1447)
+    for (const p of all.filter(q => !own.has(q.col) && !wear.has(q.col))) assert.ok(!ov(p), `${at}: the rack (${JSON.stringify(b)}) clear of ${p.col} (${JSON.stringify(p)})`);
     for (const p of rack) { const v = rgbOf(p.col); assert.ok(Math.max(...v) <= 0xb0 && Math.max(...v) - Math.min(...v) <= 0x60, `${at}: ${p.col} inside the brightness limits`); }
     assert.ok(calls.some(k => k[0] === 'fillStyle' && k[1] === wallTone('#8a6a48')) && calls.some(k => k[0] === 'fillStyle' && k[1] === wallTone('#7a7462')), `${at}: a printed bracket and tape: old and patched`);
   }
