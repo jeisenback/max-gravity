@@ -864,18 +864,19 @@ const PORT_LIVE = {
 };
 // A room's still picture, as the burn view keeps its rooms (shiplife.js cachedShell, rooms.js worldSprite): its shell and what is in it, drawn
 // once at the screen's scale `sc` into an image and copied in each frame after, under the room's turn on the curve. Made again when the scale
-// changes or a bay in it opens or shuts (`shut`: whether each of the room's `bays` is open). Null where there is no canvas to
-// draw into (the Node tests), where the room is drawn as it is.
+// changes or a bay in it opens or shuts (`shut`: whether each of the room's `bays` is open), and kept by its place (`place`, the layout's), whose
+// walls wear at the place's level (rooms.js ROOM_WEAR, #1447). Null where there is no canvas to draw into (the Node tests), where the room is
+// drawn as it is.
 const PORT_ROOM_IMAGES = new Map();
-function portRoomImage(rm, r, F, open, sc, shut) {
+function portRoomImage(rm, r, F, open, sc, shut, place) {
   if (typeof document === 'undefined') return null;
-  const key = `${rm.id}|${sc.toFixed(3)}|${shut}`;
+  const key = `${place}|${rm.id}|${sc.toFixed(3)}|${shut}`;  // by place: room ids repeat across ports, drawn at the same zoom (#1455)
   let c = PORT_ROOM_IMAGES.get(key);
   if (!c) {
     if (PORT_ROOM_IMAGES.size > 48) PORT_ROOM_IMAGES.clear();
     c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * sc); c.height = Math.ceil((F - r.top + HULL.plate) * sc);
     const g = c.getContext('2d'); g.setTransform(sc, 0, 0, sc, -r.x0 * sc, -r.top * sc);
-    portCeilingInto = []; roomIn([r], () => { roomShell(g, r); PORT_ROOMS[rm.kind](g, r, F, 0, open); }); c.lamps = portCeilingInto; portCeilingInto = null;  // its ceiling lamps kept with its picture (#1445)
+    portCeilingInto = []; roomIn([r], () => { roomShell(g, r, ROOM_WEAR[place], place); PORT_ROOMS[rm.kind](g, r, F, 0, open); }); c.lamps = portCeilingInto; portCeilingInto = null;  // its ceiling lamps kept with its picture (#1445)
     PORT_ROOM_IMAGES.set(key, c);
   }
   return c;
@@ -951,11 +952,11 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
     g.save(); g.translate(mid, F - lift); g.rotate(-a); g.translate(-mid, -F);
     g.beginPath(); g.rect(r.x0, r.top, r.x1 - r.x0, F - r.top + HULL.plate); g.clip();  // a room's things stay in its box
     const open = Object.fromEntries(layout.folk.map(f => [f.key, portOpen(f.hours, hour)]));
-    const shut = (rm.bays || []).map(k => (open[k] ? 1 : 0)).join(''), m = g.getTransform ? g.getTransform() : null, sc = m ? Math.hypot(m.a, m.b) : 0, still = m && portRoomImage(rm, r, F, open, sc, shut);
+    const shut = (rm.bays || []).map(k => (open[k] ? 1 : 0)).join(''), m = g.getTransform ? g.getTransform() : null, sc = m ? Math.hypot(m.a, m.b) : 0, still = m && portRoomImage(rm, r, F, open, sc, shut, layout.place);
     let lamps = [];
     roomIn([r], () => {
       if (still) g.drawImage(still, r.x0, r.top, r.x1 - r.x0, F - r.top + HULL.plate);  // its still picture (portRoomImage), under its turn
-      else { portCeilingInto = []; roomShell(g, r); PORT_ROOMS[rm.kind](g, r, F, time / 1000, open); lamps = portCeilingInto; portCeilingInto = null; }
+      else { portCeilingInto = []; roomShell(g, r, ROOM_WEAR[layout.place], layout.place); PORT_ROOMS[rm.kind](g, r, F, time / 1000, open); lamps = portCeilingInto; portCeilingInto = null; }
       if (PORT_LIVE[rm.kind]) PORT_LIVE[rm.kind](g, r, F, Settings.reduceMotion ? 0 : time / 1000, open);  // and what moves in it, on the rooms' own clock in seconds, as the burn view's; held under reduced motion (#1446)
       const L = portRoomLight(g, rm, r, F, hour, still ? still.lamps : lamps, time / 1000);  // its ceiling lamps light it (#1445)
       const here = cast.filter(c => portRoomAt(layout, c) === rm.id);
