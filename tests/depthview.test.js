@@ -59,3 +59,61 @@ test("the dock view's stars move with the camera", async () => {
   assert.ok(Math.abs(r.seen[1] - r.want) < 1e-9, `${r.seen[1]} for ${r.want}`);
   await done();
 });
+
+// The ports: the stars far, Eros's rock in the middle, the near frame above and below the rooms.
+const ports = () => {
+  startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+  const st = G.state; st.story.next = 1e9; st.tutorial = null;
+  // the port at planet in system sys, drawn at w x h and pan; what drawPortView returns, and what was passed to its layers
+  window.portDraw = (planet, sys, pan = 0, w = 1280, h = 800) => {
+    st.systemId = sys; st.planet = planet; UI.planet = currentPlanet(); G.mode = 'landed'; G.portWalkers = null;
+    const p = currentPlanet(), layout = portLayout(p, st), now = portViewNow(p, layout), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), cam = portCamera(layout, w, h, pan);
+    const rock = window.portRock, fore = window.portForeRun, fill = CanvasRenderingContext2D.prototype.fillRect, seen = { rock: [], fore: [], stars: [] };
+    window.portRock = (gg, ww, hh, shift) => { seen.rock.push(shift); return rock(gg, ww, hh, shift); };
+    window.portForeRun = (...a) => { seen.fore.push(a[5]); return fore(...a); };
+    CanvasRenderingContext2D.prototype.fillRect = function (x, y, ww, hh) { if (this === g && ww === 1.4 && hh === 1.4) seen.stars.push(x); return fill.call(this, x, y, ww, hh); };
+    let boxes;
+    try { boxes = drawPortView(g, w, h, layout, 1000, 14, now.cast, now.look, cam); } finally { window.portRock = rock; window.portForeRun = fore; CanvasRenderingContext2D.prototype.fillRect = fill; }
+    return { ox: cam.ox, max: cam.max, zoom: cam.zoom, seen, bands: portForeBands(layout, cam, w, h), boxes };
+  };
+};
+const EROS = ['Eros Old Town', 'eros'];
+
+test('in Eros the rock moves half as far as the rooms, and the near frame 1.3 times', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(ports);
+  const [a, b] = await ev(([pl, sy]) => [portDraw(pl, sy, 0), portDraw(pl, sy, 80)], EROS);
+  const d = b.ox - a.ox;
+  assert.ok(Math.abs(d + 80 * a.zoom) < 1e-9, 'the rooms move by the pan');
+  assert.ok(Math.abs(b.seen.rock[0] - a.seen.rock[0] - d * 0.5) < 1e-9, `the rock: ${b.seen.rock[0] - a.seen.rock[0]} for ${d * 0.5}`);
+  assert.ok(a.seen.fore.length >= 1, 'the near frame is drawn');
+  for (let i = 0; i < a.seen.fore.length; i++) assert.ok(Math.abs(b.seen.fore[i] - a.seen.fore[i] - d * 1.3) < 1e-9, `the near frame: ${b.seen.fore[i] - a.seen.fore[i]} for ${d * 1.3}`);
+  await done();
+});
+
+test("the ports' stars move a tenth as far", async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(ports);
+  const [a, b] = await ev(([pl, sy]) => [portDraw(pl, sy, 0), portDraw(pl, sy, 80)], EROS);
+  const want = (b.ox - a.ox) * 0.1, wrap = v => ((v % 1280) + 1280) % 1280;
+  assert.equal(a.seen.stars.length, 90);
+  a.seen.stars.forEach((x, i) => assert.ok(Math.abs(wrap(b.seen.stars[i] - x - want + 640) - 640) < 1e-6, `star ${i}`));
+  await done();
+});
+
+test('the near frame never crosses a room or a head', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(ports);
+  for (const [w, h] of [[1280, 800], [1000, 700]]) for (const [pl, sy] of [['Earth', 'earth'], ['Ceres Station', 'ceres'], EROS]) {
+    const first = await ev(([pl, sy, w, h]) => portDraw(pl, sy, 0, w, h), [pl, sy, w, h]);
+    for (const pan of [0, first.max / 2, first.max]) {
+      const r = await ev(([pl, sy, pan, w, h]) => portDraw(pl, sy, pan, w, h), [pl, sy, pan, w, h]);
+      for (const band of r.bands) {
+        assert.ok(band.y1 - band.y0 >= 24, `${pl} ${w}: a band at least 24 px`);
+        for (const b of r.boxes.filter(q => q.id)) assert.ok(b.y + b.h <= band.y0 || b.y >= band.y1, `${pl} ${w} pan ${pan}: ${b.id} (${b.y} to ${b.y + b.h}) clear of ${band.y0} to ${band.y1}`);
+        for (const q of r.boxes.filter(x => x.head)) assert.ok(q.head.y < band.y0 || q.head.y > band.y1 || q.head.x < 0 || q.head.x > w, `${pl}: ${q.head.id}'s head clear`);
+      }
+    }
+  }
+  await done();
+});
