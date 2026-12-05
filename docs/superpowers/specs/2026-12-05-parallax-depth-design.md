@@ -39,9 +39,8 @@ read in depth. This covers the burn view's camera and the port camera (#1188). A
   - **Near (k about 1.3):** the foreground run, below.
 - **A foreground run that never crosses a room** (the owner chose this, 2026-12-05). Dark pipes, conduit and struts, nearer than the cut, drawn
   only in the margins:
-  - **The burn view in flight:** to the left and right of the tower, in the space the view leaves beside it. What is there has to be plausible
-    in open space, so it is the ship's own outer frame standing off the hull nearer to the camera: a truss boom, a radiator's edge, a line of
-    conduit. Being nearer, it moves faster than the hull as the camera pans.
+  - **The burn view gets no near layer** (the owner, 2026-12-05, over the mockup). Its zoom fits the tower's width to the box, which leaves
+    about 40 units beside the hull, and the fins and turrets stand there. Its depth comes from the stars.
   - **The dock view gets no near layer** (my call). Its margins already hold the pad, the gangway and the people on it, and a near layer
     there would cover them. It gets the far layer only.
   - **The ports:** conduit and struts running above the top level's ceiling and below the bottom floor, where the view leaves space.
@@ -76,8 +75,6 @@ read in depth. This covers the burn view's camera and the port camera (#1188). A
     is below what shows. `G.cam.y` is the transform's own y (it includes a dialog's offset). `G.cam.x` is not the transform's x (it leaves
     out `offX`), and the sideways pan is small, so the far layer shifts in y only (my call). `G.cam` is null at a burn's start and as a dock
     scene opens: on those frames the offset is 0.
-  - The near layer is drawn in `drawCutaway` after the hull and its fittings, and before the tags and the outline. Its x is held to the
-    margins beside the hull's sides (`o.x0`, `o.x1`), so it can never reach a room.
   - The camera's `y` runs over the tower's height. The far layer's offset wraps (the stars already wrap), so a long pan never runs out of
     stars.
 - **The ports:** `drawPortView` gets the pan from its `cam` (its `ox`) and draws the middle layer before the rooms and the near layer after
@@ -98,7 +95,7 @@ read in depth. This covers the burn view's camera and the port camera (#1188). A
 ## The mockup and the rule
 
 As for #1445 to #1447: a throwaway script patches the drawers in the page and records short clips of the camera panning: the burn view going
-from the bridge down to the drive deck, the dock view, and Eros panned end to end. It is shown to the owner with the rule's draft, and the
+from the bridge down to the drive deck, and Eros panned end to end. The owner approved it on 2026-12-05. It is shown to the owner with the rule's draft, and the
 owner corrects the depths and the near layer's look. The approved still goes in `docs/bible/` as `depth-target.png`, named by rule 15. The
 order is this design, then the mockup and the rule, then the plan, then the build, test first.
 
@@ -108,8 +105,7 @@ order is this design, then the mockup and the rule, then the plan, then the buil
   - `depthShift` gives 0 offset at depth 1 relative to the rooms, k times the camera's move at depth k, and wraps where asked.
   - `drawForeRun` draws the same calls twice for the same seed, and every mark stays inside its box.
 - **Browser:**
-  - The burn view: with the camera moved down a deck, the far layer moves about a tenth as far as the rooms, and the near layer about 1.3 times.
-  - The burn view: at camera positions down the whole run, the near layer's marks never fall inside a room's box or a person's box.
+  - The burn view: with the camera moved down a deck, the far layer moves about a tenth as far as the rooms.
   - The dock view: its stars shift with the camera, and nothing new is drawn in its margins.
   - Eros: panned by a step, the rock moves half as far as the rooms and the near layer 1.3 times. Its near layer never falls inside a room.
   - Reduced motion: the same camera position gives the same picture whether it was reached by a cut or a slide.
