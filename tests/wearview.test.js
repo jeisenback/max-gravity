@@ -44,3 +44,16 @@ test("each port's rooms are pictured by place", async () => {
   assert.ok(keys.every(k => /^(Lagos Ring|Ceres Station|Eros Old Town)\|/.test(k)), 'every picture names its place');
   await done();
 });
+
+test("each port's walls wear at its own level (ROOM_WEAR, #1447)", async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(kit);
+  const seen = await ev(() => {
+    const real = roomShell, got = {};
+    window.roomShell = (ctx, bay, wear, seed) => { (got[seed] = got[seed] || new Set()).add(wear); return real(ctx, bay, wear, seed); };
+    try { PORT_ROOM_IMAGES.clear(); for (const [p, s] of [['Earth', 'earth'], ['Ceres Station', 'ceres'], ['Eros Old Town', 'eros']]) portShot(p, s); } finally { window.roomShell = real; }
+    return Object.fromEntries(Object.entries(got).map(([k, v]) => [k, [...v]]));
+  });
+  for (const place of ['Lagos Ring', 'Ceres Station', 'Eros Old Town']) assert.deepEqual(seen[place], [{ 'Lagos Ring': 0.3, 'Ceres Station': 0.6, 'Eros Old Town': 1 }[place]], `${place}: ${JSON.stringify(seen)}`);
+  await done();
+});
