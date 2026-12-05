@@ -379,11 +379,57 @@ function roomCut(ctx, x0, x1, F) {
   ctx.stroke(); ctx.restore();
   roomFlat(ctx, x0, F, x1 - x0, 1, '#4a6f94');
 }
+// A room's wear (#1447, look.md rule 14), drawn into its shell from a seed of its box and its place, so no two rooms match and a room looks the
+// same on every visit. wear, 0 to 1, is the place's (ROOM_WEAR, approved over a mockup 2026-12-05): it scales the grime, scuffs, stains and
+// peeling; the panels, a few of them replacements, and the rivets along the seams are there at every level. Each mark sits where use puts it:
+// grime low and in the corners, the floor worn where feet go, boot scuffs at the wall's foot, stains down from the cable run, paint lifting at
+// the seams. Low in contrast, so the walls stay quieter than the props and people (rule 10).
+const ROOM_WEAR = { ship: 0.6, 'Lagos Ring': 0.3, 'Ceres Station': 0.6, 'Eros Old Town': 1 };
+function roomRandom(seed) {  // a small seeded random (mulberry32), 0 to 1
+  let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function roomWear(ctx, bay, e, bx0, by0, bx1, by1, half, wear, seed) {
+  const { x0, x1, top, floor: F } = bay, R = roomRandom(hash(`${seed}|${x0}|${x1}|${top}`)), W = bx1 - bx0;
+  const seams = []; for (let a = -75; a <= 75; a += 15) seams.push(e.vx + half * Math.sin(a * Math.PI / 180));
+  const wallTop = by0 + 12;
+  // panels: some a replacement, a shade off; some with a seam across
+  for (let i = 0; i < seams.length - 1; i++) {
+    const a = seams[i], b = seams[i + 1];
+    if (R() < 0.35) { ctx.fillStyle = R() < 0.5 ? 'rgba(150,180,210,0.07)' : 'rgba(0,0,0,0.22)'; ctx.fillRect(a + 0.4, wallTop + 0.4, b - a - 0.8, by1 - wallTop - 0.8); }
+    if (R() < 0.3) { const y = wallTop + 8 + R() * (by1 - wallTop - 24); ctx.fillStyle = 'rgba(30,52,76,0.8)'; ctx.fillRect(a, y, b - a, 0.7); }
+  }
+  // rivets along the seams
+  ctx.fillStyle = 'rgba(110,140,170,0.55)';
+  for (const sx of seams) for (let y = wallTop + 4; y < by1 - 2; y += 7) { ctx.beginPath(); ctx.arc(sx + 1.6, y, 0.55, 0, Math.PI * 2); ctx.fill(); }
+  for (const y of [wallTop, F - 46]) for (let x = bx0 + 4; x < bx1 - 2; x += 7) { ctx.beginPath(); ctx.arc(x, y + 1.6, 0.55, 0, Math.PI * 2); ctx.fill(); }
+  if (wear <= 0) return;
+  // grime: low on the back wall, in its corners
+  let g = ctx.createLinearGradient(0, by1, 0, by1 - 40); g.addColorStop(0, `rgba(0,0,0,${0.6 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(bx0, by1 - 40, W, 40);
+  for (const [cx, cy] of [[bx0, by1], [bx1, by1], [bx0, wallTop], [bx1, wallTop]]) { g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 30); g.addColorStop(0, `rgba(0,0,0,${0.5 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.save(); ctx.beginPath(); ctx.rect(bx0, by0, W, by1 - by0); ctx.clip(); ctx.fillRect(cx - 30, cy - 30, 60, 60); ctx.restore(); }
+  // the side walls' foot
+  for (const [fx, bx] of [[x0, bx0], [x1, bx1]]) { ctx.save(); ctx.beginPath(); ctx.moveTo(fx, top); ctx.lineTo(bx, by0); ctx.lineTo(bx, by1); ctx.lineTo(fx, F); ctx.closePath(); ctx.clip(); g = ctx.createLinearGradient(0, F, 0, F - 40); g.addColorStop(0, `rgba(0,0,0,${0.4 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(Math.min(fx, bx), F - 40, Math.abs(bx - fx), 40); ctx.restore(); }
+  // the floor: dark along the wall's foot, scuffs worn light in the lane
+  ctx.save(); ctx.beginPath(); ctx.moveTo(x0, F); ctx.lineTo(x1, F); ctx.lineTo(bx1, by1); ctx.lineTo(bx0, by1); ctx.closePath(); ctx.clip();
+  g = ctx.createLinearGradient(0, by1, 0, by1 + (F - by1) * 0.5); g.addColorStop(0, `rgba(0,0,0,${0.45 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x0, by1, x1 - x0, F - by1);
+  const nS = Math.round(3 + 9 * wear);
+  for (let k = 0; k < nS; k++) { const y = by1 + (F - by1) * (0.35 + 0.55 * R()), x = x0 + (x1 - x0) * (0.15 + 0.7 * R()), w = 8 + R() * 26; ctx.fillStyle = `rgba(170,190,210,${0.08 + 0.08 * R()})`; ctx.beginPath(); ctx.ellipse(x, y, w, 0.6 + R() * 0.8, (R() - 0.5) * 0.1, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+  // boot-height scuffs on the back wall
+  for (let k = 0; k < Math.round(5 * wear); k++) { const x = bx0 + W * (0.1 + 0.8 * R()), y = by1 - 3 - R() * 8; ctx.fillStyle = `rgba(0,0,0,${0.2 + 0.15 * R()})`; ctx.fillRect(x, y, 3 + R() * 6, 0.7); }
+  // stains down from the cable run
+  const nT = R() < wear ? 1 + (R() < wear * 0.6 ? 1 : 0) : 0;
+  for (let k = 0; k < nT; k++) { const x = bx0 + W * (0.1 + 0.8 * R()), y = by0 + 9, l = 16 + R() * 30, w = 2 + R() * 4; g = ctx.createLinearGradient(0, y, 0, y + l); g.addColorStop(0, `rgba(80,56,30,${0.7 * wear})`); g.addColorStop(1, 'rgba(70,50,28,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w * 0.7, y + l); ctx.lineTo(x + w * 0.4, y + l); ctx.closePath(); ctx.fill(); }
+  // peeling paint at the seams
+  for (let k = 0; k < Math.round(5 * wear); k++) {
+    const sx = seams[1 + Math.floor(R() * (seams.length - 2))] + (R() < 0.5 ? -1 : 1) * (1 + R() * 3), y = wallTop + 6 + R() * (by1 - wallTop - 14), s = 1.5 + R() * 3;
+    ctx.fillStyle = 'rgba(120,132,144,0.5)'; ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx + s, y + s * 0.3); ctx.lineTo(sx + s * 0.8, y + s); ctx.lineTo(sx - s * 0.2, y + s * 0.8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(sx - s * 0.2, y + s * 0.8, s, 0.5);
+  }
+}
 // One bay's shell, still (the burn view draws it once into its cache, shiplife.js): the back wall shaded as the far side of the hull's
 // cylinder (#988), lightest in the middle, its seams at equal turns of the hull; the side walls, the curve turning toward you, darkest at the
 // front, their seams running to the eye; the ceiling's sliver, plain; the floor's strip, its joints running to the eye and two across it;
-// the box's edges a faint line; and the cut under it.
-function roomShell(ctx, bay) {
+// the box's edges a faint line; and the cut under it. Over the walls and floor, the room's wear (roomWear) at the place's level, seeded by it.
+function roomShell(ctx, bay, wear = ROOM_WEAR.ship, seed = 'ship') {
   const { x0, x1, top, floor: F } = bay, e = roomEye(bay), P = (x, y, d) => roomInto(e, x, y, d), [bx0, by0] = P(x0, top), [bx1, by1] = P(x1, F), half = (bx1 - bx0) / 2;
   const face = (pts, fill) => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
   const seg = (a, b) => { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); };
@@ -406,6 +452,7 @@ function roomShell(ctx, bay) {
   for (let x = x0 + 24; x < x1; x += 24) seg([x, F], P(x, F));
   for (const d of [0.4, 0.75]) seg(P(x0, F, d), P(x1, F, d));
   ctx.stroke();
+  roomWear(ctx, bay, e, bx0, by0, bx1, by1, half, wear, seed);
   ctx.strokeStyle = 'rgba(40,64,90,0.9)'; ctx.lineWidth = 0.8; ctx.beginPath();
   seg([x0, top], [bx0, by0]); seg([bx0, by0], [bx1, by0]); seg([bx1, by0], [x1, top]); seg([x0, F], [bx0, by1]); seg([bx0, by1], [bx1, by1]); seg([bx1, by1], [x1, F]);
   seg([bx0, by0], [bx0, by1]); seg([bx1, by0], [bx1, by1]);

@@ -214,5 +214,14 @@
     "file": "js/portview.js",
     "find": "if (PORT_LIVE[rm.kind]) PORT_LIVE[rm.kind](g, r, F, Settings.reduceMotion ? 0 : time / 1000, open);",
     "replace": "if (PORT_LIVE[rm.kind]) PORT_LIVE[rm.kind](g, r, F, time / 1000, open);"
+  },
+  {
+    "name": "wear-seed-ignores-position",
+    "file": "js/rooms.js",
+    "find": "const { x0, x1, top, floor: F } = bay, R = roomRandom(hash(`${seed}|${x0}|${x1}|${top}`)), W = bx1 - bx0;",
+    "replace": "const { x0, x1, top, floor: F } = bay, R = roomRandom(hash(`${seed}`)), W = bx1 - bx0;",
+    "by": [
+      "rooms differ by where they are"
+    ]
   }
 ]

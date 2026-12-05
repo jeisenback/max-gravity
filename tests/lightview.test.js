@@ -86,7 +86,7 @@ test('a port room is lit from its ceiling lamps, brighter under them than at its
   await ev(portKit); await ev(startPort);
   const r = await ev(() => {
     const v = portAt('Earth', 'earth', 14, 0), bar = v.boxes.find(b => b.id === 'bar'), rm = v.layout.rooms.find(q => q.id === 'bar');
-    const lamps = [...PORT_ROOM_IMAGES.entries()].filter(([k]) => k.startsWith('bar|')).map(([, c]) => c.lamps)[0], X = x => bar.x + (x - rm.x0) * v.zoom;
+    const lamps = [...PORT_ROOM_IMAGES.entries()].filter(([k]) => k.startsWith('Lagos Ring|bar|')).map(([, c]) => c.lamps)[0], X = x => bar.x + (x - rm.x0) * v.zoom;
     const under = v.mean(X(lamps[0][0]) - 4, bar.y + 20, X(lamps[0][0]) + 4, bar.y + 30), end = v.mean(bar.x + 2, bar.y + 20, bar.x + 10, bar.y + 30);
     const real = drawPhaseLight; window.drawPhaseLight = () => {}; let off; try { off = portAt('Earth', 'earth', 14, 0); } finally { window.drawPhaseLight = real; }
     const above = [bar.x + bar.w / 2 - 4, bar.y + bar.h + 40, bar.x + bar.w / 2 + 4, bar.y + bar.h + 44];  // under the rim, outside every room
