@@ -107,6 +107,27 @@ function roomScreen(ctx, x, y, w, h, kind, time, hot = false) {
 }
 const roomDot = (ctx, x, y, r, col) => { ctx.fillStyle = roomTint(col); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
 const roomSeg = (ctx, pts) => { ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p); ctx.stroke(); };
+// The small things that move (#1446, look.md rule 13), each on its own clock from its seed, so no two are in step, and slow: a light holds each
+// state at least half a second. roomPhase is where in its period a piece is.
+const roomFrac = v => v - Math.floor(v);
+const roomPhase = (time, seed, period) => roomFrac((time + seed * 7.31) / period);
+function roomBlink(ctx, x, y, r, col, time, seed, dark = '#24384c') {  // an indicator, lit for part of its period
+  const period = 1.5 + roomFrac(seed * 0.618) * 2.5, duty = 0.4 + roomFrac(seed * 0.377) * 0.2;
+  roomDot(ctx, x, y, r, roomPhase(time, seed, period) < duty ? col : dark);
+}
+function roomDrip(ctx, x, y, fall, time, seed, col = 'rgba(150,200,235,0.9)') {  // a drop swelling at a tap, then falling `fall` to the basin
+  const p = roomPhase(time, seed, 2.5 + roomFrac(seed * 0.618) * 1.5);
+  if (p < 0.85) roomDot(ctx, x, y + 0.4 * p, 0.3 + 0.8 * p / 0.85, col);
+  else { const q = (p - 0.85) / 0.15; roomDot(ctx, x, y + fall * q * q, 1, col); }
+}
+function roomCable(ctx, x0, y0, x1, y1, sag, time, seed, col = '#1c2228') {  // a loop of cable hung between two points, swaying a little
+  const sw = Math.sin(roomPhase(time, seed, 5 + roomFrac(seed * 0.618) * 4) * Math.PI * 2) * 3;
+  ctx.strokeStyle = roomTint(col); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2 + sw, Math.max(y0, y1) + sag * 2, x1, y1); ctx.stroke();
+}
+function roomFan(ctx, cx, cy, len, time, rate, at, col = '#4a5662', lw = 3) {  // a fan's three blades, turning
+  ctx.strokeStyle = roomTint(col); ctx.lineWidth = lw;
+  for (let b = 0; b < 3; b++) { const a = time * rate + at + b * 2.094; roomSeg(ctx, [[cx, cy], [cx + Math.cos(a) * len, cy + Math.sin(a) * len]]); }
+}
 const roomMix = (cols, w) => { const out = [0, 0, 0]; cols.forEach((c, i) => c.forEach((v, j) => { out[j] += v * w[i]; })); return out.map(Math.round); };
 
 // The hold's lamp at the end of its cable (#1042): it hangs from the ceiling, so at the flip it floats on the slack cable no higher than its anchor
@@ -1936,6 +1957,7 @@ function roomHead(ctx, r, s, X) {
     ctx.fillStyle = roomTint('#7a8a98'); ctx.beginPath(); ctx.ellipse(x, y, 14, 3, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = roomTint('#2e3c4a'); ctx.beginPath(); ctx.ellipse(x, y + 0.3, 11, 2, 0, 0, Math.PI * 2); ctx.fill();
     roomFlat(ctx, x + 5, y - 7, 2, 6, '#8796a5'); roomFlat(ctx, x, y - 7, 6, 1.6, '#8796a5'); roomDot(ctx, x + 6, y - 7.8, 1, '#56708c');
+    roomLive(ctx, s, (ctx, s) => roomDrip(ctx, x + 0.8, y - 5.2, 5.2, s.time, 1));  // the tap drips into the basin (#1446)
   });
 }
 
@@ -2026,7 +2048,10 @@ function roomWorkshop(ctx, r, s) {
   roomPart(ctx, roomRound(u(26), F - 45, 10, 6, 0.8), '#8a6a48', { top: 0.6 });
   for (const ly of [F - 43.5, F - 42]) roomFlat(ctx, u(26.5), ly, 9, 0.4, '#6a5038');
   roomPart(ctx, roomRound(u(47), F - 59, 11, 8, 0.8), '#263442', { top: 0.5 });  // its screen, the time left as a bar, and its keys
-  roomFlat(ctx, u(48), F - 58, 9, 6, '#03121c'); roomFlat(ctx, u(49), F - 55.5, 7, 1.4, '#24384c'); roomFlat(ctx, u(49), F - 55.5, 4.5, 1.4, '#4f9a5f');
+  roomFlat(ctx, u(48), F - 58, 9, 6, '#03121c'); roomFlat(ctx, u(49), F - 55.5, 7, 1.4, '#24384c');
+  roomLive(ctx, s, (ctx, s) => {  // the print's time left runs down as the bar grows, and its run light blinks (#1446)
+    roomFlat(ctx, u(49), F - 55.5, 7 * (0.3 + 0.7 * roomPhase(s.time, 2, 30)), 1.4, '#4f9a5f'); roomBlink(ctx, u(55.4), F - 52.5, 0.7, '#6fd08a', s.time, 2);
+  });
   for (const kx of [u(49.5), u(53.5)]) roomDot(ctx, kx, F - 47, 1, '#5a6a78');
   roomFlat(ctx, u(58), F - 52, 4, 1.6, '#34404c');  // the spool on its spindle, its weight written on its side, the stock fed in
   roomPart(ctx, roomRound(u(60), F - 57, 13, 13, 6.5), '#3a6a70', { top: 0.8, side: 1.2 }); roomPart(ctx, roomRound(u(64.5), F - 52.5, 4, 4, 2), '#2a3440', { top: 0 });
@@ -2120,6 +2145,7 @@ function roomAirlock(ctx, r, s = {}) {
     for (const gx of [x - 4.3, x + 4.3]) roomGauge(ctx, gx, y - 6, 2.8, 0.62);
     roomPart(ctx, roomRound(x - 3.5, y - 23, 7, 7, 2), '#263a50', { top: 0.5, under: 0.8 });  // the cycle lamp, its lens dark while the lock is idle
     roomDot(ctx, x, y - 19.5, 2, s.lock && s.lock.lit ? LOCK_LIT : LOCK_LAMP);
+    if (!(s.lock && s.lock.lit)) roomLive(ctx, s, (ctx, s) => roomBlink(ctx, x + 6, y - 16, 0.8, '#4f8ab0', s.time, 3, '#1e2e3c'));  // the panel's standby light, while the lock is idle (#1446)
     ctx.strokeStyle = roomTint('#56626e'); ctx.lineWidth = 0.5; roomSeg(ctx, [[x - 2, y - 19.5], [x + 2, y - 19.5]]);
     roomFlat(ctx, x - 1, y + 3, 2, 10, '#141c24');  // the lever's slot, the lever, its printed guard with its layers and its tag
     roomPart(ctx, roomRound(x - 3, y + 3, 6, 3.5, 1), '#5e666e', { top: 0.5 });
@@ -2325,8 +2351,7 @@ function roomLifeSupport(ctx, r, s) {
     const cx = x + 26, cy = F - 25;
     roomDot(ctx, cx, cy, 12, '#141c22');
     roomLive(ctx, s, (ctx, s) => {  // the blades turn (#1123)
-      ctx.strokeStyle = roomTint('#4a5662'); ctx.lineWidth = 3;
-      for (let b = 0; b < 3; b++) { const a = s.time * (7 + k) + k + b * 2.094; roomSeg(ctx, [[cx, cy], [cx + Math.cos(a) * 9.5, cy + Math.sin(a) * 9.5]]); }
+      roomFan(ctx, cx, cy, 9.5, s.time, 7 + k, k);
     });
     ctx.strokeStyle = roomTint('#56626e'); ctx.lineWidth = 0.6; ctx.beginPath();
     for (const g of [-8, -4, 0, 4, 8]) { const h = Math.sqrt(144 - g * g); ctx.moveTo(cx + g, cy - h); ctx.lineTo(cx + g, cy + h); }

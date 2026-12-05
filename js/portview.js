@@ -775,9 +775,28 @@ const PORT_ROOMS = {
   },
 };
 
-// What moves in a room, drawn over its still picture each frame (portRoomImage): the market's menu screen and the port in its floor with Earth going
-// by, and the yard clerk's screen. `time` is in seconds.
+// What moves in a room, drawn over its still picture each frame (portRoomImage), on the rooms' clock in seconds, held under reduced motion
+// (drawPortView). Every room has something small moving, each on its own clock (#1446, look.md rule 13): the lift's call lights; the market's menu
+// screen, the port in its floor with Earth going by and the repair bay's soldering lamp; the ring channel over the Gravity Well's bar; the yard
+// clerk's screen; the clinics' monitors; a cable over the bunks and over the trade floor; steam off the noodle pot; the lock's light; the stalls'
+// card readers; Kaur's ice price; the guild's desk screen; the Warren's shrine candles and its tap; the berth's lock screen and collar light; Feld's
+// screen; one stuttering light on the old docks; a work lamp swaying over the Eros stalls; the traders' desk screen; the Last Strike's holos; the
+// welder's arc; the fence's case light; a screen's glow under a door; the air plant's fan; the heaters in the closed half. A fitting in a bay shut
+// by the hour is still and dark.
+const portFlicker = (time, seed) => 0.5 + 0.25 * Math.sin(time * 3.1 + seed) + 0.15 * Math.sin(time * 7.3 + seed * 2) + 0.1 * Math.sin(time * 13.7 + seed * 3);  // 0 to 1, never jumping
+function portTrace(ctx, x, y, w, h, time, seed) {  // a monitor's trace, a beat running across it
+  roomBox(ctx, x - 2, y - 2, w + 4, h + 4, '#1b2f45'); roomFlat(ctx, x, y, w, h, '#03121c');
+  ctx.strokeStyle = 'rgba(111,255,176,0.85)'; ctx.lineWidth = 0.8; ctx.beginPath();
+  const head = roomPhase(time, seed, 2.4) * w;
+  for (let i = 0; i <= w; i++) {
+    const u = ((i - head) / w + 1) % 1, beat = u > 0.6 && u < 0.7 ? Math.sin((u - 0.6) / 0.1 * Math.PI * 2) * h * 0.35 : 0, yy = y + h / 2 - beat;
+    if (Math.abs(i - head) < 2) { ctx.stroke(); ctx.beginPath(); continue; }  // the gap where it writes
+    if (i === 0) ctx.moveTo(x + i, yy); else ctx.lineTo(x + i, yy);
+  }
+  ctx.stroke();
+}
 const PORT_LIVE = {
+  well(ctx, r, F, time) { r.levels.forEach((Fi, i) => roomBlink(ctx, r.well.car + 34, Fi - 58, 1.4, '#e0a040', time, 10 + i, '#5a4a30')); },
   market(ctx, r, F, time, open = {}) {
     if (open.ngozi !== false) roomScreen(ctx, 150, F - 76, 34, 18, 'nav', time);
     ctx.save(); ctx.beginPath(); ctx.ellipse(320, F - 4, 34, 4.5, 0, 0, Math.PI * 2); ctx.clip();  // the port in the floor, with the stars and Earth going by
@@ -787,8 +806,61 @@ const PORT_LIVE = {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, F + 30, 36, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     ctx.strokeStyle = '#5a6a7a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(320, F - 4, 34, 4.5, 0, 0, Math.PI * 2); ctx.stroke();
+    if (open.repairer !== false) roomDot(ctx, 468, F - 41, 1.2 + portFlicker(time, 1), `rgba(255,220,160,${0.4 + 0.4 * portFlicker(time, 1)})`);
+  },
+  bar(ctx, r, F, time) {  // the ring channel on a screen hung over the bar, the Orbitals at half time
+    ctx.strokeStyle = '#3a4a5a'; ctx.lineWidth = 1; roomSeg(ctx, [[650, F - 100], [650, F - 96]]); roomSeg(ctx, [[676, F - 100], [676, F - 96]]);
+    roomBox(ctx, 642, F - 96, 42, 22, '#1b2f45'); roomFlat(ctx, 644, F - 94, 38, 18, '#1f5a34');
+    ctx.strokeStyle = 'rgba(220,240,220,0.5)'; ctx.lineWidth = 0.5; roomSeg(ctx, [[663, F - 94], [663, F - 76]]);
+    for (let k = 0; k < 6; k++) roomDot(ctx, 646 + 34 * roomPhase(time * (0.3 + 0.05 * k), k * 3, 1), F - 92 + 14 * (0.5 + 0.5 * Math.sin(time * (0.7 + 0.1 * k) + k)), 1, k % 2 ? '#e8e0c8' : '#c84a3a');
   },
   yard(ctx, r, F, time) { roomScreen(ctx, 404, F - 58, 30, 22, 'nav', time); },
+  clinic(ctx, r, F, time) { portTrace(ctx, 600, F - 80, 22, 12, time, 4); },
+  infirmary(ctx, r, F, time) { portTrace(ctx, r.x0 + 62, F - 80, 22, 12, time, 5); },
+  bunks(ctx, r, F, time) { const x = r.x0 + Math.min(180, (r.x1 - r.x0) / 2 - 30); roomCable(ctx, x, F - 99, x + 60, F - 99, 6, time, 6); },  // within the room, however narrow
+  coop(ctx, r, F, time) { for (let k = 0; k < 3; k++) { const p = roomPhase(time, k * 0.9, 2.7); roomDot(ctx, r.x0 + 28 + Math.sin(p * 6 + k) * 3, F - 52 - p * 22, 3 + p * 4, `rgba(230,230,230,${0.28 * (1 - p)})`); } },
+  lockroom(ctx, r, F, time) { roomBlink(ctx, r.x1 - 36, F - 80, 1.5, '#e0a040', time, 7, '#4a3a26'); },
+  stalls(ctx, r, F, time, open = {}) {
+    const x = r.x0, w = (r.x1 - x - 40) / 3;
+    (r.bays || []).forEach((k, i) => { if (open[k]) roomBlink(ctx, x + 14 + i * (w + 6) + w - 18, F - 46, 1.1, '#6fd08a', time, 8 + i); });
+    roomCable(ctx, x + 20, F - 99, r.x1 - 20, F - 99, 7, time, 9);
+  },
+  kaur(ctx, r, F, time) { const x = r.x0, n = 412 + [0, 1, 0, -1, -2, -1][Math.floor(time / 6) % 6]; roomFlat(ctx, x + 44, F - 80, 92, 12, '#101820'); portBoardText(ctx, x + 46, F - 71, `ICE /T  ${n}`, '#e0a040'); },
+  guild(ctx, r, F, time) { roomScreen(ctx, r.x0 + 118, F - 46, 20, 12, 'status', time); },
+  warren(ctx, r, F, time) {
+    const sh = r.x1 - 80, cx = r.x0 + 160;
+    for (let k = 0; k < 5; k++) roomDot(ctx, sh + 10 + k * 10, F - 28.5, 1 + 0.6 * portFlicker(time, k * 2.3), `rgba(255,${Math.round(190 + 40 * portFlicker(time, k))},110,0.9)`);
+    roomFlat(ctx, cx + 108, F - 54, 2, 8, '#8796a5'); roomFlat(ctx, cx + 104, F - 54, 6, 1.6, '#8796a5'); roomDrip(ctx, cx + 104.8, F - 52, 8, time, 11);
+  },
+  docks(ctx, r, F, time) { roomScreen(ctx, r.x0 + 250, F - 66, 24, 14, 'status', time); roomBlink(ctx, r.x0 + 75, F - 94, 1.5, '#5a9a6a', time, 12, '#26302a'); },
+  trust(ctx, r, F, time) { roomScreen(ctx, r.x0 + 184, F - 52, 22, 13, 'plot', time); },
+  shutdocks(ctx, r, F, time) {  // dead: one berth's light stutters, two short flickers in a long dark
+    const p = roomPhase(time, 13, 7), on = (p > 0.77 && p < 0.85) || p > 0.925;  // each spell over half a second
+    roomDot(ctx, r.x0 + 30 + 160 * 3 + 35, F - 86, 2, on ? 'rgba(232,200,120,0.9)' : '#2a2a26');
+  },
+  tradestalls(ctx, r, F, time) {  // a work lamp on its cable, swaying
+    const a = Math.sin(time * 2 * Math.PI / 6.5) * 0.08, px = r.x0 + 150, ex = px + Math.sin(a) * 28, ey = F - 100 + Math.cos(a) * 28;
+    ctx.strokeStyle = '#1c2228'; ctx.lineWidth = 1; roomSeg(ctx, [[px, F - 100], [ex, ey]]); roomPart(ctx, roomRound(ex - 5, ey, 10, 4, 2), '#5a5040', { top: 0 }); roomDot(ctx, ex, ey + 4.5, 1.5, '#f0d090');
+  },
+  desk(ctx, r, F, time) { roomScreen(ctx, r.x0 + 130, F - 54, 22, 12, 'bars', time); },
+  strike(ctx, r, F, time) {
+    [r.x0 + 40, r.x0 + 130, r.x0 + 220].forEach((hx, k) => {
+      roomFlat(ctx, hx + 6, F - 74, 48, 24, `rgba(255,235,190,${0.12 * portFlicker(time, k * 4)})`);
+      roomFlat(ctx, hx + 6, F - 74 + roomPhase(time, k * 1.3, 3.5) * 21, 48, 3, 'rgba(255,235,190,0.18)');  // a band rolling down the holo
+    });
+  },
+  bays(ctx, r, F, time) {  // the welder's arc, a moment every five seconds
+    const p = roomPhase(time, 14, 5); if (p >= 0.12) return;
+    const x = r.x0 + 100, y = F - 38; roomDot(ctx, x, y, 2.5, 'rgba(200,225,255,0.95)');
+    for (let k = 0; k < 5; k++) roomDot(ctx, x + Math.cos(k * 1.3 + time * 9) * (3 + p * 60), y - Math.abs(Math.sin(k * 1.7 + time * 7)) * (3 + p * 40), 0.7, '#ffd080');
+  },
+  fence(ctx, r, F, time) { roomFlat(ctx, r.x0 + 32, F - 42, 96, 40, `rgba(255,240,200,${0.05 + 0.04 * Math.sin(time * 1.3)})`); },
+  flats(ctx, r, F, time) { roomFlat(ctx, r.x0 + 78, F - 3, 22, 2.4, `rgba(140,180,255,${0.25 + 0.45 * portFlicker(time, 15)})`); },  // a screen on behind the second door
+  airplant(ctx, r, F, time) {
+    const cx = r.x0 + 115, cy = F - 45; roomDot(ctx, cx, cy, 17, '#141c22'); roomFan(ctx, cx, cy, 13.6, time, 7, 1, '#4a5662', 4.25);
+    ctx.strokeStyle = '#26323c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 17, 0, Math.PI * 2); ctx.stroke();
+  },
+  closed(ctx, r, F, time) { portClosedDoors(r).forEach((d, k) => { if (d.lit) roomFlat(ctx, d.x + 4, F - 4, 18, 3, `rgba(255,150,70,${0.35 + 0.5 * portFlicker(time, k * 5)})`); }); },
 };
 // A room's still picture, as the burn view keeps its rooms (shiplife.js cachedShell, rooms.js worldSprite): its shell and what is in it, drawn
 // once at the screen's scale `sc` into an image and copied in each frame after, under the room's turn on the curve. Made again when the scale
@@ -884,7 +956,7 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
     roomIn([r], () => {
       if (still) g.drawImage(still, r.x0, r.top, r.x1 - r.x0, F - r.top + HULL.plate);  // its still picture (portRoomImage), under its turn
       else { portCeilingInto = []; roomShell(g, r); PORT_ROOMS[rm.kind](g, r, F, time / 1000, open); lamps = portCeilingInto; portCeilingInto = null; }
-      if (PORT_LIVE[rm.kind]) PORT_LIVE[rm.kind](g, r, F, time / 1000, open);  // and what moves in it; the rooms' own clock is seconds, as the burn view's
+      if (PORT_LIVE[rm.kind]) PORT_LIVE[rm.kind](g, r, F, Settings.reduceMotion ? 0 : time / 1000, open);  // and what moves in it, on the rooms' own clock in seconds, as the burn view's; held under reduced motion (#1446)
       const L = portRoomLight(g, rm, r, F, hour, still ? still.lamps : lamps, time / 1000);  // its ceiling lamps light it (#1445)
       const here = cast.filter(c => portRoomAt(layout, c) === rm.id);
       for (const y of new Set(here.filter(c => c.via === 'car').map(c => portFloor(layout, c.lv)))) portCar(g, layout.well.car, y);  // the car, where it is in the well

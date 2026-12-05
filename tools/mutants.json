@@ -208,5 +208,11 @@
     "file": "js/rooms.js",
     "find": "    const lo = Math.min(c.x0, c.x0 + (c.x0 - lx) * ROOM_SHADOW_K), hi = Math.max(c.x1, c.x1 + (c.x1 - lx) * ROOM_SHADOW_K);",
     "replace": "    const lo = Math.min(c.x0, c.x0 + (lx - c.x0) * ROOM_SHADOW_K), hi = Math.max(c.x1, c.x1 + (lx - c.x1) * ROOM_SHADOW_K);"
+  },
+  {
+    "name": "ambient-port-ignores-reduced-motion",
+    "file": "js/portview.js",
+    "find": "if (PORT_LIVE[rm.kind]) PORT_LIVE[rm.kind](g, r, F, Settings.reduceMotion ? 0 : time / 1000, open);",
+    "replace": "if (PORT_LIVE[rm.kind]) PORT_LIVE[rm.kind](g, r, F, time / 1000, open);"
   }
 ]
