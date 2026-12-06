@@ -232,5 +232,14 @@
     "by": [
       "in Eros the rock moves half as far as the rooms, and the near frame 1.3 times"
     ]
+  },
+  {
+    "name": "air-steam-ignores-gravity",
+    "file": "js/portview.js",
+    "find": "up = AIR_UP[layout.place] !== undefined ? AIR_UP[layout.place] : 1;",
+    "replace": "up = 1;",
+    "by": [
+      "steam follows the place's gravity"
+    ]
   }
 ]
