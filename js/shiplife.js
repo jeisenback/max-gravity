@@ -968,12 +968,12 @@ const DECK_SPRITES = new Map(), FIG_SPRITE_CACHE = new Map();  // the ladder sha
 function cachedShell(zoom) {
   const px = zoom * (window.devicePixelRatio || 1);
   if (SHELLS.scale !== px) { SHELLS.scale = px; SHELLS.bays.clear(); }
-  return (ctx, bay) => {
-    const id = `${bay.x0},${bay.x1},${bay.top},${bay.floor}`;
+  return (ctx, bay, cold) => {  // keyed on the box and its cold (#1449): one box can be drawn at two colds
+    const id = `${bay.x0},${bay.x1},${bay.top},${bay.floor},${cold}`;
     let c = SHELLS.bays.get(id);
     if (!c) {
       c = document.createElement('canvas'); c.width = Math.ceil((bay.x1 - bay.x0) * px); c.height = Math.ceil((bay.floor + HULL.plate - bay.top) * px);
-      const g = c.getContext('2d', { alpha: false }); g.setTransform(px, 0, 0, px, -bay.x0 * px, -bay.top * px); roomShell(g, bay);  // opaque: it covers its bay, and draws faster
+      const g = c.getContext('2d', { alpha: false }); g.setTransform(px, 0, 0, px, -bay.x0 * px, -bay.top * px); roomShell(g, bay, undefined, undefined, cold);  // opaque: it covers its bay, and draws faster
       SHELLS.bays.set(id, c);
     }
     ctx.drawImage(c, bay.x0, bay.top, c.width / px, c.height / px);
