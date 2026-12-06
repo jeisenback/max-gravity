@@ -13,7 +13,7 @@ const { open, closeBrowser } = require('./helpers');
 after(closeBrowser);
 
 const api = load(['js/data.js', 'js/util.js', 'js/figures.js', 'js/layouts.js', 'js/camera.js', 'js/rooms.js', 'js/shiplife.js'], { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } },
-  ['patchesFor', 'mendHull', 'tripAge', 'galleyClutter', 'GALLEY_CLUTTER', 'PATCH_AT', 'patchBox', 'ROOMS', 'roomLamps', 'ROOM_GLOW', 'berthReading', 'drawRoom', 'roomMessTable', 'roomWalls', 'drawPhaseLight', 'LAYOUTS', 'layoutBox', 'SEATS', 'roomEye', 'roomInto', 'roomBays', 'berthCorner', 'figShade', 'WALL_TONE']);
+  ['patchesFor', 'mendHull', 'tripAge', 'galleyClutter', 'GALLEY_CLUTTER', 'PATCH_AT', 'patchBox', 'ROOMS', 'roomLamps', 'ROOM_GLOW', 'berthReading', 'drawRoom', 'roomMessTable', 'roomWalls', 'drawPhaseLight', 'LAYOUTS', 'layoutBox', 'SEATS', 'roomEye', 'roomInto', 'roomBays', 'berthCorner', 'figShade', 'WALL_TONE', 'roomAir', 'ROOM_COLD']);
 const plain = v => JSON.parse(JSON.stringify(v));
 const W = { burn: 0, cruise: 1, flip: 0 };
 const lay = api.LAYOUTS.freighter, FW = { x0: (lay.well.x - lay.well.w / 2) * lay.width, x1: (lay.well.x + lay.well.w / 2) * lay.width };
@@ -114,9 +114,12 @@ test('the berths\' laundry bag fills from flat to full on its peg under the wall
 
 // The boxes of what a room drew of its own (its walls and its lamps left out, and the light's gradients, which are not things): a filled path's
 // box, each stretch of a stroked line's, each rect's, where it lands on the screen.
+const coldOf = id => (api.ROOM_COLD[id] !== undefined ? api.ROOM_COLD[id] : api.ROOM_COLD.ship);  // the room's walls at its cold (#1449)
 const ownBoxes = (id, r, s) => {
   const all = recorder(); api.drawRoom(all.ctx, id, r, s);
-  const walls = recorder(); api.roomWalls(walls.ctx, r, s.w, s.time, s.still, s.well);
+  const walls = recorder(); api.roomWalls(walls.ctx, r, s.w, s.time, s.still, s.well, undefined, coldOf(id));
+  const air = recorder(); api.roomAir(air.ctx, id, r, s);  // the room's air, after its light (#1449)
+  all.calls.splice(all.calls.length - air.calls.length);
   const light = recorder(); api.drawPhaseLight(light.ctx, r, s.w, s.time, s.night, id === 'bridge' || id === 'engine', api.roomBays(r, s.well), api.roomLamps(id, r), { glow: api.ROOM_GLOW[id], small: id === 'berths' ? api.berthReading(r, s) : [], off: false });
   const own = all.calls.slice(walls.calls.length, all.calls.length - light.calls.length);
   assert.equal(key(all.calls.slice(all.calls.length - light.calls.length)), key(light.calls), `${id}: the lamps drawn last`);
@@ -168,7 +171,7 @@ test('a patch is drawn at its room\'s spot, in the wall tone, behind the props; 
     const marks = placed(calls).filter(p => p.col === wall('#4a4436') && p.pts.every(([x, y]) => x >= lb.x0 && x <= lb.x1 && y >= lb.y0 && y <= lb.y1));
     assert.ok(marks.length >= 4, `${id}: its repair number and date as marks on it (${marks.length})`);
     const texts = cs => cs.filter(k => k[0] === 'fillText').length; assert.equal(texts(calls), texts(draw(id, RS({})).calls), `${id}: no text on it`);
-    const plain = draw(id, RS({})).calls, walls = recorder(); api.roomWalls(walls.ctx, r, s.w, s.time, s.still, s.well);
+    const plain = draw(id, RS({})).calls, walls = recorder(); api.roomWalls(walls.ctx, r, s.w, s.time, s.still, s.well, undefined, coldOf(id));
     const at = calls.findIndex((k, i) => key([k]) !== key([plain[i]]));
     assert.ok(at >= walls.calls.length && at <= walls.calls.length + 4, `${id}: drawn on the wall first, before the props (${at}, the walls ${walls.calls.length})`);
     assert.equal(key(calls.slice(calls.length - (plain.length - at))), key(plain.slice(at)), `${id}: and the rest as before`);

@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 const { load } = require('./nodecontext');
 
 const FILES = ['js/data.js', 'js/util.js', 'js/figures.js', 'js/layouts.js', 'js/camera.js', 'js/rooms.js', 'js/shiplife.js', 'js/burnspeed.js'];
-const NAMES = ['roomPhase', 'roomBlink', 'roomDrip', 'roomCable', 'roomFan', 'drawRoom', 'ROOM_DRAW'];
+const NAMES = ['roomPhase', 'roomBlink', 'roomDrip', 'roomCable', 'roomFan', 'drawRoom', 'ROOM_DRAW', 'roomAir'];
 const api = load(FILES, { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, NAMES);
-const { roomPhase, roomBlink, roomDrip, roomCable, drawRoom, ROOM_DRAW } = api;
+const { roomPhase, roomBlink, roomDrip, roomCable, drawRoom, ROOM_DRAW, roomAir } = api;
 
 // A canvas that records its calls (as tests/livingship.test.js's recorder).
 const recorder = () => { const calls = []; const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : String(k).startsWith('create') ? () => ({ addColorStop() {} }) : String(k) === 'measureText' ? () => ({ width: 10 }) : String(k) === 'getTransform' ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, inverse() { return this; }, multiply() { return this; } }) : (...a) => calls.push([k, ...a])), set: (t, k, v) => { t[k] = v; if (k === 'fillStyle' || k === 'strokeStyle') calls.push([k, v]); return true; } }); return { ctx, calls }; };
@@ -64,6 +64,8 @@ const CRUISE = { burn: 0, cruise: 1, flip: 0 };
 const RR = { x0: 0, x1: 720, top: 0, floor: 100 };
 const RS = o => ({ w: CRUISE, time: 3, zoom: 1.45, spin: 0, still: false, berths: 6, cargo: 0.5, fuel: 0.5, burning: false, night: 0, asleep: 0, ...o });
 const roomCalls = (id, o) => { const { ctx, calls } = recorder(); drawRoom(ctx, id, RR, RS(o)); return JSON.stringify(calls); };
+// The room without its air (#1449): roomAir is drawRoom's last pass, so its calls are the end of drawRoom's; its motes drift on their own.
+const roomCallsNoAir = (id, o) => { const a = recorder(), b = recorder(); drawRoom(a.ctx, id, RR, RS(o)); roomAir(b.ctx, id, RR, RS(o)); assert.equal(JSON.stringify(a.calls.slice(a.calls.length - b.calls.length)), JSON.stringify(b.calls)); return JSON.stringify(a.calls.slice(0, a.calls.length - b.calls.length)); };
 
 test("life support's fan blades are drawn as before (roomFan)", () => {
   const { ctx, calls } = recorder(); drawRoom(ctx, 'lifesupport', RR, RS({ time: 1.3 }));
@@ -75,7 +77,7 @@ test("life support's fan blades are drawn as before (roomFan)", () => {
 });
 
 test('every burn room moves: drawn at two times, its calls differ', () => {
-  for (const id of Object.keys(ROOM_DRAW)) assert.notEqual(roomCalls(id, { time: 0.7 }), roomCalls(id, { time: 2.9 }), id);
+  for (const id of Object.keys(ROOM_DRAW)) assert.notEqual(roomCallsNoAir(id, { time: 0.7 }), roomCallsNoAir(id, { time: 2.9 }), `${id}, its own drawing without its air's motes (#1449)`);
 });
 
 test('a burn room holds still on a held clock (reduced motion)', () => {
@@ -84,12 +86,12 @@ test('a burn room holds still on a held clock (reduced motion)', () => {
 
 test("the airlock's standby light is off while the lock is lit (nothing else in it moves)", () => {
   const lit = { open: true, lit: true }, times = [0, 0.4, 0.9, 1.5, 2.2, 3.1];
-  assert.equal(new Set(times.map(time => roomCalls('airlock', { time, lock: lit }))).size, 1, 'lit: the same at every time');
+  assert.equal(new Set(times.map(time => roomCallsNoAir('airlock', { time, lock: lit }))).size, 1, 'lit: the same at every time, but for its air\'s motes');
   assert.ok(new Set(times.map(time => roomCalls('airlock', { time }))).size > 1, 'idle: it blinks');
 });
 
 // The ports (portview.js PORT_LIVE): every room but the pad outside has something moving, on its own clock.
-const port = load([...FILES, 'js/portview.js'], { G: {}, Settings: { reduceMotion: false }, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['PORT_LAYOUTS', 'PORT_ROOMS', 'PORT_LIVE']);
+const port = load([...FILES, 'js/portview.js'], { G: {}, Settings: { reduceMotion: false }, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['PORT_LAYOUTS', 'PORT_ROOMS', 'PORT_LIVE', 'PORT_AIR', 'AIR_UP']);
 const portRooms = () => {  // the first room of each kind, as drawPortView boxes it
   const out = new Map();
   for (const lay of Object.values(port.PORT_LAYOUTS)) for (const rm of lay.rooms) {
@@ -99,14 +101,14 @@ const portRooms = () => {  // the first room of each kind, as drawPortView boxes
   }
   return out;
 };
-const liveCalls = (kind, { r, F }, time, open) => { const { ctx, calls } = recorder(); port.PORT_LIVE[kind](ctx, r, F, time, open); return JSON.stringify(calls); };
+const liveCalls = (kind, { r, F }, time, open) => { const { ctx, calls } = recorder(); if (port.PORT_LIVE[kind]) port.PORT_LIVE[kind](ctx, r, F, time, open); if (port.PORT_AIR[kind]) port.PORT_AIR[kind](ctx, r, F, time, 1); return JSON.stringify(calls); };  // with its air (#1449): the co-op's pot steams
 const TIMES = Array.from({ length: 25 }, (_, i) => i / 2);
 
 test('every port room but the pad outside has something moving', () => {
   const rooms = portRooms();
   for (const kind of Object.keys(port.PORT_ROOMS)) {
     if (kind === 'pad') continue;
-    assert.ok(port.PORT_LIVE[kind], `${kind} has its live drawing`);
+    assert.ok(port.PORT_LIVE[kind] || port.PORT_AIR[kind], `${kind} has its live drawing or its air`);
     const q = rooms.get(kind), open = Object.fromEntries(q.keys.map(k => [k, true]));
     assert.ok(new Set(TIMES.map(t => liveCalls(kind, q, t, open))).size > 1, `${kind} moves`);
   }

@@ -293,15 +293,14 @@ function roomStool(ctx, x, F, back) {
   }
   roomPart(ctx, roomRound(sx - 10, F - FIG_SEAT, 20, 4.5, 2), '#2a4664', { top: 1, under: 1, solid: 0.25 });
 }
-// A mug in a holder ring on the table: free in cruise (it steams), clipped in at the flip (no steam), in the ring in the burn.
-function roomMug(ctx, x, y, w, time) {
-  const free = w.cruise, lift = 3 * free;
+// A mug in a holder ring on the table: free in cruise (it steams: roomAir), clipped in at the flip, in the ring in the burn.
+function roomMug(ctx, x, y, w) {
+  const lift = 3 * w.cruise;
   ctx.strokeStyle = '#7a8a9a'; ctx.lineWidth = 1.5; ctx.strokeRect(x - 6, y - 4, 12, 4);
   // moved, not redrawn, as it lifts (a path given to roomPart is fixed per layout)
   ctx.save(); ctx.translate(0, -lift); roomPart(ctx, roomRound(x - 4, y - 9, 8, 9, 1.2), '#a9b8c6', { top: 1, side: 2 });
   ctx.strokeStyle = '#a9b8c6'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x + 5, y - 5, 2.5, -Math.PI / 2, Math.PI / 2); ctx.stroke(); ctx.restore();
   if (w.flip > 0.5) roomBox(ctx, x - 6, y - 7, 12, 2, '#7a8a9a');
-  if (free > 0.05) { ctx.strokeStyle = `rgba(220,230,240,${0.35 * free})`; ctx.lineWidth = 1; for (let k = 0; k < 2; k++) { const y0 = y - 12 - lift, ph = time * 2 + k * 2; ctx.beginPath(); ctx.moveTo(x - 2 + k * 4, y0); ctx.quadraticCurveTo(x + Math.sin(ph) * 3, y0 - 6, x - 1 + k * 3 + Math.sin(ph + 1) * 3, y0 - 12); ctx.stroke(); } }
 }
 // age (#935): the trip's age, 0 to 1 (s.age), in sixteenths: as the burn goes on its leaves spread lower and droop, a little browner.
 const PLANT_LEAF = [0x5f, 0xae, 0x5a], PLANT_DRY = [0x8a, 0x84, 0x4a];
@@ -385,6 +384,11 @@ function roomCut(ctx, x0, x1, F) {
 // grime low and in the corners, the floor worn where feet go, boot scuffs at the wall's foot, stains down from the cable run, paint lifting at
 // the seams. Low in contrast, so the walls stay quieter than the props and people (rule 10).
 const ROOM_WEAR = { ship: 0.6, 'Lagos Ring': 0.3, 'Ceres Station': 0.6, 'Eros Old Town': 1 };
+// How cold each room's walls are (#1449, look.md rule 16), 0 to 1, by room id on the ship (ship: the rest) and by place in the ports (closed:
+// Eros's closed half). And how strongly steam rises in each place's gravity (AIR_UP), 1 on the ship in cruise and the Ring's spin, near 0
+// where there is almost none. Approved over the mockup, 2026-12-06.
+const ROOM_COLD = { ship: 0.2, hold: 0.7, airlock: 0.7, engine: 0.3, 'Lagos Ring': 0.1, 'Ceres Station': 0.4, 'Eros Old Town': 0.4, closed: 1 };
+const AIR_UP = { ship: 1, 'Lagos Ring': 1, 'Ceres Station': 0.15, 'Eros Old Town': 0.1 };
 function roomRandom(seed) {  // a small seeded random (mulberry32), 0 to 1
   let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function roomWear(ctx, bay, e, bx0, by0, bx1, by1, half, wear, seed) {
@@ -425,11 +429,58 @@ function roomWear(ctx, bay, e, bx0, by0, bx1, by1, half, wear, seed) {
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(sx - s * 0.2, y + s * 0.8, s, 0.5);
   }
 }
+// Condensation on a bay's cold walls (#1449): beads, more where it is colder, low on the back wall and toward its corners, a few running down;
+// at the coldest (1) frost in the corners and rime along the floor. Every mark inside the bay.
+function roomCold(ctx, bay, cold, seed) {
+  if (cold <= 0) return;
+  const { x0, x1, top, floor: F } = bay, W = x1 - x0, h = F - top, n = Math.round(W / 9 * cold), R = roomRandom(hash(`${seed}|cold|${x0}|${x1}|${top}`));
+  for (let i = 0; i < n; i++) {
+    const a = R(), b = R(), c = R(), edge = a < 0.5 ? a * 2 : (a - 0.5) * 2, d = edge * edge * (W - 8) * 0.5;
+    const x = a < 0.5 ? x0 + 4 + d : x1 - 4 - d, y = F - 6 - b * b * h * 0.55;
+    ctx.fillStyle = `rgba(175,205,230,${0.22 + c * 0.2})`; ctx.beginPath(); ctx.arc(x, y, 0.5 + c * 0.6, 0, Math.PI * 2); ctx.fill();
+    if (c > 0.82) { ctx.strokeStyle = 'rgba(150,185,215,0.22)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.3, Math.min(F - 1, y + 4 + c * 8)); ctx.stroke(); }
+  }
+  if (cold < 1) return;
+  const fw = Math.min(40, W / 2);
+  for (const [cx, dir] of [[x0, 1], [x1, -1]]) {
+    const g = ctx.createLinearGradient(cx, 0, cx + dir * fw, 0); g.addColorStop(0, 'rgba(200,225,245,0.28)'); g.addColorStop(1, 'rgba(200,225,245,0)');
+    ctx.fillStyle = g; ctx.fillRect(Math.min(cx, cx + dir * fw), top, fw, h);
+  }
+  const f = ctx.createLinearGradient(0, F, 0, F - 30); f.addColorStop(0, 'rgba(210,230,250,0.3)'); f.addColorStop(1, 'rgba(210,230,250,0)');
+  ctx.fillStyle = f; ctx.fillRect(x0, F - Math.min(30, h), W, Math.min(30, h));
+}
+// A few motes drifting slowly in a lamp's lit air (#1449), the lamp at x over the room from top to floor, in the light's colour col at its
+// strength k: none where the lamp is off. Seeded per lamp, so no two lamps' motes are in step. Each a small square, one call (the draw budget).
+function roomMotes(ctx, x, top, floor, time, seed, col, k) {
+  if (k <= 0.05) return;
+  const h = floor - top, R = roomRandom(seed * 7919 + 13), c3 = col.map(v => Math.min(255, v + 30)).join(',');
+  for (let i = 0; i < 3; i++) {
+    const a = R(), b = R(), c = R();
+    const px = x + (a - 0.5) * Math.min(120, h * 1.2) + Math.sin(time * (0.15 + b * 0.2) + i) * 6, py = top + h * (0.15 + 0.6 * ((b + time * (0.006 + c * 0.01)) % 1)) + Math.sin(time * 0.3 + i * 2) * 3;
+    const fade = 1 - Math.min(1, Math.abs(px - x) / 70), tw = 0.5 + 0.5 * Math.sin(time * (0.4 + a * 0.5) + i * 3);
+    const al = (0.35 + 0.35 * tw) * fade * k, d = 1.1 + c * 0.7; if (al < 0.05) continue;  // out at the lamp's edge, where it would not show
+    ctx.fillStyle = `rgba(${c3},${al})`; ctx.fillRect(px - d / 2, py - d / 2, d, d);
+  }
+}
+// Steam off a hot source at x, y (#1449): n puffs, each rising, swelling and fading over a few seconds. up is how strong "up" is where it is
+// (AIR_UP): at 1 it rises, near 0 it creeps up and spreads in a slow ball.
+function roomSteam(ctx, x, y, time, seed, up, n = 4, size = 1) {
+  const R = roomRandom(seed * 104729 + 7);
+  for (let i = 0; i < n; i++) {
+    const per = 2.6 + R() * 1.2, ang = R() * Math.PI * 2, p = (((time + i * per / n + seed) / per) % 1 + 1) % 1;
+    const rise = (6 + 34 * up) * p * size, spread = (1 - up) * 14 * p * size;
+    const px = x + Math.sin(time * 0.9 + i * 1.7) * 3 * p * size + Math.cos(ang) * spread, py = y - rise + Math.sin(ang) * spread * 0.6;
+    const rad = (2 + 7 * p) * size * (1 + (1 - up) * 0.6), a = 0.42 * (1 - p) * Math.min(1, p * 6);
+    const g = ctx.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, `rgba(225,232,240,${a})`); g.addColorStop(1, 'rgba(225,232,240,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+  }
+}
 // One bay's shell, still (the burn view draws it once into its cache, shiplife.js): the back wall shaded as the far side of the hull's
 // cylinder (#988), lightest in the middle, its seams at equal turns of the hull; the side walls, the curve turning toward you, darkest at the
 // front, their seams running to the eye; the ceiling's sliver, plain; the floor's strip, its joints running to the eye and two across it;
-// the box's edges a faint line; and the cut under it. Over the walls and floor, the room's wear (roomWear) at the place's level, seeded by it.
-function roomShell(ctx, bay, wear = ROOM_WEAR.ship, seed = 'ship') {
+// the box's edges a faint line; and the cut under it. Over the walls and floor, the room's wear (roomWear) at the place's level, seeded by it,
+// and its condensation (roomCold) at its cold.
+function roomShell(ctx, bay, wear = ROOM_WEAR.ship, seed = 'ship', cold = ROOM_COLD.ship) {
   const { x0, x1, top, floor: F } = bay, e = roomEye(bay), P = (x, y, d) => roomInto(e, x, y, d), [bx0, by0] = P(x0, top), [bx1, by1] = P(x1, F), half = (bx1 - bx0) / 2;
   const face = (pts, fill) => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
   const seg = (a, b) => { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); };
@@ -453,6 +504,7 @@ function roomShell(ctx, bay, wear = ROOM_WEAR.ship, seed = 'ship') {
   for (const d of [0.4, 0.75]) seg(P(x0, F, d), P(x1, F, d));
   ctx.stroke();
   roomWear(ctx, bay, e, bx0, by0, bx1, by1, half, wear, seed);
+  roomCold(ctx, bay, cold, seed);
   ctx.strokeStyle = 'rgba(40,64,90,0.9)'; ctx.lineWidth = 0.8; ctx.beginPath();
   seg([x0, top], [bx0, by0]); seg([bx0, by0], [bx1, by0]); seg([bx1, by0], [x1, top]); seg([x0, F], [bx0, by1]); seg([bx0, by1], [bx1, by1]); seg([bx1, by1], [x1, F]);
   seg([bx0, by0], [bx0, by1]); seg([bx1, by0], [bx1, by1]);
@@ -461,10 +513,11 @@ function roomShell(ctx, bay, wear = ROOM_WEAR.ship, seed = 'ship') {
 }
 // A room's walls: each bay's shell (drawn by shell, the burn view's cache, or roomShell), and along the top of each back wall the cable run
 // (it sags under thrust, less in cruise, and floats at the flip).
-function roomWalls(ctx, r, w, time, still, well, shell = roomShell) {
+// cold: the room's (ROOM_COLD), passed on to the shell.
+function roomWalls(ctx, r, w, time, still, well, shell = (ctx, bay, cold) => roomShell(ctx, bay, undefined, undefined, cold), cold = ROOM_COLD.ship) {
   const sag = x0 => 9 * w.burn + 4 * w.cruise + (still ? -2 : -2 + Math.sin(time * 0.9 + x0) * 3) * w.flip;
   for (const bay of roomBays(r, well)) {
-    shell(ctx, bay);
+    shell(ctx, bay, cold);
     const e = roomEye(bay), [bx0, by0] = roomInto(e, bay.x0, bay.top), bx1 = 2 * e.vx - bx0, s = sag(bay.x0);
     ctx.strokeStyle = '#2b4462'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(bx0 + 6, by0 + 6); ctx.quadraticCurveTo(e.vx, by0 + 6 + s, bx1 - 6, by0 + 6); ctx.stroke();
     ctx.strokeStyle = '#3a2f22'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(bx0 + 6, by0 + 10); ctx.quadraticCurveTo(e.vx, by0 + 10 + s * 0.7, bx1 - 6, by0 + 10); ctx.stroke();
@@ -1020,7 +1073,7 @@ function roomMessTable(ctx, r, s) {
   if (r.x1 - r.x0 >= 200) roomIn(roomBays(r, s.well), () => roomMessTableIn(ctx, r, s));  // its top solid, in the galley's box (#1024)
 }
 function roomMessTableIn(ctx, r, s) {
-  const W = r.x1 - r.x0, X = sh => r.x0 + W * sh, F = r.floor, { w } = s, time = s.still ? 0 : s.time;
+  const W = r.x1 - r.x0, X = sh => r.x0 + W * sh, F = r.floor, { w } = s;
   const tx = X(0.25), tw = X(0.73) - tx, rings = Array.from({ length: 6 }, (_, k) => tx + 14 + (tw - 28) * k / 5);
   for (const lx of [tx + 8, tx + tw - 13]) {
     roomPart(ctx, `M ${lx} ${F - 27} L ${lx + 5} ${F - 27} L ${lx + 4.2} ${F - 2.5} L ${lx + 0.8} ${F - 2.5} Z`, '#20384f', { top: 0, side: 1.6 });
@@ -1032,7 +1085,7 @@ function roomMessTableIn(ctx, r, s) {
   ctx.strokeStyle = '#6a8098'; ctx.lineWidth = 0.8; for (const x of rings) { ctx.beginPath(); ctx.arc(x, F - 24.4, 1.4, 0, Math.PI * 2); ctx.stroke(); }
   for (const f of [0.3, 0.45]) roomPart(ctx, roomRound(tx + tw * f - 1, F - 34.4, 10, 2.4, 1.1), '#aaa395', { top: 0 });
   roomDot(ctx, tx + tw * 0.45 + 3.5, F - 35, 1.6, '#8e4a3c');
-  roomMug(ctx, tx + tw * 0.75, F - 34, w, time);
+  roomMug(ctx, tx + tw * 0.75, F - 34, w);
   for (const c of galleyClutter(s.age)) if (c.where === 'table') roomAtDepth(ctx, X(c.x), F - 32, 0.2, () => galleyThing(ctx, X(c.x), F - 32, c.kind));  // and on the table, between the places (#935)
   if (w.burn > 0.5) { ctx.strokeStyle = 'rgba(140,170,200,0.5)'; ctx.lineWidth = 0.8; for (const x of rings) roomSeg(ctx, [[x, F - 23], [x + 5, F]]); }
 }
@@ -2543,7 +2596,8 @@ const ROOM_LIGHT_LOOK = { dark: 1.35, soft: 0.9, core: 0.25, cap: 0.88 };
 // little lower by day, so the night is still the darker, #932), and no lighter than floor.
 const roomDarkAlpha = (d, floor, night) => Math.max(floor, Math.min(ROOM_LIGHT_LOOK.cap - 0.08 * (1 - night), d * ROOM_LIGHT_LOOK.dark));
 // The light map drawn once per room, light (roomLight) and scale into an offscreen canvas at the screen's pixels, and then as an image a frame
-// (#932, #1445): three layers, the dark, the lamps' light and its core, so the flip's pulse dims the light and not the dark. The light's
+// (#932, #1445): four layers, the dark, the lamps' light, its core and the lit air under each lamp (#1449), so the flip's pulse dims the light
+// and not the dark. The light's
 // inputs are rounded (roomLightStep), so a fade or a ramp reuses a few images rather than making one a frame. The grid (roomLightGrid) is kept
 // too, shared by the three. floor: the least the dark goes to (a port's closed quarter).
 const ROOM_LIGHTS = new Map(), ROOM_GRIDS = new Map();
@@ -2552,8 +2606,20 @@ function roomLightLayer(r, L, px, part, casters = [], floor = 0) {
   const box = [r.x0, r.x1, r.top, r.floor].join(' '), cast = casters.map(c => [c.x0, c.x1, c.h].join(' ')).join(';'), gk = [box, L.at.join(' '), L.spread, L.ends, L.ceiling, cast].join('|');
   const key = [part, gk, px, floor, part === 'dark' ? L.dark : [L.pool, L.k]].join('|');
   let c = ROOM_LIGHTS.get(key);
+  if (!c && ROOM_LIGHTS.size > 64) ROOM_LIGHTS.clear();  // four layers a room, for the rooms in view
+  if (!c && part === 'haze') {  // the lit air under each lamp (#1449): a soft veil with no edge, in the light's colour at its strength
+    c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * px); c.height = Math.ceil((r.floor - r.top) * px);
+    const g = c.getContext('2d'), h = r.floor - r.top, ry = h * 0.55, rx = Math.min(80, h * 0.85), col = L.pool.join(','), k = Math.min(1, L.k);
+    g.scale(px, px);
+    for (const x of L.at) {
+      g.save(); g.translate(x - r.x0, h * 0.38); g.scale(rx / ry, 1);
+      const v = g.createRadialGradient(0, -ry * 0.25, 0, 0, 0, ry);
+      v.addColorStop(0, `rgba(${col},${0.16 * k})`); v.addColorStop(0.5, `rgba(${col},${0.07 * k})`); v.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = v; g.beginPath(); g.arc(0, 0, ry, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+    ROOM_LIGHTS.set(key, c);
+  }
   if (!c) {
-    if (ROOM_LIGHTS.size > 48) ROOM_LIGHTS.clear();
     if (ROOM_GRIDS.size > 32) ROOM_GRIDS.clear();
     let grid = ROOM_GRIDS.get(gk);
     if (!grid) { grid = roomLightGrid(r, L, casters); ROOM_GRIDS.set(gk, grid); }
@@ -2599,7 +2665,7 @@ function drawPhaseLight(ctx, r, w, time, night, keepsLights, fitted = null, at =
   ctx.save(); ctx.beginPath(); ctx.rect(r.x0, r.top, W, H); ctx.clip();
   if (typeof document === 'object' && ctx.getTransform) {
     const m = ctx.getTransform(), cs = o.casters || [], fl = o.floor || 0;
-    const parts = [['dark', 'source-over', 1], ...(L.k > 0 ? [['soft', 'soft-light', pulse], ['core', 'screen', pulse]] : [])];
+    const parts = [['dark', 'source-over', 1], ...(L.k > 0 ? [['soft', 'soft-light', pulse], ['core', 'screen', pulse], ['haze', 'source-over', pulse]] : [])];
     if (o.resample) {  // under the room's turn: drawn at the screen's scale, then under the turn
       const px = Math.round(Math.hypot(m.a, m.b) * 1e4) / 1e4;
       for (const [part, op, a] of parts) { ctx.globalCompositeOperation = op; ctx.globalAlpha = a; ctx.drawImage(roomLightLayer(r, L, px, part, cs, fl), r.x0, r.top, W, H); }
@@ -2799,7 +2865,7 @@ const LAMP_FITTED = ['galley', 'bridge', 'berths', 'medbay', 'hold', 'gunnery', 
 function drawRoom(ctx, id, r, s) {
   if (s.still) s = { ...s, time: 0 };  // reduced motion: the clock stops, so nothing sways, floats, scrolls or pulses
   const W = r.x1 - r.x0;
-  roomWalls(ctx, r, s.w, s.time, s.still, s.well, s.shell);
+  roomWalls(ctx, r, s.w, s.time, s.still, s.well, s.shell, ROOM_COLD[id] !== undefined ? ROOM_COLD[id] : ROOM_COLD.ship);
   const marked = !!(s.damage && s.damage.marks.has(id));
   roomCached(ctx, id, r, s, (ctx, s) => roomIn(roomBays(r, s.well), () => {  // its props and seats see their bay's eye (#1024), kept as images (#1123)
     if (!(s.damage && s.damage.marks.has(id)) && s.damage && s.damage.patches && s.damage.patches.has(id)) roomPatch(ctx, id, r);  // a mended mark's patch on bare back wall, behind the props; a mark in the room hides it (#935)
@@ -2813,6 +2879,24 @@ function drawRoom(ctx, id, r, s) {
   if (marked) drawDamage(ctx, r, s);
   drawPhaseLight(ctx, r, s.w, s.time, s.night, roomKeepsLights(id), LAMP_FITTED.includes(id) ? roomBays(r, s.well) : null, roomLamps(id, r),
     { glow: roomGlowOf(id, s), small: id === 'berths' ? berthReading(r, s) : [], off: marked && s.damage.severe && Math.floor(s.time * 11) % 4 === 0, casters: roomCasters(id, r) });  // severe damage: the lamp flickers
+  roomAir(ctx, id, r, s);
+}
+// The galley's hot things (#1449), where roomGalley and roomMessTableIn put them: the kettle's spout on the worktop (a galley 240 wide or
+// more) and the mug's rim on the mess table (200 or more), lifted in cruise; null where the room has no such thing.
+function galleyAirAt(r, s) {
+  const W = r.x1 - r.x0, X = sh => r.x0 + W * sh, F = r.floor, tx = X(0.25), tw = X(0.73) - tx;
+  return { kettle: W >= 240 ? [X(0.74) + 31, F - 52] : null, mug: W >= 200 ? [tx + tw * 0.75, F - 46 - 3 * s.w.cruise] : null };
+}
+// A room's air (#1449), after its light and before its people: a few motes under each lit lamp, in the light's colour, none with the lamps
+// out; and in the galley in cruise, steam off the kettle and the mug. On the held clock under reduced motion.
+function roomAir(ctx, id, r, s) {
+  const time = s.still ? 0 : s.time, marked = !!(s.damage && s.damage.marks.has(id)), off = marked && s.damage.severe && Math.floor(time * 11) % 4 === 0;
+  const L = roomLightOf(id, r, s), k = off ? 0 : Math.min(1, L.k);
+  roomLamps(id, r).forEach((x, i) => roomMotes(ctx, x, r.top, r.floor, time, hash(id) + i, L.pool, k));
+  if (id !== 'galley' || s.w.cruise <= 0.5) return;
+  const at = galleyAirAt(r, s);
+  if (at.kettle) roomSteam(ctx, at.kettle[0], at.kettle[1], time, 1, AIR_UP.ship, 4, 1);
+  if (at.mug) roomSteam(ctx, at.mug[0], at.mug[1], time, 2, AIR_UP.ship, 3, 0.6);
 }
 // The rooms that keep their lights at night, and a room's glow (ROOM_GLOW; the galley's warmer with the crew in good spirits).
 const roomKeepsLights = id => id === 'bridge' || id === 'engine';
