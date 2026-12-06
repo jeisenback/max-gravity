@@ -91,7 +91,7 @@ test("the airlock's standby light is off while the lock is lit (nothing else in 
 });
 
 // The ports (portview.js PORT_LIVE): every room but the pad outside has something moving, on its own clock.
-const port = load([...FILES, 'js/portview.js'], { G: {}, Settings: { reduceMotion: false }, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['PORT_LAYOUTS', 'PORT_ROOMS', 'PORT_LIVE']);
+const port = load([...FILES, 'js/portview.js'], { G: {}, Settings: { reduceMotion: false }, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['PORT_LAYOUTS', 'PORT_ROOMS', 'PORT_LIVE', 'PORT_AIR', 'AIR_UP']);
 const portRooms = () => {  // the first room of each kind, as drawPortView boxes it
   const out = new Map();
   for (const lay of Object.values(port.PORT_LAYOUTS)) for (const rm of lay.rooms) {
@@ -101,14 +101,14 @@ const portRooms = () => {  // the first room of each kind, as drawPortView boxes
   }
   return out;
 };
-const liveCalls = (kind, { r, F }, time, open) => { const { ctx, calls } = recorder(); port.PORT_LIVE[kind](ctx, r, F, time, open); return JSON.stringify(calls); };
+const liveCalls = (kind, { r, F }, time, open) => { const { ctx, calls } = recorder(); if (port.PORT_LIVE[kind]) port.PORT_LIVE[kind](ctx, r, F, time, open); if (port.PORT_AIR[kind]) port.PORT_AIR[kind](ctx, r, F, time, 1); return JSON.stringify(calls); };  // with its air (#1449): the co-op's pot steams
 const TIMES = Array.from({ length: 25 }, (_, i) => i / 2);
 
 test('every port room but the pad outside has something moving', () => {
   const rooms = portRooms();
   for (const kind of Object.keys(port.PORT_ROOMS)) {
     if (kind === 'pad') continue;
-    assert.ok(port.PORT_LIVE[kind], `${kind} has its live drawing`);
+    assert.ok(port.PORT_LIVE[kind] || port.PORT_AIR[kind], `${kind} has its live drawing or its air`);
     const q = rooms.get(kind), open = Object.fromEntries(q.keys.map(k => [k, true]));
     assert.ok(new Set(TIMES.map(t => liveCalls(kind, q, t, open))).size > 1, `${kind} moves`);
   }

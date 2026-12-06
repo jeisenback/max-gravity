@@ -837,6 +837,17 @@ function portTrace(ctx, x, y, w, h, time, seed) {  // a monitor's trace, a beat 
   }
   ctx.stroke();
 }
+// How cold a port room's walls are (#1449, ROOM_COLD): the place's, and Eros's closed half the coldest.
+const portCold = (rm, place) => (rm.kind === 'closed' ? ROOM_COLD.closed : ROOM_COLD[place] !== undefined ? ROOM_COLD[place] : ROOM_COLD.ship);
+// A port room's air (#1449), drawn after its light and before its people, on the rooms' clock in seconds (held under reduced motion): up is how
+// strongly steam rises where it is (AIR_UP). The co-op's noodle pot steams; the closed half is cold and blue, its heaters' doors steaming.
+const PORT_AIR = {
+  coop(ctx, r, F, time, up) { roomSteam(ctx, r.x0 + 28, F - 52, time, 3, up, 5, 1.2); },
+  closed(ctx, r, F, time, up) {
+    ctx.fillStyle = 'rgba(70,120,190,0.16)'; ctx.fillRect(r.x0, r.top, r.x1 - r.x0, F - r.top);
+    portClosedDoors(r).forEach((d, k) => { if (d.lit) roomSteam(ctx, d.x + 13, F - 22, time, k, up, 4, 1.3); });
+  },
+};
 const PORT_LIVE = {
   well(ctx, r, F, time) { r.levels.forEach((Fi, i) => roomBlink(ctx, r.well.car + 34, Fi - 58, 1.4, '#e0a040', time, 10 + i, '#5a4a30')); },
   market(ctx, r, F, time, open = {}) {
@@ -860,7 +871,6 @@ const PORT_LIVE = {
   clinic(ctx, r, F, time) { portTrace(ctx, 600, F - 80, 22, 12, time, 4); },
   infirmary(ctx, r, F, time) { portTrace(ctx, r.x0 + 62, F - 80, 22, 12, time, 5); },
   bunks(ctx, r, F, time) { const x = r.x0 + Math.min(180, (r.x1 - r.x0) / 2 - 30); roomCable(ctx, x, F - 99, x + 60, F - 99, 6, time, 6); },  // within the room, however narrow
-  coop(ctx, r, F, time) { for (let k = 0; k < 3; k++) { const p = roomPhase(time, k * 0.9, 2.7); roomDot(ctx, r.x0 + 28 + Math.sin(p * 6 + k) * 3, F - 52 - p * 22, 3 + p * 4, `rgba(230,230,230,${0.28 * (1 - p)})`); } },
   lockroom(ctx, r, F, time) { roomBlink(ctx, r.x1 - 36, F - 80, 1.5, '#e0a040', time, 7, '#4a3a26'); },
   stalls(ctx, r, F, time, open = {}) {
     const x = r.x0, w = (r.x1 - x - 40) / 3;
@@ -918,7 +928,7 @@ function portRoomImage(rm, r, F, open, sc, shut, place) {
     if (PORT_ROOM_IMAGES.size > 48) PORT_ROOM_IMAGES.clear();
     c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * sc); c.height = Math.ceil((F - r.top + HULL.plate) * sc);
     const g = c.getContext('2d'); g.setTransform(sc, 0, 0, sc, -r.x0 * sc, -r.top * sc);
-    portCeilingInto = []; roomIn([r], () => { roomShell(g, r, ROOM_WEAR[place], place); PORT_ROOMS[rm.kind](g, r, F, 0, open); }); c.lamps = portCeilingInto; portCeilingInto = null;  // its ceiling lamps kept with its picture (#1445)
+    portCeilingInto = []; roomIn([r], () => { roomShell(g, r, ROOM_WEAR[place], place, portCold(rm, place)); PORT_ROOMS[rm.kind](g, r, F, 0, open); }); c.lamps = portCeilingInto; portCeilingInto = null;  // its ceiling lamps kept with its picture (#1445)
     PORT_ROOM_IMAGES.set(key, c);
   }
   return c;
@@ -998,9 +1008,12 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
     let lamps = [];
     roomIn([r], () => {
       if (still) g.drawImage(still, r.x0, r.top, r.x1 - r.x0, F - r.top + HULL.plate);  // its still picture (portRoomImage), under its turn
-      else { portCeilingInto = []; roomShell(g, r, ROOM_WEAR[layout.place], layout.place); PORT_ROOMS[rm.kind](g, r, F, time / 1000, open); lamps = portCeilingInto; portCeilingInto = null; }
+      else { portCeilingInto = []; roomShell(g, r, ROOM_WEAR[layout.place], layout.place, portCold(rm, layout.place)); PORT_ROOMS[rm.kind](g, r, F, time / 1000, open); lamps = portCeilingInto; portCeilingInto = null; }
       if (PORT_LIVE[rm.kind]) PORT_LIVE[rm.kind](g, r, F, Settings.reduceMotion ? 0 : time / 1000, open);  // and what moves in it, on the rooms' own clock in seconds, as the burn view's; held under reduced motion (#1446)
       const L = portRoomLight(g, rm, r, F, hour, still ? still.lamps : lamps, time / 1000);  // its ceiling lamps light it (#1445)
+      const air = Settings.reduceMotion ? 0 : time / 1000, up = AIR_UP[layout.place] !== undefined ? AIR_UP[layout.place] : 1;  // its air (#1449), on the held clock
+      if (L && !rm.dark) (still ? still.lamps : lamps).forEach(([x], i) => roomMotes(g, x, F - 100, F, air, hash(rm.id) + i, L.pool, Math.min(1, L.k)));
+      if (PORT_AIR[rm.kind]) PORT_AIR[rm.kind](g, r, F, air, up);
       const here = cast.filter(c => portRoomAt(layout, c) === rm.id);
       for (const y of new Set(here.filter(c => c.via === 'car').map(c => portFloor(layout, c.lv)))) portCar(g, layout.well.car, y);  // the car, where it is in the well
       for (const c of here) {  // the people in this room, in their postures (figures.js), each as look gives them; a walk's stride by the ground covered
@@ -1019,6 +1032,7 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
       const dim = rm.dark ? (L ? PORT_PEOPLE_DIM.closed : 0.62) : portDark(hour) && rm.id !== 'bar' ? (L ? PORT_PEOPLE_DIM.night : 0.5) : 0;
       if (dim) { g.fillStyle = `rgba(2,4,8,${dim})`; g.fillRect(r.x0, r.top, r.x1 - r.x0, F - r.top); }
       if (rm.dark) portGlow(g, r, F, hour);
+      if (rm.kind === 'closed') for (const c of here) roomSteam(g, c.x + (c.face === -1 ? -5 : 5), portFloor(layout, c.lv) - 72, air, (hash(c.who) >>> 0) % 7, up, 3, 0.7);  // their breath in the cold, in front of the mouth (#1449)
     });
     g.restore();
   }

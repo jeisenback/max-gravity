@@ -58,3 +58,59 @@ test("the burn view's air holds still under reduced motion", async () => {
   assert.ok(r.moves, 'and different without it');
   await done();
 });
+
+// The ports: a port drawn whole at 1280x800 at an hour and a pan, with its people or without, and where each room and head was drawn.
+const portKit = () => {
+  startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+  const st = G.state; st.story.next = 1e9; st.tutorial = null;
+  window.portAt = (planet, sys, hour, pan, people = true, time = 1000) => {
+    st.systemId = sys; st.planet = planet; UI.planet = currentPlanet(); G.mode = 'landed'; G.portHour = hour; G.portWalkers = null;
+    const p = currentPlanet(), layout = portLayout(p, st), now = portViewNow(p, layout), c = document.createElement('canvas'); c.width = 1280; c.height = 800;
+    const g = c.getContext('2d'), cam = portCamera(layout, 1280, 800, pan), boxes = drawPortView(g, 1280, 800, layout, time, hour, people ? now.cast : [], now.look, cam);
+    const mean = (x0, y0, x1, y1) => { const d = g.getImageData(Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0)).data, out = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) { out[0] += d[i]; out[1] += d[i + 1]; out[2] += d[i + 2]; } return out.map(v => v / (d.length / 4)); };
+    return { boxes, mean, zoom: cam.zoom, layout, cast: now.cast, url: () => c.toDataURL() };
+  };
+  window.steamSeen = f => { const old = window.roomSteam, seen = []; window.roomSteam = (ctx, x, y, ...rest) => { const m = ctx.getTransform(); seen.push({ x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f, up: rest[2], n: rest[3], size: rest[4] }); return old(ctx, x, y, ...rest); }; try { f(); } finally { window.roomSteam = old; } return seen; };
+};
+const EROS_END = 2600 - 1280 / 1.4;
+
+test("steam follows the place's gravity", async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(portKit);
+  const r = await ev(() => ({
+    ceres: steamSeen(() => portAt('Ceres Station', 'ceres', 14, 0)).map(q => q.up),
+    eros: steamSeen(() => portAt('Eros Old Town', 'eros', 22, 2600 - 1280 / 1.4)).map(q => q.up),
+    up: { ...AIR_UP },
+  }));
+  assert.ok(r.ceres.length && r.ceres.every(u => u === r.up['Ceres Station']), `Ceres: ${r.ceres}`);
+  assert.ok(r.eros.length && r.eros.every(u => u === r.up['Eros Old Town']), `Eros: ${r.eros}`);
+  await done();
+});
+
+test('the closed half is cold and blue, and its people breathe', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(portKit);
+  const r = await ev(pan => {
+    const patch = v => { const b = v.boxes.find(q => q.id === 'closed'), x = b.x + (40 + 130 + 65) * v.zoom, y = b.y + b.h * 0.3; return v.mean(x - 10, y - 10, x + 10, y + 10); };
+    const cold = patch(portAt('Eros Old Town', 'eros', 22, pan, false)), old = PORT_AIR.closed;
+    PORT_AIR.closed = () => {}; let plain; try { plain = patch(portAt('Eros Old Town', 'eros', 22, pan, false)); } finally { PORT_AIR.closed = old; }
+    let v; const breath = steamSeen(() => { v = portAt('Eros Old Town', 'eros', 22, pan); }).filter(q => q.n === 3 && q.size === 0.7);
+    const there = v.cast.filter(c => portRoomAt(v.layout, c) === 'closed').map(c => c.who), heads = v.boxes.filter(b => b.head && there.includes(b.head.id)).map(b => b.head);
+    return { cold, plain, breath, heads };
+  }, EROS_END);
+  assert.ok(r.cold[2] - r.cold[0] > r.plain[2] - r.plain[0] + 1, `bluer: ${r.cold.map(Math.round)} against ${r.plain.map(Math.round)}`);
+  assert.ok(r.heads.length > 0, 'people in the closed half');
+  assert.equal(r.breath.length, r.heads.length, 'a breath for each of them');
+  for (const h of r.heads) assert.ok(r.breath.some(q => Math.abs(q.x - h.x) <= 12 && q.y > h.y && q.y - h.y < 40), `a breath beside ${h.id}'s head and below it`);
+  await done();
+});
+
+test("a port's air holds still under reduced motion", async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(portKit);
+  const r = await ev(() => {
+    try { Settings.reduceMotion = true; return portAt('Ceres Station', 'ceres', 14, 0, false, 1000).url() === portAt('Ceres Station', 'ceres', 14, 0, false, 7300).url(); } finally { Settings.reduceMotion = false; }  // without its people, who walk on the clock
+  });
+  assert.ok(r, 'the same picture at two times');
+  await done();
+});
