@@ -293,15 +293,14 @@ function roomStool(ctx, x, F, back) {
   }
   roomPart(ctx, roomRound(sx - 10, F - FIG_SEAT, 20, 4.5, 2), '#2a4664', { top: 1, under: 1, solid: 0.25 });
 }
-// A mug in a holder ring on the table: free in cruise (it steams), clipped in at the flip (no steam), in the ring in the burn.
-function roomMug(ctx, x, y, w, time) {
-  const free = w.cruise, lift = 3 * free;
+// A mug in a holder ring on the table: free in cruise (it steams: roomAir), clipped in at the flip, in the ring in the burn.
+function roomMug(ctx, x, y, w) {
+  const lift = 3 * w.cruise;
   ctx.strokeStyle = '#7a8a9a'; ctx.lineWidth = 1.5; ctx.strokeRect(x - 6, y - 4, 12, 4);
   // moved, not redrawn, as it lifts (a path given to roomPart is fixed per layout)
   ctx.save(); ctx.translate(0, -lift); roomPart(ctx, roomRound(x - 4, y - 9, 8, 9, 1.2), '#a9b8c6', { top: 1, side: 2 });
   ctx.strokeStyle = '#a9b8c6'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x + 5, y - 5, 2.5, -Math.PI / 2, Math.PI / 2); ctx.stroke(); ctx.restore();
   if (w.flip > 0.5) roomBox(ctx, x - 6, y - 7, 12, 2, '#7a8a9a');
-  if (free > 0.05) { ctx.strokeStyle = `rgba(220,230,240,${0.35 * free})`; ctx.lineWidth = 1; for (let k = 0; k < 2; k++) { const y0 = y - 12 - lift, ph = time * 2 + k * 2; ctx.beginPath(); ctx.moveTo(x - 2 + k * 4, y0); ctx.quadraticCurveTo(x + Math.sin(ph) * 3, y0 - 6, x - 1 + k * 3 + Math.sin(ph + 1) * 3, y0 - 12); ctx.stroke(); } }
 }
 // age (#935): the trip's age, 0 to 1 (s.age), in sixteenths: as the burn goes on its leaves spread lower and droop, a little browner.
 const PLANT_LEAF = [0x5f, 0xae, 0x5a], PLANT_DRY = [0x8a, 0x84, 0x4a];
@@ -451,15 +450,16 @@ function roomCold(ctx, bay, cold, seed) {
   ctx.fillStyle = f; ctx.fillRect(x0, F - Math.min(30, h), W, Math.min(30, h));
 }
 // A few motes drifting slowly in a lamp's lit air (#1449), the lamp at x over the room from top to floor, in the light's colour col at its
-// strength k: none where the lamp is off. Seeded per lamp, so no two lamps' motes are in step.
+// strength k: none where the lamp is off. Seeded per lamp, so no two lamps' motes are in step. Each a small square, one call (the draw budget).
 function roomMotes(ctx, x, top, floor, time, seed, col, k) {
   if (k <= 0.05) return;
   const h = floor - top, R = roomRandom(seed * 7919 + 13), c3 = col.map(v => Math.min(255, v + 30)).join(',');
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 3; i++) {
     const a = R(), b = R(), c = R();
     const px = x + (a - 0.5) * Math.min(120, h * 1.2) + Math.sin(time * (0.15 + b * 0.2) + i) * 6, py = top + h * (0.15 + 0.6 * ((b + time * (0.006 + c * 0.01)) % 1)) + Math.sin(time * 0.3 + i * 2) * 3;
     const fade = 1 - Math.min(1, Math.abs(px - x) / 70), tw = 0.5 + 0.5 * Math.sin(time * (0.4 + a * 0.5) + i * 3);
-    ctx.fillStyle = `rgba(${c3},${(0.35 + 0.35 * tw) * fade * k})`; ctx.beginPath(); ctx.arc(px, py, 0.55 + c * 0.35, 0, Math.PI * 2); ctx.fill();
+    const al = (0.35 + 0.35 * tw) * fade * k, d = 1.1 + c * 0.7; if (al < 0.05) continue;  // out at the lamp's edge, where it would not show
+    ctx.fillStyle = `rgba(${c3},${al})`; ctx.fillRect(px - d / 2, py - d / 2, d, d);
   }
 }
 // Steam off a hot source at x, y (#1449): n puffs, each rising, swelling and fading over a few seconds. up is how strong "up" is where it is
@@ -513,10 +513,11 @@ function roomShell(ctx, bay, wear = ROOM_WEAR.ship, seed = 'ship', cold = ROOM_C
 }
 // A room's walls: each bay's shell (drawn by shell, the burn view's cache, or roomShell), and along the top of each back wall the cable run
 // (it sags under thrust, less in cruise, and floats at the flip).
-function roomWalls(ctx, r, w, time, still, well, shell = roomShell) {
+// cold: the room's (ROOM_COLD), passed on to the shell.
+function roomWalls(ctx, r, w, time, still, well, shell = (ctx, bay, cold) => roomShell(ctx, bay, undefined, undefined, cold), cold = ROOM_COLD.ship) {
   const sag = x0 => 9 * w.burn + 4 * w.cruise + (still ? -2 : -2 + Math.sin(time * 0.9 + x0) * 3) * w.flip;
   for (const bay of roomBays(r, well)) {
-    shell(ctx, bay);
+    shell(ctx, bay, cold);
     const e = roomEye(bay), [bx0, by0] = roomInto(e, bay.x0, bay.top), bx1 = 2 * e.vx - bx0, s = sag(bay.x0);
     ctx.strokeStyle = '#2b4462'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(bx0 + 6, by0 + 6); ctx.quadraticCurveTo(e.vx, by0 + 6 + s, bx1 - 6, by0 + 6); ctx.stroke();
     ctx.strokeStyle = '#3a2f22'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(bx0 + 6, by0 + 10); ctx.quadraticCurveTo(e.vx, by0 + 10 + s * 0.7, bx1 - 6, by0 + 10); ctx.stroke();
@@ -1072,7 +1073,7 @@ function roomMessTable(ctx, r, s) {
   if (r.x1 - r.x0 >= 200) roomIn(roomBays(r, s.well), () => roomMessTableIn(ctx, r, s));  // its top solid, in the galley's box (#1024)
 }
 function roomMessTableIn(ctx, r, s) {
-  const W = r.x1 - r.x0, X = sh => r.x0 + W * sh, F = r.floor, { w } = s, time = s.still ? 0 : s.time;
+  const W = r.x1 - r.x0, X = sh => r.x0 + W * sh, F = r.floor, { w } = s;
   const tx = X(0.25), tw = X(0.73) - tx, rings = Array.from({ length: 6 }, (_, k) => tx + 14 + (tw - 28) * k / 5);
   for (const lx of [tx + 8, tx + tw - 13]) {
     roomPart(ctx, `M ${lx} ${F - 27} L ${lx + 5} ${F - 27} L ${lx + 4.2} ${F - 2.5} L ${lx + 0.8} ${F - 2.5} Z`, '#20384f', { top: 0, side: 1.6 });
@@ -1084,7 +1085,7 @@ function roomMessTableIn(ctx, r, s) {
   ctx.strokeStyle = '#6a8098'; ctx.lineWidth = 0.8; for (const x of rings) { ctx.beginPath(); ctx.arc(x, F - 24.4, 1.4, 0, Math.PI * 2); ctx.stroke(); }
   for (const f of [0.3, 0.45]) roomPart(ctx, roomRound(tx + tw * f - 1, F - 34.4, 10, 2.4, 1.1), '#aaa395', { top: 0 });
   roomDot(ctx, tx + tw * 0.45 + 3.5, F - 35, 1.6, '#8e4a3c');
-  roomMug(ctx, tx + tw * 0.75, F - 34, w, time);
+  roomMug(ctx, tx + tw * 0.75, F - 34, w);
   for (const c of galleyClutter(s.age)) if (c.where === 'table') roomAtDepth(ctx, X(c.x), F - 32, 0.2, () => galleyThing(ctx, X(c.x), F - 32, c.kind));  // and on the table, between the places (#935)
   if (w.burn > 0.5) { ctx.strokeStyle = 'rgba(140,170,200,0.5)'; ctx.lineWidth = 0.8; for (const x of rings) roomSeg(ctx, [[x, F - 23], [x + 5, F]]); }
 }
@@ -2605,6 +2606,7 @@ function roomLightLayer(r, L, px, part, casters = [], floor = 0) {
   const box = [r.x0, r.x1, r.top, r.floor].join(' '), cast = casters.map(c => [c.x0, c.x1, c.h].join(' ')).join(';'), gk = [box, L.at.join(' '), L.spread, L.ends, L.ceiling, cast].join('|');
   const key = [part, gk, px, floor, part === 'dark' ? L.dark : [L.pool, L.k]].join('|');
   let c = ROOM_LIGHTS.get(key);
+  if (!c && ROOM_LIGHTS.size > 64) ROOM_LIGHTS.clear();  // four layers a room, for the rooms in view
   if (!c && part === 'haze') {  // the lit air under each lamp (#1449): a soft veil with no edge, in the light's colour at its strength
     c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * px); c.height = Math.ceil((r.floor - r.top) * px);
     const g = c.getContext('2d'), h = r.floor - r.top, ry = h * 0.55, rx = Math.min(80, h * 0.85), col = L.pool.join(','), k = Math.min(1, L.k);
@@ -2618,7 +2620,6 @@ function roomLightLayer(r, L, px, part, casters = [], floor = 0) {
     ROOM_LIGHTS.set(key, c);
   }
   if (!c) {
-    if (ROOM_LIGHTS.size > 48) ROOM_LIGHTS.clear();
     if (ROOM_GRIDS.size > 32) ROOM_GRIDS.clear();
     let grid = ROOM_GRIDS.get(gk);
     if (!grid) { grid = roomLightGrid(r, L, casters); ROOM_GRIDS.set(gk, grid); }
@@ -2864,7 +2865,7 @@ const LAMP_FITTED = ['galley', 'bridge', 'berths', 'medbay', 'hold', 'gunnery', 
 function drawRoom(ctx, id, r, s) {
   if (s.still) s = { ...s, time: 0 };  // reduced motion: the clock stops, so nothing sways, floats, scrolls or pulses
   const W = r.x1 - r.x0;
-  roomWalls(ctx, r, s.w, s.time, s.still, s.well, s.shell);
+  roomWalls(ctx, r, s.w, s.time, s.still, s.well, s.shell, ROOM_COLD[id] !== undefined ? ROOM_COLD[id] : ROOM_COLD.ship);
   const marked = !!(s.damage && s.damage.marks.has(id));
   roomCached(ctx, id, r, s, (ctx, s) => roomIn(roomBays(r, s.well), () => {  // its props and seats see their bay's eye (#1024), kept as images (#1123)
     if (!(s.damage && s.damage.marks.has(id)) && s.damage && s.damage.patches && s.damage.patches.has(id)) roomPatch(ctx, id, r);  // a mended mark's patch on bare back wall, behind the props; a mark in the room hides it (#935)
@@ -2878,6 +2879,24 @@ function drawRoom(ctx, id, r, s) {
   if (marked) drawDamage(ctx, r, s);
   drawPhaseLight(ctx, r, s.w, s.time, s.night, roomKeepsLights(id), LAMP_FITTED.includes(id) ? roomBays(r, s.well) : null, roomLamps(id, r),
     { glow: roomGlowOf(id, s), small: id === 'berths' ? berthReading(r, s) : [], off: marked && s.damage.severe && Math.floor(s.time * 11) % 4 === 0, casters: roomCasters(id, r) });  // severe damage: the lamp flickers
+  roomAir(ctx, id, r, s);
+}
+// The galley's hot things (#1449), where roomGalley and roomMessTableIn put them: the kettle's spout on the worktop (a galley 240 wide or
+// more) and the mug's rim on the mess table (200 or more), lifted in cruise; null where the room has no such thing.
+function galleyAirAt(r, s) {
+  const W = r.x1 - r.x0, X = sh => r.x0 + W * sh, F = r.floor, tx = X(0.25), tw = X(0.73) - tx;
+  return { kettle: W >= 240 ? [X(0.74) + 31, F - 52] : null, mug: W >= 200 ? [tx + tw * 0.75, F - 46 - 3 * s.w.cruise] : null };
+}
+// A room's air (#1449), after its light and before its people: a few motes under each lit lamp, in the light's colour, none with the lamps
+// out; and in the galley in cruise, steam off the kettle and the mug. On the held clock under reduced motion.
+function roomAir(ctx, id, r, s) {
+  const time = s.still ? 0 : s.time, marked = !!(s.damage && s.damage.marks.has(id)), off = marked && s.damage.severe && Math.floor(time * 11) % 4 === 0;
+  const L = roomLightOf(id, r, s), k = off ? 0 : Math.min(1, L.k);
+  roomLamps(id, r).forEach((x, i) => roomMotes(ctx, x, r.top, r.floor, time, hash(id) + i, L.pool, k));
+  if (id !== 'galley' || s.w.cruise <= 0.5) return;
+  const at = galleyAirAt(r, s);
+  if (at.kettle) roomSteam(ctx, at.kettle[0], at.kettle[1], time, 1, AIR_UP.ship, 4, 1);
+  if (at.mug) roomSteam(ctx, at.mug[0], at.mug[1], time, 2, AIR_UP.ship, 3, 0.6);
 }
 // The rooms that keep their lights at night, and a room's glow (ROOM_GLOW; the galley's warmer with the crew in good spirits).
 const roomKeepsLights = id => id === 'bridge' || id === 'engine';

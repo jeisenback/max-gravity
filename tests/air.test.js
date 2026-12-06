@@ -37,11 +37,13 @@ test('steam rises with up and spreads without it', () => {
 
 test('motes stay in the lit air and move', () => {
   const x = 300, top = 100, floor = 190, col = [255, 220, 180];
-  for (const t of [0, 3.3, 17, 250]) for (const a of arcs(draw(roomMotes, x, top, floor, t, 7, col, 1))) {
-    assert.ok(a[1] >= x - 80 && a[1] <= x + 80, `x ${a[1]}`);
-    assert.ok(a[2] >= top && a[2] <= floor, `y ${a[2]}`);
+  const motes = t => draw(roomMotes, x, top, floor, t, 7, col, 1).filter(c => c[0] === 'fillRect');
+  for (const t of [0, 3.3, 17, 250]) for (const [, mx, my, w, h] of motes(t)) {
+    assert.ok(mx >= x - 80 && mx + w <= x + 80, `x ${mx}`);
+    assert.ok(my >= top && my + h <= floor, `y ${my}`);
+    assert.ok(w >= 1 && w <= 2, `a mote is small, and never under a unit (${w})`);
   }
-  assert.ok(arcs(draw(roomMotes, x, top, floor, 0, 7, col, 1)).length > 0);
+  assert.ok(motes(0).length >= 1 && motes(0).length <= 3, 'a few motes (three a lamp: the draw budget)');
   assert.notDeepEqual(draw(roomMotes, x, top, floor, 0.5, 7, col, 1), draw(roomMotes, x, top, floor, 4.5, 7, col, 1));
   assert.equal(draw(roomMotes, x, top, floor, 0.5, 7, col, 0).length, 0, 'no motes where the lamp is off');
 });
@@ -63,4 +65,28 @@ test('condensation grows with the cold and frost comes only at 1', () => {
 test('the shell draws its cold after the wear', () => {
   const bay = { x0: 0, x1: 220, top: 100, floor: 190 };
   assert.ok(draw(roomShell, bay, 0.6, 'ship', 1).length > draw(roomShell, bay, 0.6, 'ship', 0).length);
+});
+
+// The burn view's air pass (roomAir): the galley's kettle and mug steam in cruise only, and nothing moves on a held clock.
+const air = load(FILES, { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['roomAir', 'galleyAirAt', 'layoutBox', 'LAYOUTS']);
+const shipS = (w, o = {}) => ({ w, time: 3, still: false, night: 0, berths: 12, asleep: 0, damage: { marks: new Set(), severe: false }, ...o });
+
+test('the galley steams in cruise and not in the burn or at the flip', () => {
+  const r = air.layoutBox(air.LAYOUTS.freighter, 'galley');
+  const steamAt = (w, t = 3) => {
+    const s = shipS(w, { time: t }), at = air.galleyAirAt(r, s), calls = [];
+    const { ctx, calls: c } = recorder(); air.roomAir(ctx, 'galley', r, s); calls.push(...c);
+    return calls.filter(q => q[0] === 'createRadialGradient' && [at.kettle, at.mug].some(p => Math.abs(q[1] - p[0]) < 30 && q[2] <= p[1] + 1 && q[2] > p[1] - 60)).length;
+  };
+  assert.ok([1, 2.2, 3.4].some(t => steamAt({ burn: 0, cruise: 1, flip: 0 }, t) > 0), 'steam over the kettle and the mug in cruise');
+  assert.equal(steamAt({ burn: 1, cruise: 0, flip: 0 }), 0, 'none in the burn');
+  assert.equal(steamAt({ burn: 0, cruise: 0, flip: 1 }), 0, 'none at the flip');
+});
+
+test('the air holds still on a held clock', () => {
+  for (const id of ['galley', 'berths']) {
+    const r = air.layoutBox(air.LAYOUTS.freighter, id), at = t => { const { ctx, calls } = recorder(); air.roomAir(ctx, id, r, shipS({ burn: 0, cruise: 1, flip: 0 }, { still: true, time: t })); return JSON.stringify(calls); };
+    assert.equal(at(0.7), at(2.9), id);
+    assert.ok(at(0.7).length > 2, `${id} draws its air`);
+  }
 });
