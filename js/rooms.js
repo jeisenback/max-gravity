@@ -385,6 +385,11 @@ function roomCut(ctx, x0, x1, F) {
 // grime low and in the corners, the floor worn where feet go, boot scuffs at the wall's foot, stains down from the cable run, paint lifting at
 // the seams. Low in contrast, so the walls stay quieter than the props and people (rule 10).
 const ROOM_WEAR = { ship: 0.6, 'Lagos Ring': 0.3, 'Ceres Station': 0.6, 'Eros Old Town': 1 };
+// How cold each room's walls are (#1449, look.md rule 16), 0 to 1, by room id on the ship (ship: the rest) and by place in the ports (closed:
+// Eros's closed half). And how strongly steam rises in each place's gravity (AIR_UP), 1 on the ship in cruise and the Ring's spin, near 0
+// where there is almost none. Approved over the mockup, 2026-12-06.
+const ROOM_COLD = { ship: 0.2, hold: 0.7, airlock: 0.7, engine: 0.3, 'Lagos Ring': 0.1, 'Ceres Station': 0.4, 'Eros Old Town': 0.4, closed: 1 };
+const AIR_UP = { ship: 1, 'Lagos Ring': 1, 'Ceres Station': 0.15, 'Eros Old Town': 0.1 };
 function roomRandom(seed) {  // a small seeded random (mulberry32), 0 to 1
   let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function roomWear(ctx, bay, e, bx0, by0, bx1, by1, half, wear, seed) {
@@ -425,11 +430,57 @@ function roomWear(ctx, bay, e, bx0, by0, bx1, by1, half, wear, seed) {
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(sx - s * 0.2, y + s * 0.8, s, 0.5);
   }
 }
+// Condensation on a bay's cold walls (#1449): beads, more where it is colder, low on the back wall and toward its corners, a few running down;
+// at the coldest (1) frost in the corners and rime along the floor. Every mark inside the bay.
+function roomCold(ctx, bay, cold, seed) {
+  if (cold <= 0) return;
+  const { x0, x1, top, floor: F } = bay, W = x1 - x0, h = F - top, n = Math.round(W / 9 * cold), R = roomRandom(hash(`${seed}|cold|${x0}|${x1}|${top}`));
+  for (let i = 0; i < n; i++) {
+    const a = R(), b = R(), c = R(), edge = a < 0.5 ? a * 2 : (a - 0.5) * 2, d = edge * edge * (W - 8) * 0.5;
+    const x = a < 0.5 ? x0 + 4 + d : x1 - 4 - d, y = F - 6 - b * b * h * 0.55;
+    ctx.fillStyle = `rgba(175,205,230,${0.22 + c * 0.2})`; ctx.beginPath(); ctx.arc(x, y, 0.5 + c * 0.6, 0, Math.PI * 2); ctx.fill();
+    if (c > 0.82) { ctx.strokeStyle = 'rgba(150,185,215,0.22)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.3, Math.min(F - 1, y + 4 + c * 8)); ctx.stroke(); }
+  }
+  if (cold < 1) return;
+  const fw = Math.min(40, W / 2);
+  for (const [cx, dir] of [[x0, 1], [x1, -1]]) {
+    const g = ctx.createLinearGradient(cx, 0, cx + dir * fw, 0); g.addColorStop(0, 'rgba(200,225,245,0.28)'); g.addColorStop(1, 'rgba(200,225,245,0)');
+    ctx.fillStyle = g; ctx.fillRect(Math.min(cx, cx + dir * fw), top, fw, h);
+  }
+  const f = ctx.createLinearGradient(0, F, 0, F - 30); f.addColorStop(0, 'rgba(210,230,250,0.3)'); f.addColorStop(1, 'rgba(210,230,250,0)');
+  ctx.fillStyle = f; ctx.fillRect(x0, F - Math.min(30, h), W, Math.min(30, h));
+}
+// A few motes drifting slowly in a lamp's lit air (#1449), the lamp at x over the room from top to floor, in the light's colour col at its
+// strength k: none where the lamp is off. Seeded per lamp, so no two lamps' motes are in step.
+function roomMotes(ctx, x, top, floor, time, seed, col, k) {
+  if (k <= 0.05) return;
+  const h = floor - top, R = roomRandom(seed * 7919 + 13), c3 = col.map(v => Math.min(255, v + 30)).join(',');
+  for (let i = 0; i < 7; i++) {
+    const a = R(), b = R(), c = R();
+    const px = x + (a - 0.5) * Math.min(120, h * 1.2) + Math.sin(time * (0.15 + b * 0.2) + i) * 6, py = top + h * (0.15 + 0.6 * ((b + time * (0.006 + c * 0.01)) % 1)) + Math.sin(time * 0.3 + i * 2) * 3;
+    const fade = 1 - Math.min(1, Math.abs(px - x) / 70), tw = 0.5 + 0.5 * Math.sin(time * (0.4 + a * 0.5) + i * 3);
+    ctx.fillStyle = `rgba(${c3},${(0.35 + 0.35 * tw) * fade * k})`; ctx.beginPath(); ctx.arc(px, py, 0.55 + c * 0.35, 0, Math.PI * 2); ctx.fill();
+  }
+}
+// Steam off a hot source at x, y (#1449): n puffs, each rising, swelling and fading over a few seconds. up is how strong "up" is where it is
+// (AIR_UP): at 1 it rises, near 0 it creeps up and spreads in a slow ball.
+function roomSteam(ctx, x, y, time, seed, up, n = 4, size = 1) {
+  const R = roomRandom(seed * 104729 + 7);
+  for (let i = 0; i < n; i++) {
+    const per = 2.6 + R() * 1.2, ang = R() * Math.PI * 2, p = (((time + i * per / n + seed) / per) % 1 + 1) % 1;
+    const rise = (6 + 34 * up) * p * size, spread = (1 - up) * 14 * p * size;
+    const px = x + Math.sin(time * 0.9 + i * 1.7) * 3 * p * size + Math.cos(ang) * spread, py = y - rise + Math.sin(ang) * spread * 0.6;
+    const rad = (2 + 7 * p) * size * (1 + (1 - up) * 0.6), a = 0.42 * (1 - p) * Math.min(1, p * 6);
+    const g = ctx.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, `rgba(225,232,240,${a})`); g.addColorStop(1, 'rgba(225,232,240,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+  }
+}
 // One bay's shell, still (the burn view draws it once into its cache, shiplife.js): the back wall shaded as the far side of the hull's
 // cylinder (#988), lightest in the middle, its seams at equal turns of the hull; the side walls, the curve turning toward you, darkest at the
 // front, their seams running to the eye; the ceiling's sliver, plain; the floor's strip, its joints running to the eye and two across it;
-// the box's edges a faint line; and the cut under it. Over the walls and floor, the room's wear (roomWear) at the place's level, seeded by it.
-function roomShell(ctx, bay, wear = ROOM_WEAR.ship, seed = 'ship') {
+// the box's edges a faint line; and the cut under it. Over the walls and floor, the room's wear (roomWear) at the place's level, seeded by it,
+// and its condensation (roomCold) at its cold.
+function roomShell(ctx, bay, wear = ROOM_WEAR.ship, seed = 'ship', cold = ROOM_COLD.ship) {
   const { x0, x1, top, floor: F } = bay, e = roomEye(bay), P = (x, y, d) => roomInto(e, x, y, d), [bx0, by0] = P(x0, top), [bx1, by1] = P(x1, F), half = (bx1 - bx0) / 2;
   const face = (pts, fill) => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) ctx.lineTo(q[0], q[1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
   const seg = (a, b) => { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); };
@@ -453,6 +504,7 @@ function roomShell(ctx, bay, wear = ROOM_WEAR.ship, seed = 'ship') {
   for (const d of [0.4, 0.75]) seg(P(x0, F, d), P(x1, F, d));
   ctx.stroke();
   roomWear(ctx, bay, e, bx0, by0, bx1, by1, half, wear, seed);
+  roomCold(ctx, bay, cold, seed);
   ctx.strokeStyle = 'rgba(40,64,90,0.9)'; ctx.lineWidth = 0.8; ctx.beginPath();
   seg([x0, top], [bx0, by0]); seg([bx0, by0], [bx1, by0]); seg([bx1, by0], [x1, top]); seg([x0, F], [bx0, by1]); seg([bx0, by1], [bx1, by1]); seg([bx1, by1], [x1, F]);
   seg([bx0, by0], [bx0, by1]); seg([bx1, by0], [bx1, by1]);
@@ -2543,7 +2595,8 @@ const ROOM_LIGHT_LOOK = { dark: 1.35, soft: 0.9, core: 0.25, cap: 0.88 };
 // little lower by day, so the night is still the darker, #932), and no lighter than floor.
 const roomDarkAlpha = (d, floor, night) => Math.max(floor, Math.min(ROOM_LIGHT_LOOK.cap - 0.08 * (1 - night), d * ROOM_LIGHT_LOOK.dark));
 // The light map drawn once per room, light (roomLight) and scale into an offscreen canvas at the screen's pixels, and then as an image a frame
-// (#932, #1445): three layers, the dark, the lamps' light and its core, so the flip's pulse dims the light and not the dark. The light's
+// (#932, #1445): four layers, the dark, the lamps' light, its core and the lit air under each lamp (#1449), so the flip's pulse dims the light
+// and not the dark. The light's
 // inputs are rounded (roomLightStep), so a fade or a ramp reuses a few images rather than making one a frame. The grid (roomLightGrid) is kept
 // too, shared by the three. floor: the least the dark goes to (a port's closed quarter).
 const ROOM_LIGHTS = new Map(), ROOM_GRIDS = new Map();
@@ -2552,6 +2605,18 @@ function roomLightLayer(r, L, px, part, casters = [], floor = 0) {
   const box = [r.x0, r.x1, r.top, r.floor].join(' '), cast = casters.map(c => [c.x0, c.x1, c.h].join(' ')).join(';'), gk = [box, L.at.join(' '), L.spread, L.ends, L.ceiling, cast].join('|');
   const key = [part, gk, px, floor, part === 'dark' ? L.dark : [L.pool, L.k]].join('|');
   let c = ROOM_LIGHTS.get(key);
+  if (!c && part === 'haze') {  // the lit air under each lamp (#1449): a soft veil with no edge, in the light's colour at its strength
+    c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * px); c.height = Math.ceil((r.floor - r.top) * px);
+    const g = c.getContext('2d'), h = r.floor - r.top, ry = h * 0.55, rx = Math.min(80, h * 0.85), col = L.pool.join(','), k = Math.min(1, L.k);
+    g.scale(px, px);
+    for (const x of L.at) {
+      g.save(); g.translate(x - r.x0, h * 0.38); g.scale(rx / ry, 1);
+      const v = g.createRadialGradient(0, -ry * 0.25, 0, 0, 0, ry);
+      v.addColorStop(0, `rgba(${col},${0.16 * k})`); v.addColorStop(0.5, `rgba(${col},${0.07 * k})`); v.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = v; g.beginPath(); g.arc(0, 0, ry, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+    ROOM_LIGHTS.set(key, c);
+  }
   if (!c) {
     if (ROOM_LIGHTS.size > 48) ROOM_LIGHTS.clear();
     if (ROOM_GRIDS.size > 32) ROOM_GRIDS.clear();
@@ -2599,7 +2664,7 @@ function drawPhaseLight(ctx, r, w, time, night, keepsLights, fitted = null, at =
   ctx.save(); ctx.beginPath(); ctx.rect(r.x0, r.top, W, H); ctx.clip();
   if (typeof document === 'object' && ctx.getTransform) {
     const m = ctx.getTransform(), cs = o.casters || [], fl = o.floor || 0;
-    const parts = [['dark', 'source-over', 1], ...(L.k > 0 ? [['soft', 'soft-light', pulse], ['core', 'screen', pulse]] : [])];
+    const parts = [['dark', 'source-over', 1], ...(L.k > 0 ? [['soft', 'soft-light', pulse], ['core', 'screen', pulse], ['haze', 'source-over', pulse]] : [])];
     if (o.resample) {  // under the room's turn: drawn at the screen's scale, then under the turn
       const px = Math.round(Math.hypot(m.a, m.b) * 1e4) / 1e4;
       for (const [part, op, a] of parts) { ctx.globalCompositeOperation = op; ctx.globalAlpha = a; ctx.drawImage(roomLightLayer(r, L, px, part, cs, fl), r.x0, r.top, W, H); }
