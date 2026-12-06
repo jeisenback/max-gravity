@@ -1032,7 +1032,9 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
       const dim = rm.dark ? (L ? PORT_PEOPLE_DIM.closed : 0.62) : portDark(hour) && rm.id !== 'bar' ? (L ? PORT_PEOPLE_DIM.night : 0.5) : 0;
       if (dim) { g.fillStyle = `rgba(2,4,8,${dim})`; g.fillRect(r.x0, r.top, r.x1 - r.x0, F - r.top); }
       if (rm.dark) portGlow(g, r, F, hour);
-      if (rm.kind === 'closed') for (const c of here) roomSteam(g, c.x + (c.face === -1 ? -5 : 5), portFloor(layout, c.lv) - 72, air, (hash(c.who) >>> 0) % 7, up, 3, 0.7);  // their breath in the cold, in front of the mouth (#1449)
+      // their breath in the cold (#1449): from in front of the mouth, on the side they face, clear of the head (a standing figure's head is
+      // centred about 66 over the floor, FIG_TALL at FIG_SCALE; nobody sits in the closed half)
+      if (rm.kind === 'closed') for (const c of here) roomSteam(g, c.x + (c.face === -1 ? -8 : 8), portFloor(layout, c.lv) - 63, air, (hash(c.who) >>> 0) % 7, up, 3, 0.7);
     });
     g.restore();
   }

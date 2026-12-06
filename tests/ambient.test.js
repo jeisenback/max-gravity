@@ -77,7 +77,7 @@ test("life support's fan blades are drawn as before (roomFan)", () => {
 });
 
 test('every burn room moves: drawn at two times, its calls differ', () => {
-  for (const id of Object.keys(ROOM_DRAW)) assert.notEqual(roomCalls(id, { time: 0.7 }), roomCalls(id, { time: 2.9 }), id);
+  for (const id of Object.keys(ROOM_DRAW)) assert.notEqual(roomCallsNoAir(id, { time: 0.7 }), roomCallsNoAir(id, { time: 2.9 }), `${id}, its own drawing without its air's motes (#1449)`);
 });
 
 test('a burn room holds still on a held clock (reduced motion)', () => {

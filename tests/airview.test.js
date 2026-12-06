@@ -95,13 +95,16 @@ test('the closed half is cold and blue, and its people breathe', async () => {
     const cold = patch(portAt('Eros Old Town', 'eros', 22, pan, false)), old = PORT_AIR.closed;
     PORT_AIR.closed = () => {}; let plain; try { plain = patch(portAt('Eros Old Town', 'eros', 22, pan, false)); } finally { PORT_AIR.closed = old; }
     let v; const breath = steamSeen(() => { v = portAt('Eros Old Town', 'eros', 22, pan); }).filter(q => q.n === 3 && q.size === 0.7);
-    const there = v.cast.filter(c => portRoomAt(v.layout, c) === 'closed').map(c => c.who), heads = v.boxes.filter(b => b.head && there.includes(b.head.id)).map(b => b.head);
-    return { cold, plain, breath, heads };
+    const there = v.cast.filter(c => portRoomAt(v.layout, c) === 'closed'), face = Object.fromEntries(there.map(c => [c.who, c.face === -1 ? -1 : 1]));
+    // the head's centre: the tag point (F - 92) is 26 units over it, a standing figure's head being centred about F - 66 (FIG_TALL at FIG_SCALE)
+    const heads = v.boxes.filter(b => b.head && face[b.head.id]).map(b => ({ id: b.head.id, x: b.head.x, y: b.head.y + 26 * v.zoom, face: face[b.head.id] }));
+    return { cold, plain, breath, heads, zoom: v.zoom };
   }, EROS_END);
   assert.ok(r.cold[2] - r.cold[0] > r.plain[2] - r.plain[0] + 1, `bluer: ${r.cold.map(Math.round)} against ${r.plain.map(Math.round)}`);
   assert.ok(r.heads.length > 0, 'people in the closed half');
   assert.equal(r.breath.length, r.heads.length, 'a breath for each of them');
-  for (const h of r.heads) assert.ok(r.breath.some(q => Math.abs(q.x - h.x) <= 12 && q.y > h.y && q.y - h.y < 40), `a breath beside ${h.id}'s head and below it`);
+  for (const h of r.heads) assert.ok(r.breath.some(q => { const dx = (q.x - h.x) / r.zoom * h.face, dy = (q.y - h.y) / r.zoom; return dx >= 6 && dx <= 10 && dy >= 1 && dy <= 6; }),
+    `${h.id}'s breath starts in front of the mouth, on the side they face, clear of the head (${JSON.stringify(r.breath.map(q => [(q.x - h.x) / r.zoom, (q.y - h.y) / r.zoom]))})`);
   await done();
 });
 
