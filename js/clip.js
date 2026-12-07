@@ -62,3 +62,16 @@ const clipKept = () => clipRecs[clipKeep(clipRecs.map(r => (r ? r.start : null))
 // The recorded time the kept recording holds, and its data as a file (null with none yet).
 const clipSeconds = () => { const r = clipKept(); return r ? clipClock - r.start : 0; };
 const clipBlob = () => { const r = clipKept(); return r && r.chunks.length ? new Blob(r.chunks, { type: CLIP.TYPE }) : null; };
+
+// The clip's file name, for the day and the minute it is saved in local time: max-gravity-YYYY-MM-DD-HHMM.webm.
+const clipName = d => { const p = n => String(n).padStart(2, '0'); return `max-gravity-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.webm`; };
+// Saves the kept recording to the player's downloads as name, through a link clicked in the report's own click (no wait first, so the issue's
+// window that follows is not blocked); false, and nothing saved, with no recording yet.
+function clipSave(name) {
+  const b = clipBlob();
+  if (!b) return false;
+  const a = document.createElement('a'), url = URL.createObjectURL(b);
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return true;
+}

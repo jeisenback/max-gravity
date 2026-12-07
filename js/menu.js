@@ -338,9 +338,10 @@ const Menu = {
     report() {  // a note and where the game was, to a new GitHub issue (report.js)
       const lines = reportSnapshot(G.state, G, BUILD);
       return `<h2>Report a problem</h2>
-        <p class="desc">Say what went wrong. The game adds where it was, below, and opens a new issue on GitHub with both filled in, for you to read and submit. You need a GitHub account.</p>
+        <p class="desc">Say what went wrong. The game adds where it was, below, and opens a new issue on GitHub with both filled in, for you to read and submit. You need a GitHub account.${clipCan() ? ' A clip of the last half minute of the game\'s picture, without its panels, is saved to your downloads to drag in.' : ''}</p>
         <textarea data-report-note rows="4" style="width:100%" placeholder="What happened, and what you expected"></textarea>
         <pre class="report-snapshot hint" style="white-space:pre-wrap">${esc(lines.join('\n'))}</pre>
+        ${clipCan() ? '<label class="check"><input type="checkbox" data-report-clip checked> Save a clip of the last half minute</label>' : ''}
         <div class="menu-buttons row"><button class="primary" data-action="menuReport">Open on GitHub</button><button data-action="menuBack">Back</button></div>`;
     },
     pause() {
@@ -437,7 +438,11 @@ Mods.register({
     act('menuView', v => { keepForm(); Menu.view = v; });
     act('menuBack', () => { Menu.topic = null; if (Menu.view === 'report' && Menu.fromKey) { Menu.fromKey = false; Menu.resume(); return; } back(); });
     act('menuTopic', id => { Menu.topic = id || null; });
-    act('menuReport', () => { const el = document.querySelector('textarea[data-report-note]'); window.open(reportUrl(el ? el.value : '', reportSnapshot(G.state, G, BUILD)), '_blank'); });
+    act('menuReport', () => {  // all in the click: the clip saved (clip.js, #1469), then the issue opened naming it
+      const el = document.querySelector('textarea[data-report-note]'), box = document.querySelector('input[data-report-clip]');
+      const name = box && box.checked ? clipName(new Date()) : null, saved = !!name && clipSave(name);
+      window.open(reportUrl(el ? el.value : '', reportSnapshot(G.state, G, BUILD), saved ? name : null), '_blank');
+    });
     act('menuContinue', () => loadSlot(Saves.latest()));
     act('menuBackground', id => { keepForm(); Menu.form.background = id; });
     act('menuMode', id => { keepForm(); Menu.form.mode = id; });

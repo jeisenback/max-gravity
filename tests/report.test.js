@@ -29,6 +29,12 @@ test('a long note is cut in the title, and the link stays under the length a bro
   assert.match(u.searchParams.get('body'), /Line 0:/); assert.doesNotMatch(u.searchParams.get('body'), /Line 399:/);
 });
 
+test('with a clip saved, the issue says to drag it in, by its name; without, it says nothing of one (#1469)', () => {
+  const name = 'max-gravity-2026-12-07-1030.webm';
+  assert.match(new URL(reportUrl('x', ['Day: 1'], name)).searchParams.get('body'), new RegExp(`saved to your downloads as ${name.replace(/\./g, '\\.')}: drag it in here`));
+  assert.doesNotMatch(new URL(reportUrl('x', ['Day: 1'])).searchParams.get('body'), /clip/);
+});
+
 test('an empty note still makes a report', () => {
   assert.equal(new URL(reportUrl('  ', ['Day: 1'])).searchParams.get('title'), 'Player report');
 });
@@ -80,4 +86,61 @@ test('a scene\'s text is read as plain text by the browser\'s parser: tags gone,
   await done();
   assert.equal(r[0], 'She closes / fast & low');
   assert.doesNotMatch(r[1], /<script/i); assert.match(r[1], /&lt;b&gt;/, 'an escaped entity is read once, not twice'); assert.equal(r[2], true);
+});
+
+// ---------- the clip (#1469): Open on GitHub also saves the last half minute, to drag in ----------
+
+// The game records in a test only where the test asks (clip.js clipWanted); the link the clip is saved through, and the issue opened, caught.
+const recording = () => { window.clipTest = true; };
+const catching = () => {
+  window.opened = []; window.open = (u, t) => { window.opened.push([u, t]); return null; };
+  window.blobs = new Map(); const make = URL.createObjectURL; URL.createObjectURL = b => { const u = make(b); window.blobs.set(u, b); return u; };
+  window.saved = []; HTMLAnchorElement.prototype.click = function () { if (this.download) window.saved.push({ name: this.download, href: this.href }); };
+};
+const report = async (page, ev, untick = false) => {
+  await page.keyboard.press('F8');
+  const box = await page.$('input[data-report-clip]'), checked = box ? await box.isChecked() : null;
+  if (untick && box) await box.uncheck();
+  await page.click('[data-action="menuReport"]');
+  return { box: !!box, checked, ...(await ev(() => ({
+    saved: window.saved.map(s => { const b = window.blobs.get(s.href); return { name: s.name, size: b ? b.size : 0, type: b ? b.type : '' }; }),
+    body: new URL(window.opened[0][0]).searchParams.get('body'),
+  }))) };
+};
+
+test('Open on GitHub saves the clip of the last half minute and the issue names it; unticked, nothing is saved (#1469)', async () => {
+  const { page, ev, errors, done } = await open({ init: recording });
+  await ev(catching);
+  await page.waitForFunction(() => clipSeconds() >= 2, null, { timeout: 20000, polling: 100 });
+  const r = await report(page, ev);
+  await page.keyboard.press('Escape');
+  await ev(() => { window.saved = []; window.opened = []; });
+  const off = await report(page, ev, true);
+  assert.equal(r.box, true); assert.equal(r.checked, true, 'on by default');
+  assert.equal(r.saved.length, 1);
+  assert.match(r.saved[0].name, /^max-gravity-\d{4}-\d{2}-\d{2}-\d{4}\.webm$/); assert.ok(r.saved[0].size > 0); assert.match(r.saved[0].type, /^video\/webm/);
+  assert.ok(r.body.includes(r.saved[0].name), 'the issue names the file');
+  assert.equal(off.saved.length, 0); assert.doesNotMatch(off.body, /clip/);
+  assert.deepEqual(errors, []);
+  await done();
+});
+
+test('before any of the game is recorded, the report opens with no clip and says nothing of one (#1469)', async () => {
+  const { page, ev, errors, done } = await open({ init: recording });
+  await ev(() => { G.paused = true; });  // nothing recorded yet
+  await ev(catching);
+  await ev(() => { G.paused = false; });
+  const r = await report(page, ev);
+  assert.equal(r.saved.length, 0); assert.doesNotMatch(r.body, /clip/);
+  assert.deepEqual(errors, []);
+  await done();
+});
+
+test('where the browser cannot record there is no tick box, and the report works as before (#1469)', async () => {
+  const { page, ev, errors, done } = await open({ init: () => { window.clipTest = true; delete window.MediaRecorder; } });
+  await ev(catching);
+  const r = await report(page, ev);
+  assert.equal(r.box, false); assert.equal(r.saved.length, 0); assert.doesNotMatch(r.body, /clip/);
+  assert.deepEqual(errors, []);
+  await done();
 });

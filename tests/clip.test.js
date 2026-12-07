@@ -10,7 +10,11 @@ const { open, closeBrowser } = require('./helpers');
 
 after(closeBrowser);
 
-const { CLIP, clipKeep, clipDue } = load(['js/clip.js'], {}, ['CLIP', 'clipKeep', 'clipDue']);
+const { CLIP, clipKeep, clipDue, clipName } = load(['js/clip.js'], {}, ['CLIP', 'clipKeep', 'clipDue', 'clipName']);
+
+test('the clip is named for the day and the minute it is saved, in local time', () => {
+  assert.equal(clipName(new Date(2026, 11, 7, 9, 5)), 'max-gravity-2026-12-07-0905.webm');
+});
 
 test('the first recording starts at once, the second half a minute on, and each restarts after a minute', () => {
   assert.deepEqual([...clipDue([null, null], 0)], [0]);
