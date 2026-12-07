@@ -187,6 +187,26 @@ test('the fight ends in the ship fight\'s ends: a crippled raider goes on to the
   await done();
 });
 
+test('the fight keeps its opening and the last hit on our ship, through the hit that ends it (#1450)', async () => {
+  const { ev, errors, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    radarGame(); radarBattle();
+    const g = G.radar, opened = g.opened, hitUs = () => [{ at: g.s.state.t, kind: 'hitUs', side: 'them', foe: 0, part: 'drive', dmg: 4 }];
+    G.hullHit = null; radarAfter(g, g.s.state, hitUs());
+    const first = G.hullHit && { at: G.hullHit.at, size: G.hullHit.size, now: performance.now() / 1000 };
+    const f = g.s.state.foes[0]; f.parts.weapons.hp = 0; f.parts.drive.hp = 0; G.hullHit = null;
+    radarAfter(g, g.s.state, hitUs());
+    return { opened: typeof opened, first, closed: !G.radar, last: !!G.hullHit };
+  });
+  assert.equal(r.opened, 'number', 'the opening is kept on the scene');
+  assert.ok(r.first && r.first.size > 0 && Math.abs(r.first.at - r.first.now) < 1, `a hit on our drive is kept: ${JSON.stringify(r.first)}`);
+  assert.equal(r.closed, true, 'the second step ended the fight');
+  assert.equal(r.last, true, 'and its hit is still kept, so it shakes');
+  assert.deepEqual(errors, []);
+  await done();
+});
+
 // ---------- the hand's post on the radar (Task 10) ----------
 
 test('the gunner aims by a mark on her contact or by its button; aimed at her lock and fired, the hit lands on her lock', async () => {

@@ -24,7 +24,7 @@ function radarHeadStart(state, edge, band) {
 // The scene. The view's state (G.radar) is made with the fight and kept across redraws of the same fight; it opens paused, at the fastest speed.
 function radarFightEvent(s) {
   if (!G.radar || G.radar.s !== s) {
-    G.radar = { s, orders: {}, crew: {}, call: null, seen: [], cost: null, running: false, speed: RADAR.SPEEDS[RADAR.SPEEDS.length - 1], why: [], lastPause: null, zoom: null, feed: [], hover: null, ring: null, shown: {},
+    G.radar = { s, orders: {}, crew: {}, call: null, seen: [], cost: null, running: false, speed: RADAR.SPEEDS[RADAR.SPEEDS.length - 1], why: [], lastPause: null, zoom: null, feed: [], hover: null, ring: null, shown: {}, opened: performance.now() / 1000,
       post: radarPost(), hand: { aim: { foe: 0, part: 'hull' }, fc: 'gun', fire: true, torp: false, arc: null, coast: 'turn', plot: null, burn: null }, wedge: null, drag: null };
     radarPlan(G.radar);
   }
@@ -90,7 +90,9 @@ function radarAfter(r, was, events) {
   const s = r.s;
   for (const e of events) { const text = radarEventText(s, e); if (text) r.feed.push({ at: e.at, cycle: was.cycle, kind: e.kind, side: e.side, text, p: radarSpot(was, s.state, e) }); }
   s.state.log.push('');
-  fightTook(s, radarTook(events));
+  const took = radarTook(events);
+  G.hullHit = shipHitOf(took, s.state.me.maxArmor, performance.now() / 1000) || G.hullHit;  // the last hit on us, kept past the fight's close so it shakes (#1450)
+  fightTook(s, took);
   const said = s.state.log.pop().trim();
   if (said) r.feed.push({ at: events[0].at, cycle: was.cycle, kind: 'hurt', text: said, p: { ...s.state.ships[0].p } });
   if (s.handDied) { radarStop(); finishEvent(); return true; }  // the hand is dead: the ending is queued (boarders.js)

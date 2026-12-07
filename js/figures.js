@@ -162,11 +162,11 @@ const FIG_GROUNDED = ['stand', 'walk', 'sit', 'strap', 'work', 'work-sit'];  // 
 
 // The joint angles of a person's posture at a frame, for a figure facing right (a figure facing left is the same drawn mirrored).
 // hip is how high the hip is above the floor; rot leans the whole body (0 upright, negative back, -pi/2 lying with the head to the left).
-function figPose(name, frame, frames, float = 0) {  // float: how far the flip's float has built, 0 to 1 (the strap pose)
+function figPose(name, frame, frames, float = 0, press = 0) {  // float: how far the flip's float has built, 0 to 1 (the strap pose); press: the hard burn's g on the couch, 0 to 1 (#1450)
   const ph = Math.PI * 2 * frame / frames, S = Math.sin, wave = S(ph);
   const base = { hip: 36, rot: 0, arms: [0.1, 0.15, -0.1, 0.05], legs: [0.04, 0, -0.04, 0], head: 0, squash: 1, strap: 0 };
   switch (name) {
-    case 'couch': return { ...base, hip: 10, rot: -1.57, arms: [1.3, 2.3, 1.2, 2.2], legs: [1.57, 1.57, 1.52, 1.6], squash: 0.95, strap: 1 };  // flat on the back on the couch's pad, face up toward the nose, the head to the left (#972)
+    case 'couch': { const P = press; return { ...base, hip: 10 - 1.5 * P, rot: -1.57, arms: [1.3 + 0.25 * P, 2.3 + 0.3 * P, 1.2 + 0.25 * P, 2.2 + 0.3 * P], legs: [1.57, 1.57, 1.52, 1.6], squash: 0.95 - 0.1 * P, strap: 1, head: -0.12 * P || 0 }; }  // pressed into the pad by the g (#1450, approved over the mockup 2026-12-07)  // flat on the back on the couch's pad, face up toward the nose, the head to the left (#972)
     case 'stand': return { ...base, arms: [0.1 + wave * 0.05, 0.2, -0.1 - wave * 0.05, 0.1], squash: 1 + wave * 0.01 };
     case 'walk': return { ...base, rot: 0.05, arms: [-wave * 0.45, -wave * 0.45 + 0.45, wave * 0.45, wave * 0.45 + 0.45], legs: [wave * 0.42, wave * 0.42 - 0.75 * Math.max(0, S(ph + 1.5)), -wave * 0.42, -wave * 0.42 - 0.75 * Math.max(0, S(ph + 4.6))], hip: 35 - Math.abs(wave) * 1.2 };  // a short stride, the knee bending as the foot comes through
     case 'climb': return { ...base, arms: [2.55 + wave * 0.4, 3.0 + wave * 0.2, 2.55 - wave * 0.4, 3.0 - wave * 0.2], legs: [0.35 + wave * 0.45, -0.25 + wave * 0.35, 0.35 - wave * 0.45, -0.25 - wave * 0.35], hip: 36 + wave * 2 };  // hand over hand on the rungs, a knee up as the other reaches
@@ -591,7 +591,7 @@ function figDraw(ctx, pose, x, y, look) {
     const k = FIG_SCALE; ctx.scale(k, k); ({ tap, head, foot } = figView(ctx, pose, look, frames));
     for (const p of [tap, head, foot]) { p.x *= k; p.y *= k; }
   } else {
-    const k = FIG_SCALE, low = figLowHip(pose), q0 = pose.q || figPose(pose.name, pose.frame, frames, +look.floating || 0), q = pose.q || low === null ? q0 : figSitLow(q0, low), j = figJoints(q), col = look.color, st = figStyle(look), b = st.build;
+    const k = FIG_SCALE, low = figLowHip(pose), q0 = pose.q || figPose(pose.name, pose.frame, frames, +look.floating || 0, pose.press || 0), q = pose.q || low === null ? q0 : figSitLow(q0, low), j = figJoints(q), col = look.color, st = figStyle(look), b = st.build;
     ctx.scale(k, k); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const boot = '#262b33', glove = '#2c3139';
     if (!look.floating && !figNoShadow && FIG_GROUNDED.includes(pose.name)) { const o = figCast(look.light, pose); ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(2 + o.dx, 0, 15 + o.dw, 2.8, 0, Math.PI, Math.PI * 2); ctx.fill(); }  // a shadow on the floor's strip, behind the feet (#1024), away from the lamp (#1445)

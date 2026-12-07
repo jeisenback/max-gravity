@@ -2519,13 +2519,49 @@ const ROOM_GLOW = { galley: { gain: 1.3, spread: 0.3, warm: [255, 164, 78] } };
 const GALLEY_SPIRITS = { gain: 1.45, spread: 0.32, warm: [255, 152, 62] };
 // The light a room's lamps make (#932), from the phase weights w, the night (0 to 1), whether the room keeps its lights at night, its lamps (at)
 // and its glow (ROOM_GLOW): the dark's colour and how deep it is at the ends and at the ceiling, and the pools' colour, strength and spread.
-function roomLight(r, w, night, keepsLights, at, glow = {}) {
-  const W = r.x1 - r.x0, { gain = 1, spread = 0, warm = [255, 190, 118] } = glow;
+// alert: the fight's alarm and the power's dim (shipAlert, #1450): under the alarm the pool and the dark go red and the night's dimming lifts;
+// under the dim the lamps' strength goes down to SHIP_ALERT.DIM_FLOOR and the ends darken a little.
+function roomLight(r, w, night, keepsLights, at, glow = {}, alert = {}) {
+  const W = r.x1 - r.x0, { gain = 1, spread = 0, warm = [255, 190, 118] } = glow, { alarm = 0, dim = 0 } = alert, n = night * (1 - alarm);
+  const dark = roomMix([[2, 7, 18], [24, 3, 3]], [1 - w.burn, w.burn]), pool = roomMix([[255, 84, 62], warm, [255, 168, 44]], [w.burn, w.cruise, w.flip]);
   return {
-    dark: roomMix([[2, 7, 18], [24, 3, 3]], [1 - w.burn, w.burn]), ends: 0.38 + 0.24 * night, ceiling: 0.3 + 0.22 * night,
-    pool: roomMix([[255, 84, 62], warm, [255, 168, 44]], [w.burn, w.cruise, w.flip]), k: gain * (keepsLights ? 1 : 1 - 0.7 * night),
+    dark: alarm ? roomMix([dark, SHIP_ALARM.dark], [1 - 0.7 * alarm, 0.7 * alarm]) : dark, ends: Math.min(0.9, 0.38 + 0.24 * n + 0.15 * dim), ceiling: 0.3 + 0.22 * n,
+    pool: alarm ? roomMix([pool, SHIP_ALARM.pool], [1 - 0.85 * alarm, 0.85 * alarm]) : pool, k: gain * (keepsLights ? 1 : 1 - 0.7 * n) * (1 - (1 - SHIP_ALERT.DIM_FLOOR) * dim),
     spread: spread ? W * spread : Math.min(80, W * 0.3), at,
   };
+}
+// The alarm's reds (#1450, approved over the mockup 2026-12-07): the lamps' pool, the dark it deepens to, and the fittings.
+const SHIP_ALARM = { pool: [255, 46, 36], dark: [26, 3, 4], lamp: [255, 50, 40] };
+// The ship reacts to what is happening to it (#1450, look.md rule 17), as approved over the mockup 2026-12-07: the alarm rises over RISE real
+// seconds from the fight's opening, a hit shakes for SHAKE_S and drops dust for DUST_S, and the lights sit as low as DIM_FLOOR of their strength
+// on the most lopsided power split.
+const SHIP_ALERT = { RISE: 1, SHAKE_S: 0.45, DUST_S: 1.4, DIM_FLOOR: 0.5 };
+// What the burn view shows of the fight and the last hit at the real time now (seconds): { alarm (0 to 1), dim (0 to 1), shake (world units),
+// dust (the seconds since the hit while it falls, else null) }. radar: the open fight's scene ({ s, opened }) or null; hit: G.hullHit
+// ({ at, size }) or null; still: reduced motion (no shake, no dust, the alarm up at once). A scene with no opening kept is fully up.
+function shipAlert(radar, hit, now, still) {
+  const alarm = !radar ? 0 : still || typeof radar.opened !== 'number' ? 1 : Math.max(0, Math.min(1, (now - radar.opened) / SHIP_ALERT.RISE));
+  const p = radar && radar.s && radar.s.state && radar.s.state.power, even = p ? RADAR.POWER / 3 : 0;
+  const dim = p ? Math.max(0, Math.min(1, (Math.max(p.drive, p.guns, p.pdc) - even) / (RADAR.POWER - even))) : 0;
+  const e = hit ? now - hit.at : Infinity, shake = { x: 0, y: 0 };
+  if (!still && e >= 0 && e < SHIP_ALERT.SHAKE_S) { const k = hit.size * (1 - e / SHIP_ALERT.SHAKE_S) ** 2; shake.x = Math.sin(e * 70) * 3 * k; shake.y = Math.sin(e * 55 + 1) * 2 * k; }
+  return { alarm, dim, shake, dust: !still && e >= 0 && e < SHIP_ALERT.DUST_S ? e : null };
+}
+// A step's hits on our ship (radarTook's events) as the shake's hit (#1450): { at: now, size } or null. Every enemy hit that did damage counts,
+// whatever part she aimed at, and her torpedoes that land; size is the step's damage against our maximum armour, a quarter of it a full shake.
+function shipHitOf(took, maxArmor, now) {
+  const dmg = took.filter(e => e.who === 'foe' && e.dmg > 0).reduce((a, e) => a + e.dmg, 0);
+  return dmg > 0 ? { at: now, size: Math.min(1, dmg / Math.max(1, maxArmor) * 4) } : null;
+}
+// The dust a hit shakes down from a room's ceiling (#1450): six specks from spots fixed by the seed, falling from the ceiling toward the floor over
+// SHIP_ALERT.DUST_S seconds since the hit, each a little slower than the last, fading as they go.
+function roomDust(ctx, r, since, seed) {
+  const f = Math.max(0, Math.min(1, since / SHIP_ALERT.DUST_S)), H = r.floor - r.top - 2;
+  ctx.fillStyle = `rgba(180,170,150,${0.7 * (1 - f)})`;
+  for (let i = 0; i < 6; i++) {
+    const x = r.x0 + 4 + ((Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453) % 1 + 1) % 1 * (r.x1 - r.x0 - 9);
+    ctx.fillRect(x, r.top + 1 + Math.min(1, f * (1 - i * 0.08)) * (H - 1), 1, 1);
+  }
 }
 // The light map (#1445, look.md rule 10): the light (L, roomLight) at a point of the room, { dark, lit }: lit, how much of the lamps' colour
 // reaches it before L.k (so the night and the damage flicker scale it outside), from each lamp a wash widening softly down to the floor, a glow
@@ -2602,6 +2638,8 @@ const roomDarkAlpha = (d, floor, night) => Math.max(floor, Math.min(ROOM_LIGHT_L
 // too, shared by the three. floor: the least the dark goes to (a port's closed quarter).
 const ROOM_LIGHTS = new Map(), ROOM_GRIDS = new Map();
 const roomLightStep = v => Math.round(v * 32) / 32;
+// The fight's alert (#1450) rounded as the light's other inputs, so the alarm's rise reuses a few images: { alarm, dim }.
+const roomAlertStep = (a = {}) => ({ alarm: roomLightStep(a.alarm || 0), dim: roomLightStep(a.dim || 0) });
 function roomLightLayer(r, L, px, part, casters = [], floor = 0) {
   const box = [r.x0, r.x1, r.top, r.floor].join(' '), cast = casters.map(c => [c.x0, c.x1, c.h].join(' ')).join(';'), gk = [box, L.at.join(' '), L.spread, L.ends, L.ceiling, cast].join('|');
   const key = [part, gk, px, floor, part === 'dark' ? L.dark : [L.pool, L.k]].join('|');
@@ -2654,14 +2692,15 @@ function berthReading(r, s) {
   }
   return out;
 }
-// The room's light (#932, #1445), its lamps' fittings and the reading lamps' small pools. o: glow (ROOM_GLOW), small (berthReading), off (the
+// The room's light (#932, #1445), its lamps' fittings and the reading lamps' small pools. o: alert (the fight's alarm and dim, #1450), glow (ROOM_GLOW), small (berthReading), off (the
 // damage flicker: the lamps out, the dark left), casters (roomCasters: the props' shadows), floor (the least the dark goes to) and resample
 // (a room under a turn, the port views: the map drawn under the turn rather than copied on whole pixels) and bare (no fittings drawn). Where there is no canvas (Node), the
 // map is left out.
 function drawPhaseLight(ctx, r, w, time, night, keepsLights, fitted = null, at = roomLamps('', r), o = {}) {
-  const lamp = roomMix([[255, 90, 70], [255, 226, 184], [255, 176, 48]], [w.burn, w.cruise, w.flip]), L = roomLight(r, { burn: roomLightStep(w.burn), cruise: roomLightStep(w.cruise), flip: roomLightStep(w.flip) }, roomLightStep(night), keepsLights, at, o.glow);
+  const al = roomAlertStep(o.alert), base = roomMix([[255, 90, 70], [255, 226, 184], [255, 176, 48]], [w.burn, w.cruise, w.flip]), lamp = al.alarm ? roomMix([base, SHIP_ALARM.lamp], [1 - al.alarm, al.alarm]) : base;
+  const L = roomLight(r, { burn: roomLightStep(w.burn), cruise: roomLightStep(w.cruise), flip: roomLightStep(w.flip) }, roomLightStep(night), keepsLights, at, o.glow, al);
   if (o.off) L.k = 0;
-  const pulse = 1 - w.flip * 0.35 * (0.5 + 0.5 * Math.sin(time * 6)), dim = keepsLights ? 1 : 1 - 0.7 * night, W = r.x1 - r.x0, H = r.floor - r.top;
+  const pulse = 1 - w.flip * 0.35 * (0.5 + 0.5 * Math.sin(time * 6)), dim = keepsLights ? 1 : 1 - 0.7 * night * (1 - al.alarm), W = r.x1 - r.x0, H = r.floor - r.top;
   ctx.save(); ctx.beginPath(); ctx.rect(r.x0, r.top, W, H); ctx.clip();
   if (typeof document === 'object' && ctx.getTransform) {
     const m = ctx.getTransform(), cs = o.casters || [], fl = o.floor || 0;
@@ -2878,7 +2917,7 @@ function drawRoom(ctx, id, r, s) {
   }));
   if (marked) drawDamage(ctx, r, s);
   drawPhaseLight(ctx, r, s.w, s.time, s.night, roomKeepsLights(id), LAMP_FITTED.includes(id) ? roomBays(r, s.well) : null, roomLamps(id, r),
-    { glow: roomGlowOf(id, s), small: id === 'berths' ? berthReading(r, s) : [], off: marked && s.damage.severe && Math.floor(s.time * 11) % 4 === 0, casters: roomCasters(id, r) });  // severe damage: the lamp flickers
+    { alert: s.alert, glow: roomGlowOf(id, s), small: id === 'berths' ? berthReading(r, s) : [], off: marked && s.damage.severe && Math.floor(s.time * 11) % 4 === 0, casters: roomCasters(id, r) });  // severe damage: the lamp flickers
   roomAir(ctx, id, r, s);
 }
 // The galley's hot things (#1449), where roomGalley and roomMessTableIn put them: the kettle's spout on the worktop (a galley 240 wide or
@@ -2905,5 +2944,5 @@ const roomGlowOf = (id, s) => (id === 'galley' && s.spirits ? GALLEY_SPIRITS : R
 // people in it (figures.js personLight, #1445).
 function roomLightOf(id, r, s) {
   const w = s.w;
-  return roomLight(r, { burn: roomLightStep(w.burn), cruise: roomLightStep(w.cruise), flip: roomLightStep(w.flip) }, roomLightStep(s.night), roomKeepsLights(id), roomLamps(id, r), roomGlowOf(id, s));
+  return roomLight(r, { burn: roomLightStep(w.burn), cruise: roomLightStep(w.cruise), flip: roomLightStep(w.flip) }, roomLightStep(s.night), roomKeepsLights(id), roomLamps(id, r), roomGlowOf(id, s), roomAlertStep(s.alert));
 }
