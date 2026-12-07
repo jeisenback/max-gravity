@@ -54,3 +54,19 @@ test('the same inputs give the same outputs', () => {
   const a = () => JSON.stringify(shipAlert(fight({ drive: 3, guns: 2, pdc: 1 }), { at: 10.2, size: 0.6 }, 10.4, false));
   assert.equal(a(), a());
 });
+
+// A step's hits on our ship (radarTook's shape) as the shake's hit (#1450): any part she aimed at, a landed torpedo, any damage over 0.
+const hits = load(FILES, { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['shipHitOf']);
+
+test('a hit on our drive or weapons shakes as one on the hull does; a miss or our own hit does not', () => {
+  for (const part of ['hull', 'drive', 'weapons']) {
+    const h = hits.shipHitOf([{ who: 'foe', foe: 1, part, dmg: 3 }], 40, 12);
+    assert.equal(h.at, 12, part); assert.ok(h.size > 0, part);
+  }
+  assert.ok(hits.shipHitOf([{ who: 'foe', torp: false, part: 'hull', dmg: 5 }], 40, 1), 'her torpedo landing');
+  assert.equal(hits.shipHitOf([{ who: 'foe', foe: 1, part: 'hull', dmg: 0 }], 40, 1), null);
+  assert.equal(hits.shipHitOf([{ who: 'me', foe: 1, part: 'hull', dmg: 9 }], 40, 1), null);
+  assert.equal(hits.shipHitOf([], 40, 1), null);
+  const size = d => hits.shipHitOf([{ who: 'foe', part: 'hull', dmg: d }], 40, 1).size;
+  assert.ok(size(8) > size(2)); assert.equal(size(400), 1);
+});

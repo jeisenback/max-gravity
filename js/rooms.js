@@ -2542,6 +2542,12 @@ function shipAlert(radar, hit, now, still) {
   if (!still && e >= 0 && e < SHIP_ALERT.SHAKE_S) { const k = hit.size * (1 - e / SHIP_ALERT.SHAKE_S) ** 2; shake.x = Math.sin(e * 70) * 3 * k; shake.y = Math.sin(e * 55 + 1) * 2 * k; }
   return { alarm, dim, shake, dust: !still && e >= 0 && e < SHIP_ALERT.DUST_S ? e : null };
 }
+// A step's hits on our ship (radarTook's events) as the shake's hit (#1450): { at: now, size } or null. Every enemy hit that did damage counts,
+// whatever part she aimed at, and her torpedoes that land; size is the step's damage against our maximum armour, a quarter of it a full shake.
+function shipHitOf(took, maxArmor, now) {
+  const dmg = took.filter(e => e.who === 'foe' && e.dmg > 0).reduce((a, e) => a + e.dmg, 0);
+  return dmg > 0 ? { at: now, size: Math.min(1, dmg / Math.max(1, maxArmor) * 4) } : null;
+}
 // The light map (#1445, look.md rule 10): the light (L, roomLight) at a point of the room, { dark, lit }: lit, how much of the lamps' colour
 // reaches it before L.k (so the night and the damage flicker scale it outside), from each lamp a wash widening softly down to the floor, a glow
 // round the fitting and a brighter strip of floor under it, less what the casters hide of that lamp (roomLampShadow); dark, how deep the room's
