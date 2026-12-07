@@ -31,7 +31,7 @@ test('a long note is cut in the title, and the link stays under the length a bro
 
 test('with a clip saved, the issue says to drag it in, by its name; without, it says nothing of one (#1469)', () => {
   const name = 'max-gravity-2026-12-07-1030.webm';
-  assert.match(new URL(reportUrl('x', ['Day: 1'], name)).searchParams.get('body'), new RegExp(`saved to your downloads as ${name.replace(/\./g, '\\.')}: drag it in here`));
+  assert.ok(new URL(reportUrl('x', ['Day: 1'], name)).searchParams.get('body').includes(`saved to your downloads as ${name}: drag it in here`));
   assert.doesNotMatch(new URL(reportUrl('x', ['Day: 1'])).searchParams.get('body'), /clip/);
 });
 
