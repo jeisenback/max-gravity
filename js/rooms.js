@@ -2527,6 +2527,21 @@ function roomLight(r, w, night, keepsLights, at, glow = {}) {
     spread: spread ? W * spread : Math.min(80, W * 0.3), at,
   };
 }
+// The ship reacts to what is happening to it (#1450, look.md rule 17), as approved over the mockup 2026-12-07: the alarm rises over RISE real
+// seconds from the fight's opening, a hit shakes for SHAKE_S and drops dust for DUST_S, and the lights sit as low as DIM_FLOOR of their strength
+// on the most lopsided power split.
+const SHIP_ALERT = { RISE: 1, SHAKE_S: 0.45, DUST_S: 1.4, DIM_FLOOR: 0.5 };
+// What the burn view shows of the fight and the last hit at the real time now (seconds): { alarm (0 to 1), dim (0 to 1), shake (world units),
+// dust (the seconds since the hit while it falls, else null) }. radar: the open fight's scene ({ s, opened }) or null; hit: G.hullHit
+// ({ at, size }) or null; still: reduced motion (no shake, no dust, the alarm up at once). A scene with no opening kept is fully up.
+function shipAlert(radar, hit, now, still) {
+  const alarm = !radar ? 0 : still || typeof radar.opened !== 'number' ? 1 : Math.max(0, Math.min(1, (now - radar.opened) / SHIP_ALERT.RISE));
+  const p = radar && radar.s && radar.s.state && radar.s.state.power, even = RADAR.POWER / 3;
+  const dim = p ? Math.max(0, Math.min(1, (Math.max(p.drive, p.guns, p.pdc) - even) / (RADAR.POWER - even))) : 0;
+  const e = hit ? now - hit.at : Infinity, shake = { x: 0, y: 0 };
+  if (!still && e >= 0 && e < SHIP_ALERT.SHAKE_S) { const k = hit.size * (1 - e / SHIP_ALERT.SHAKE_S) ** 2; shake.x = Math.sin(e * 70) * 3 * k; shake.y = Math.sin(e * 55 + 1) * 2 * k; }
+  return { alarm, dim, shake, dust: !still && e >= 0 && e < SHIP_ALERT.DUST_S ? e : null };
+}
 // The light map (#1445, look.md rule 10): the light (L, roomLight) at a point of the room, { dark, lit }: lit, how much of the lamps' colour
 // reaches it before L.k (so the night and the damage flicker scale it outside), from each lamp a wash widening softly down to the floor, a glow
 // round the fitting and a brighter strip of floor under it, less what the casters hide of that lamp (roomLampShadow); dark, how deep the room's
