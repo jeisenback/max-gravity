@@ -7,10 +7,11 @@
 
 const REPORT_REPO = 'jeisenback/max-gravity', REPORT_MAX = 7500, REPORT_NOTE_MAX = 2000;
 
-function reportUrl(note, lines) {
+// clip: the name of the clip saved to the player's downloads (clip.js, #1469), or null.
+function reportUrl(note, lines, clip = null) {
   const n = String(note || '').trim().slice(0, REPORT_NOTE_MAX);
   const title = n ? `Player report: ${n.length > 70 ? `${n.slice(0, 70)}...` : n}` : 'Player report';
-  const make = ls => `https://github.com/${REPORT_REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(`${n || '(no note)'}\n\n## Where the game was\n\n${ls.join('\n')}\n`)}`;
+  const make = ls => `https://github.com/${REPORT_REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(`${n || '(no note)'}${clip ? `\n\nA clip of the last half minute was saved to your downloads as ${clip}: drag it in here.` : ''}\n\n## Where the game was\n\n${ls.join('\n')}\n`)}`;
   const ls = [...lines];
   let url = make(ls);
   while (url.length > REPORT_MAX && ls.length) { ls.pop(); url = make(ls); }

@@ -1402,6 +1402,7 @@ function frame(now) {
   if (dockEventPanel(UI.el, docked)) UI.moreCue();
   MapButtons.sync();
   if (G.mode !== 'title') Mods.emit('frame', G.paused ? 0 : dt);  // paused: time stands still
+  clipStep(G.mode !== 'title' && !!G.state && !G.paused && !document.hidden, G.mode === 'title' ? null : G.state);  // the report's clip (clip.js, #1469)
   requestAnimationFrame(frame);
 }
 

@@ -250,5 +250,14 @@
     "by": [
       "in a fight the burn view's rooms go red"
     ]
+  },
+  {
+    "name": "clip-keeps-the-newer",
+    "file": "js/clip.js",
+    "find": "(k < 0 || s < starts[k])",
+    "replace": "(k < 0 || s > starts[k])",
+    "by": [
+      "played on for ten minutes, the kept recording always holds half a minute to a minute"
+    ]
   }
 ]
