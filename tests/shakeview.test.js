@@ -35,3 +35,20 @@ test('a hit moves the cutaway, the shake is gone half a second later, and reduce
   assert.deepEqual(errors, []);
   await done();
 });
+
+test('on the couches in the hard burn, people are pressed flatter at its peak g than as it starts (#1450)', async () => {
+  const { ev, errors, done } = await open();
+  const r = await ev(() => {
+    startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+    G.state.story.next = 1e9; G.state.tutorial = null; uatBurn('Earth', 'mars'); const t = G.transit;
+    const at = f => { t.left = t.total * (1 - f); for (let i = 0; i < 400; i++) { update(1 / 60); t.left = t.total * (1 - f); } };
+    const presses = () => { const seen = [], real = figDraw; window.figDraw = (ctx, pose, ...a) => { if (pose.name === 'couch') seen.push(pose.press || 0); return real(ctx, pose, ...a); }; try { render(); } finally { window.figDraw = real; } return seen; };
+    at(t.hard / 3); const peak = { g: burnState().g, want: couchPress(burnState().g), phase: phase(), seen: presses() };
+    return { peak, low: couchPress(0.3) };
+  });
+  assert.equal(r.peak.phase, 'couch', 'on the couches');
+  assert.ok(r.peak.seen.length > 0, 'someone is on a couch');
+  assert.ok(r.peak.seen.every(p => p === r.peak.want) && r.peak.seen[0] > r.low, `pressed at ${r.peak.g} g: ${r.peak.seen}`);
+  assert.deepEqual(errors, []);
+  await done();
+});

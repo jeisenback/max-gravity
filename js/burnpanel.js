@@ -33,4 +33,7 @@ function burnState() {
   const st = burnStages(t.days, t.hard), phase = Math.abs(p - 0.5) < st.float ? 'FLIP' : p < 0.5 ? 'BURN' : 'BRAKE';  // the stages in ship time (#992)
   return { p, peak: shape.peak, v: at.v, g: gReading(p, shape, st), phase, covered: at.covered, dist };
 }
+// How hard the g presses people into the couches (#1450), 0 to 1: none at half a g or less, full at the hard burn's (HARD_G), in eighths so the
+// figures kept as images (figKept) see a few steps of it.
+const couchPress = g => Math.round(Math.max(0, Math.min(1, (g - 0.5) / (HARD_G - 0.5))) * 8) / 8;
 const fmtKms = v => `${Math.round(v).toLocaleString('en-US')} km/s`;

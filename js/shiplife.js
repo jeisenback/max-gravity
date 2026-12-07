@@ -1236,13 +1236,14 @@ function drawCutaway(box, clear = box, dock = null) {
   };
   figSprites = FIG_SPRITE_CACHE;  // each figure in a pose seen before copied from an image (figures.js figKept)
   try {
+    const press = !dock && ph === 'couch' ? couchPress(burnState().g) : 0;  // the hard burn's g on the couches (#1450)
     for (const p0 of people) {
       const asleep = slots.has(p0), lap = p0.lapse;
       if (lap && lap.a <= 0) continue;  // in time-lapse, between places
       const p = lap ? { ...p0, ...lap, tx: null, tdk: lap.dk } : p0;  // in time-lapse, as they were where they last rested
       ctx.globalAlpha = lap ? lap.a : 1;  // fading out of a place or into one (set back after the people)
       if (p.outside) continue;  // on the gangway, outside the hull (dock.js drawDockOutside)
-      const pose = motionApply(p.id || p.name, motionPhase(p, p.pose ? { x: p.x, deck: p.dk, ...p.pose } : posture(p, ph, time, asleep), now), clock, personShare(p, 7), still), bunk = asleep && berthBunk(berths, nb, slots.get(p0), s.well);
+      const moved = motionApply(p.id || p.name, motionPhase(p, p.pose ? { x: p.x, deck: p.dk, ...p.pose } : posture(p, ph, time, asleep), now), clock, personShare(p, 7), still), pose = moved.name === 'couch' && press ? { ...moved, press } : moved, bunk = asleep && berthBunk(berths, nb, slots.get(p0), s.well);
       const med = roomAt('medbay'), cot = pose.name === 'bunk' && !bunk && Math.round(p.dk) === med.deck && p.x >= med.x0 && p.x <= med.x1;  // a patient on the medbay's cot (rooms.js roomMedbay), not the floor
       const lift = pose.name === 'couch' ? p.lift || 0 : 0;  // on a couch, as high as its pad (#990)
       const x = bunk ? berthSleeper(bunk).x : X(p.x), y = bunk ? berthSleeper(bunk).y : towerDeckY(lay, p.dk) - (cot ? MED_COT : 0) - lift, dk = Math.round(p.dk);

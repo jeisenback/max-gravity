@@ -102,3 +102,17 @@ test('a hit drops a few specks of dust inside the room, falling as it goes on', 
   assert.ok(mean(specks(r, 1)) > mean(specks(r, 0.2)), 'lower later');
   assert.equal(JSON.stringify(specks(r, 0.7)), JSON.stringify(specks(r, 0.7)));
 });
+
+// The hard burn presses people into the couches (#1450): the press from the g reading, and the couch pose flatter under it.
+const press = load([...FILES, 'js/burnpanel.js'], { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['couchPress', 'figPose', 'HARD_G']);
+
+test('the g presses people into their couches, up to the hard burn\'s g', () => {
+  assert.equal(press.couchPress(0.3), 0);
+  assert.equal(press.couchPress(press.HARD_G), 1);
+  const mid = press.couchPress((0.5 + press.HARD_G) / 2);
+  assert.ok(mid > 0 && mid < 1, `between: ${mid}`);
+  const flat = press.figPose('couch', 0, 1, 0, 1), easy = press.figPose('couch', 0, 1, 0, 0);
+  assert.ok(flat.hip < easy.hip && flat.squash < easy.squash, 'flatter at full press');
+  assert.deepEqual(easy, press.figPose('couch', 0, 1), 'no press is today\'s couch');
+  assert.deepEqual(press.figPose('stand', 0, 4, 0, 1), press.figPose('stand', 0, 4), 'another posture ignores it');
+});
