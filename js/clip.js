@@ -23,3 +23,42 @@ function clipDue(starts, now) {
   });
   return out;
 }
+
+// The recordings in the page: the main canvas's stream, two recordings ({ start, rec, chunks }, null before their first start), the recorded
+// clock, whether the last frame recorded, and the game they are of (a new game or a load starts them afresh).
+let clipStream = null, clipRecs = [null, null], clipClock = 0, clipWasOn = false, clipOf = null, clipOk = null;
+// Whether this browser can record the canvas as webm.
+const clipCan = () => (clipOk !== null ? clipOk : (clipOk = typeof MediaRecorder === 'function' && typeof HTMLCanvasElement === 'function'
+  && typeof HTMLCanvasElement.prototype.captureStream === 'function' && MediaRecorder.isTypeSupported(CLIP.TYPE)));
+function clipStop() {
+  for (const r of clipRecs) if (r && r.rec.state !== 'inactive') r.rec.stop();
+  clipRecs = [null, null]; clipClock = 0; clipWasOn = false;
+}
+function clipStart(i) {
+  if (!clipStream) clipStream = document.getElementById('game').captureStream(CLIP.FPS);
+  const old = clipRecs[i]; if (old && old.rec.state !== 'inactive') old.rec.stop();
+  const r = { start: clipClock, rec: new MediaRecorder(clipStream, { mimeType: CLIP.TYPE, videoBitsPerSecond: CLIP.BPS }), chunks: [] };
+  r.rec.ondataavailable = e => { if (e.data && e.data.size) r.chunks.push(e.data); };
+  r.rec.start(1000);  // a chunk each second
+  clipRecs[i] = r;
+}
+// Each frame (game.js): dt the frame's seconds; on while a game is being played (not the title, not paused); game the game's state, whose
+// change starts the recordings afresh. Off, the recordings pause, their data so far handed over, so a note typed in the report adds nothing.
+// An automated test run (navigator.webdriver, as menu.js's title skip) records only where a test asks (window.clipTest): two encoders a page
+// made the suite about half again as slow.
+const clipWanted = () => !navigator.webdriver || window.clipTest === true;
+function clipStep(dt, on, game) {
+  if (!clipCan() || !clipWanted()) return;
+  if (game !== clipOf) { clipStop(); clipOf = game; }
+  if (!on) {
+    if (clipWasOn) for (const r of clipRecs) if (r && r.rec.state === 'recording') { r.rec.pause(); r.rec.requestData(); }
+    clipWasOn = false; return;
+  }
+  if (!clipWasOn) for (const r of clipRecs) if (r && r.rec.state === 'paused') r.rec.resume();
+  clipWasOn = true; clipClock += dt;
+  for (const i of clipDue(clipRecs.map(r => (r ? r.start : null)), clipClock)) clipStart(i);
+}
+const clipKept = () => clipRecs[clipKeep(clipRecs.map(r => (r ? r.start : null)), clipClock)] || null;
+// The recorded time the kept recording holds, and its data as a file (null with none yet).
+const clipSeconds = () => { const r = clipKept(); return r ? clipClock - r.start : 0; };
+const clipBlob = () => { const r = clipKept(); return r && r.chunks.length ? new Blob(r.chunks, { type: CLIP.TYPE }) : null; };

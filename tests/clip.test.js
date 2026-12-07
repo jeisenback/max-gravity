@@ -34,3 +34,45 @@ test('played on for ten minutes, the kept recording always holds half a minute t
     if (now >= CLIP.SPAN) assert.ok(held >= CLIP.SPAN && held <= 2 * CLIP.SPAN, `at ${now}: ${held}`);
   }
 });
+
+// ---------- in the page: the recordings run while a game is played, and stand still while it is paused ----------
+
+const play = () => { startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent(); G.state.story.next = 1e9; G.state.tutorial = null; };
+
+// The game records in a test only where the test asks (clip.js clipWanted).
+const recording = () => { window.clipTest = true; };
+
+test('playing, the game records its picture; paused, the recording stands still', async () => {
+  const { page, ev, errors, done } = await open({ init: recording });
+  await ev(play);
+  await page.waitForFunction(() => clipSeconds() >= 2, null, { timeout: 20000, polling: 100 });
+  const r = await ev(async () => {
+    const b = clipBlob(), size = b && b.size, type = b && b.type;
+    G.paused = true; await new Promise(res => setTimeout(res, 150)); const at = clipSeconds();
+    await new Promise(res => setTimeout(res, 600)); const later = clipSeconds();
+    G.paused = false;
+    return { can: clipCan(), size, type, at, later };
+  });
+  assert.equal(r.can, true, 'the test browser can record');
+  assert.ok(r.size > 0, `the clip has data: ${r.size}`);
+  assert.match(r.type, /^video\/webm/);
+  assert.equal(r.later, r.at, 'nothing is recorded while paused');
+  assert.deepEqual(errors, []);
+  await done();
+});
+
+test('on the title screen nothing is recorded', async () => {
+  const { ev, done } = await open({ title: true });
+  const r = await ev(async () => { await new Promise(res => setTimeout(res, 500)); return { mode: G.mode, blob: clipBlob(), seconds: clipSeconds() }; });
+  assert.equal(r.mode, 'title');
+  assert.equal(r.blob, null); assert.equal(r.seconds, 0);
+  await done();
+});
+
+test('an automated run records nothing unless a test asks', async () => {
+  const { ev, done } = await open();
+  const r = await ev(async () => { await new Promise(res => setTimeout(res, 800)); return { mode: G.mode, blob: clipBlob(), seconds: clipSeconds() }; });
+  assert.notEqual(r.mode, 'title', 'a game is running');
+  assert.equal(r.blob, null); assert.equal(r.seconds, 0);
+  await done();
+});
