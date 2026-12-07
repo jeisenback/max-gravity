@@ -14,7 +14,7 @@ after(closeBrowser);
 // The ceilings, about 3% over a second's average when it was set (the owner, 2026-12-03, #1444: the frames averaged, the ceilings raised for people who
 // move). The real clock, which moves people, is held to the frames, so the counts do not hang on the machine's speed. Without the motion layer the
 // averages were move 2257, flip 2431, couch 2204, night 2262; with it, move 2606 and night 2490.
-const CEILING = { move: 2685, flip: 2505, couch: 2300, night: 2565, fight: 2685 };  // fight: the move frame's, with the alarm and the dim on (#1450)
+const CEILING = { move: 2685, flip: 2505, couch: 2300, night: 2565, fight: 2685, hit: 2685 };  // fight: the move frame's, with the alarm and the dim on; hit: and a hit's dust falling (#1450)
 const CROWD_CEILING = 2600;  // the whole crew idling in one room in view at night: 2525 when it was set (#1444)
 
 test('a burn frame stays within its budget of canvas calls, in the burn, at the flip, on the couches and at night', async () => {
@@ -35,11 +35,15 @@ test('a burn frame stays within its budget of canvas calls, in the burn, at the 
     const at = (f, elapsed) => { t.left = t.total * (1 - f); if (elapsed !== undefined) t.elapsed = elapsed; for (let i = 0; i < 30; i++) step(); render(); const was = { phase: phase(), dark: isDark() }; const left = t.left; let n = 0; for (let i = 0; i < 60; i++) { step(); t.left = left; n += count(); }  /* the voyage held where it is, the people moving on */ return { ...was, calls: Math.round(n / 60), still: phase() === was.phase }; };  // a second's frames, averaged: people who move draw a new pose in full now and then (#1444)
     const out = { move: at(0.3), flip: at(0.5), couch: at(t.hard / 4),  /* on the hard burn out: the frames run on at its own pace (#1195) */ night: at(0.3, SHIP_DAY * 0.75 - 6) };
     const fs = { state: { power: { drive: 4, guns: 1, pdc: 1 } } }; G.radar = { s: fs, opened: 0 }; G.dialog = { event: { fight: fs } };  // a fight open on a lopsided split (#1450)
-    out.fight = at(0.3); out.fight.showing = radarShowing(); G.radar = null; G.dialog = null;
+    out.fight = at(0.3); out.fight.showing = radarShowing();
+    const hitNow = performance.now; performance.now = () => { G.hullHit = { at: hitNow() / 1000 - 0.3, size: 1 }; return hitNow(); };  // and a hit's dust falling in every frame counted (#1450)
+    out.hit = at(0.3); out.hit.dust = shipAlert(null, G.hullHit, performance.now() / 1000, false).dust !== null; performance.now = hitNow; G.hullHit = null; G.radar = null; G.dialog = null;
     performance.now = realNow; return out;
   });
   await done();
   assert.equal(r.fight.showing, true, 'the fight\'s page counts as showing');
+  assert.equal(r.hit.dust, true, 'the hit frame has its dust falling');
+  assert.ok(r.hit.calls > r.fight.calls, `the dust is counted: ${r.hit.calls} against ${r.fight.calls}`);
   for (const k of Object.keys(CEILING)) assert.ok(r[k].still, `${k}: the second counted stays in its phase`);
   assert.equal(r.move.phase, 'move'); assert.equal(r.flip.phase, 'float'); assert.equal(r.couch.phase, 'couch'); assert.equal(r.night.dark, true);
   const counts = Object.keys(CEILING).map(k => `${k} ${r[k].calls}/${CEILING[k]}`).join(', ');
