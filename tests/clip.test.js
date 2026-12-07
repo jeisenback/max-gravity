@@ -24,6 +24,12 @@ test('the first recording starts at once, the second half a minute on, and each 
   assert.deepEqual([...clipDue([0, CLIP.SPAN], 2 * CLIP.SPAN)], [0]);
 });
 
+test('a recording that has grown past its byte cap starts again, so a clip stays well under GitHub\'s 10 MB (review of #1469)', () => {
+  assert.ok(CLIP.CAP * 1.1 < 10e6, 'the cap and a chunk over it fit');
+  assert.deepEqual([...clipDue([0, CLIP.SPAN], CLIP.SPAN + 5, [CLIP.CAP + 1, 1000])], [0]);
+  assert.deepEqual([...clipDue([0, CLIP.SPAN], CLIP.SPAN + 5, [CLIP.CAP - 1, 1000])], []);
+});
+
 test('the older recording is kept, none when there is none', () => {
   assert.equal(clipKeep([0, CLIP.SPAN], 45), 0);
   assert.equal(clipKeep([2 * CLIP.SPAN, CLIP.SPAN], 75), 1);
@@ -78,5 +84,45 @@ test('an automated run records nothing unless a test asks', async () => {
   const r = await ev(async () => { await new Promise(res => setTimeout(res, 800)); return { mode: G.mode, blob: clipBlob(), seconds: clipSeconds() }; });
   assert.notEqual(r.mode, 'title', 'a game is running');
   assert.equal(r.blob, null); assert.equal(r.seconds, 0);
+  await done();
+});
+
+test('the clip is recorded small, at most CLIP.WIDTH wide, whatever the window (review of #1469)', async () => {
+  const { page, ev, errors, done } = await open({ init: recording, viewport: { width: 1600, height: 1000 } });
+  await page.waitForFunction(() => clipSeconds() >= 2, null, { timeout: 20000, polling: 100 });
+  const r = await ev(async () => {
+    const t = clipStream.getVideoTracks()[0].getSettings();  // what the recordings are fed (the test browser cannot decode the file to measure it)
+    return { w: t.width || clipCanvas.width, h: t.height || clipCanvas.height, game: document.getElementById('game').width, max: CLIP.WIDTH };
+  });
+  assert.ok(r.game > r.max, `the game's canvas is wider than the clip: ${r.game}`);
+  assert.ok(r.w > 0 && r.w <= r.max, `the clip is ${r.w} wide`);
+  assert.deepEqual(errors, []);
+  await done();
+});
+
+test('a recorder that fails does not stop the game, and the report still opens (review of #1469)', async () => {
+  const broken = () => { window.clipTest = true; const Real = window.MediaRecorder; window.MediaRecorder = class { constructor() { throw new Error('no encoder'); } static isTypeSupported(t) { return Real.isTypeSupported(t); } }; };
+  const { page, ev, errors, done } = await open({ init: broken });
+  await ev(() => { window.drawn = 0; const real = render; window.render = (...a) => { window.drawn++; return real(...a); }; });
+  await page.waitForFunction(() => window.drawn > 30, null, { timeout: 20000, polling: 100 });  // the game is still drawing
+  await ev(() => { window.opened = []; window.open = u => { window.opened.push(u); return null; }; });
+  await page.keyboard.press('F8');
+  await page.click('[data-action="menuReport"]');
+  const r = await ev(() => ({ opened: window.opened.length }));
+  assert.equal(r.opened, 1, 'the issue opens');
+  assert.deepEqual(errors, []);
+  await done();
+});
+
+test('while the tab is hidden the recording stands still (review of #1469)', async () => {
+  const { page, ev, done } = await open({ init: recording });
+  await page.waitForFunction(() => clipSeconds() >= 1, null, { timeout: 20000, polling: 100 });
+  const r = await ev(async () => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise(res => setTimeout(res, 150)); const at = clipSeconds();
+    await new Promise(res => setTimeout(res, 600)); const later = clipSeconds();
+    return { at, later };
+  });
+  assert.equal(r.later, r.at);
   await done();
 });

@@ -126,11 +126,10 @@ test('Open on GitHub saves the clip of the last half minute and the issue names 
 });
 
 test('before any of the game is recorded, the report opens with no clip and says nothing of one (#1469)', async () => {
-  const { page, ev, errors, done } = await open({ init: recording });
-  await ev(() => { G.paused = true; });  // nothing recorded yet
+  const { page, ev, errors, done } = await open();  // the browser can record, but this run has not (clip.js clipWanted): no recording yet
   await ev(catching);
-  await ev(() => { G.paused = false; });
   const r = await report(page, ev);
+  assert.equal(r.box, true, 'the tick box is there');
   assert.equal(r.saved.length, 0); assert.doesNotMatch(r.body, /clip/);
   assert.deepEqual(errors, []);
   await done();
