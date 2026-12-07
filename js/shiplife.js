@@ -1136,9 +1136,10 @@ function drawCutaway(box, clear = box, dock = null) {
   const speed = 0.05 + Math.sin(Math.PI * pr) * 0.6, shake = !still && !t.event && speed > 0.2 ? speed * 0.9 : 0;
   const seen = (a, b) => b >= camY - half && a <= camY + half;  // a span of world y in view
 
+  const alert = shipAlert(!dock && radarShowing() ? G.radar : null, dock ? null : G.hullHit, clock, still);  // the fight's alarm, the power's dim and a hit's shake (#1450)
   ctx.save();
   ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
-  ctx.translate(bcx + Math.sin(G.time * 53) * 0.5 * shake, bcy + Math.sin(G.time * 71 + 1) * 0.8 * shake);  // a shiver, not a random draw: the game's random is seeded in the tests
+  ctx.translate(bcx + Math.sin(G.time * 53) * 0.5 * shake + alert.shake.x * zoom, bcy + Math.sin(G.time * 71 + 1) * 0.8 * shake + alert.shake.y * zoom);  // a hit's shake on top (#1450)  // a shiver, not a random draw: the game's random is seeded in the tests
   ctx.scale(zoom, zoom); ctx.translate(-camX, -camY);
 
   // The drive plume down from the bell while the drive deck is in view, and the thrusters puffing at the nose and the drive while the ship turns.
@@ -1182,7 +1183,6 @@ function drawCutaway(box, clear = box, dock = null) {
   const lain = new Set(slots.values()), bunks = owners.map((p, k) => p && { slept: lain.has(k), ...bunkKit(p.role === 'you' ? { id: 'you', role: job ? POSTS[job.post].role : 'rating', culture: st.background } : { ...((p.id && st.people[p.id]) || p), role: p.role, id: p.id || p.name }) });
   const mood = crewSpirits(st, st.crew), night = nightStateOf(st, t, handHurt()), ask = typeof CAST === 'object' && CAST.cato ? CAST.cato.middleAsk() : [];
   bunks.forEach((b, k) => { if (b && owners[k].id && mood.low.includes(owners[k].id)) b.low = true; });  // a low person's own curtain drawn (#936)
-  const alert = shipAlert(!dock && radarShowing() ? G.radar : null, dock ? null : G.hullHit, clock, still);  // the fight's alarm, the power's dim and a hit's shake (#1450)
   const s = { bunks, w, alert: { alarm: alert.alarm, dim: alert.dim }, spirits: mood.good, registry: SHIP_REGISTRY[st.shipId] || null, bill: billSheet(crewRoster(st), night.bill, night.watch, shipDay(t.elapsed).day, askedMiddle(st, ask)), time: now, zoom, spin, still, berths: ship().berths, well: { x0: (lay.well.x - lay.well.w / 2) * W, x1: (lay.well.x + lay.well.w / 2) * W }, shell: cachedShell(zoom), cargo: cap ? Math.min(cap, cargoUsed()) / cap : 0, goods: holdGoods(st.cargo, st.missions), pr, places: { to: placeColour(placeOf(t.to), st.route && st.route.dock), from: placeColour(placeOf(st.systemId), st.planet) }, torpedoes: Math.max(0, Math.min(TORP_MAX, G.state.torpedoes || 0)), screen: galleyScreenOn(shipDay(t.elapsed).block), fuel: G.state.fuel / ship().fuel || 0, burning, night: dock ? 0 : nightLevel(), asleep: slots.size, couched: people.filter(p => ph === 'couch' && typeof p.couchAt === 'number' && (p.couch || 0) >= 0.6).map(p => p.couchAt), recline: stationRecline(people, t.recline),
     damage: { marks: new Set(t.marks || []), severe: 1 - hullLeftOf(G.state.armor, ship().armor) > 2 / 3, patches: new Set(G.state.patches || []) }, age: Math.round(tripAge(t) * 64) / 64, patient: G.state.crew.some(id => (G.state.injured || {})[id]) || handHurt(), headIn: headTaken(people),
     ...(dock ? { lock: dock.lock, seal: dock.seal } : {}) };  // the marks lifeTick keeps (shipState); the trip's age in 64ths, so a room kept as an image is drawn again only when it shows (#1123)
@@ -1190,7 +1190,9 @@ function drawCutaway(box, clear = box, dock = null) {
   try {
     for (const r of ROOMS) {
       const q = layoutBox(lay, r.id);
-      if (seen(q.top, q.floor + HULL.plate)) drawRoom(ctx, r.id, q, s);  // with its cut, as the shaft is (#1024)
+      if (!seen(q.top, q.floor + HULL.plate)) continue;
+      drawRoom(ctx, r.id, q, s);  // with its cut, as the shaft is (#1024)
+      if (alert.dust !== null) roomDust(ctx, q, alert.dust, hash(r.id));  // a hit's dust down from its ceiling (#1450)
     }
   } finally { roomSprites = null; }
   towerTank(ctx, lay, o.tank, s.fuel, s);

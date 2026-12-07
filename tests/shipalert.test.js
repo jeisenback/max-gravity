@@ -85,3 +85,20 @@ test('the alarm turns a room\'s light red, as strong at night as by day; the dim
   assert.equal(L(0, { alarm: 0, dim: 1 }).k, plain.k * SHIP_ALERT.DIM_FLOOR, 'the dim at its floor');
   assert.deepEqual(JSON.stringify(L(0.4, { alarm: 0, dim: 0 })), JSON.stringify(L(0.4)), 'no alert, no change');
 });
+
+// The dust a hit shakes down from a room's ceiling (#1450): a few specks, inside the room, falling as the seconds since the hit pass.
+const dust = load(FILES, { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['roomDust', 'SHIP_ALERT']);
+const dustRecorder = () => { const calls = []; const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (...a) => calls.push([k, ...a])), set: (t, k, v) => { t[k] = v; return true; } }); return { ctx, calls }; };
+const specks = (r, since, seed = 5) => { const { ctx, calls } = dustRecorder(); dust.roomDust(ctx, r, since, seed); return calls.filter(c => c[0] === 'fillRect'); };
+
+test('a hit drops a few specks of dust inside the room, falling as it goes on', () => {
+  const r = { x0: 100, x1: 340, top: 50, floor: 140 };
+  for (const since of [0, 0.3, 0.9, 1.3]) {
+    const s = specks(r, since);
+    assert.ok(s.length >= 1 && s.length <= 6, `${since}: ${s.length} specks`);
+    for (const [, x, y, w, h] of s) assert.ok(x >= r.x0 && x + w <= r.x1 && y >= r.top && y + h <= r.floor, `${since}: a speck at ${x}, ${y}`);
+  }
+  const mean = s => s.reduce((a, c) => a + c[2], 0) / s.length;
+  assert.ok(mean(specks(r, 1)) > mean(specks(r, 0.2)), 'lower later');
+  assert.equal(JSON.stringify(specks(r, 0.7)), JSON.stringify(specks(r, 0.7)));
+});

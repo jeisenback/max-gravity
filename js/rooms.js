@@ -2553,6 +2553,16 @@ function shipHitOf(took, maxArmor, now) {
   const dmg = took.filter(e => e.who === 'foe' && e.dmg > 0).reduce((a, e) => a + e.dmg, 0);
   return dmg > 0 ? { at: now, size: Math.min(1, dmg / Math.max(1, maxArmor) * 4) } : null;
 }
+// The dust a hit shakes down from a room's ceiling (#1450): six specks from spots fixed by the seed, falling from the ceiling toward the floor over
+// SHIP_ALERT.DUST_S seconds since the hit, each a little slower than the last, fading as they go.
+function roomDust(ctx, r, since, seed) {
+  const f = Math.max(0, Math.min(1, since / SHIP_ALERT.DUST_S)), H = r.floor - r.top - 2;
+  ctx.fillStyle = `rgba(180,170,150,${0.7 * (1 - f)})`;
+  for (let i = 0; i < 6; i++) {
+    const x = r.x0 + 4 + ((Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453) % 1 + 1) % 1 * (r.x1 - r.x0 - 9);
+    ctx.fillRect(x, r.top + 1 + Math.min(1, f * (1 - i * 0.08)) * (H - 1), 1, 1);
+  }
+}
 // The light map (#1445, look.md rule 10): the light (L, roomLight) at a point of the room, { dark, lit }: lit, how much of the lamps' colour
 // reaches it before L.k (so the night and the damage flicker scale it outside), from each lamp a wash widening softly down to the floor, a glow
 // round the fitting and a brighter strip of floor under it, less what the casters hide of that lamp (roomLampShadow); dark, how deep the room's
