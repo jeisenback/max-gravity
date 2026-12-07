@@ -241,5 +241,14 @@
     "by": [
       "steam follows the place's gravity"
     ]
+  },
+  {
+    "name": "alarm-misses-the-light",
+    "file": "js/rooms.js",
+    "find": "const al = roomAlertStep(o.alert),",
+    "replace": "const al = roomAlertStep(),",
+    "by": [
+      "in a fight the burn view's rooms go red"
+    ]
   }
 ]

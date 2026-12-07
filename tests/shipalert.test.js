@@ -70,3 +70,18 @@ test('a hit on our drive or weapons shakes as one on the hull does; a miss or ou
   const size = d => hits.shipHitOf([{ who: 'foe', part: 'hull', dmg: d }], 40, 1).size;
   assert.ok(size(8) > size(2)); assert.equal(size(400), 1);
 });
+
+// The alarm and the dim in a room's light (#1450): the lamps' pool and the dark go red, the night's dimming lifts, and a lopsided split takes
+// the lamps' strength down to its floor.
+const lit = load(FILES, { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['roomLight', 'layoutBox', 'LAYOUTS', 'roomLamps']);
+
+test('the alarm turns a room\'s light red, as strong at night as by day; the dim takes it down to its floor', () => {
+  const r = lit.layoutBox(lit.LAYOUTS.freighter, 'galley'), at = lit.roomLamps('galley', r), w = { burn: 0, cruise: 1, flip: 0 };
+  const L = (night, alert) => lit.roomLight(r, w, night, false, at, {}, alert);
+  const plain = L(0), red = L(0, { alarm: 1, dim: 0 });
+  assert.ok(red.pool[0] / red.pool[1] > plain.pool[0] / plain.pool[1] && red.pool[1] < 80, `the pool goes red: ${red.pool}`);
+  assert.ok(red.dark[0] > red.dark[2], `the dark goes red: ${red.dark}`);
+  assert.equal(L(1, { alarm: 1, dim: 0 }).k, L(0, { alarm: 1, dim: 0 }).k, 'at night the alarm brings the lamps up');
+  assert.equal(L(0, { alarm: 0, dim: 1 }).k, plain.k * SHIP_ALERT.DIM_FLOOR, 'the dim at its floor');
+  assert.deepEqual(JSON.stringify(L(0.4, { alarm: 0, dim: 0 })), JSON.stringify(L(0.4)), 'no alert, no change');
+});

@@ -16,7 +16,7 @@ const luma = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
 const kit = () => {
   const K = 2, lay = LAYOUTS.freighter, W = lay.width, FW = { x0: (lay.well.x - lay.well.w / 2) * W, x1: (lay.well.x + lay.well.w / 2) * W };
   const S = o => ({ w: o.w || { burn: 0, cruise: 1, flip: 0 }, time: 3, zoom: 1.17, spin: 0, still: true, berths: 12, cargo: 0.5, torpedoes: 2, fuel: 0.5, burning: true,
-    night: o.night || 0, asleep: 0, well: FW, damage: { marks: new Set(), severe: false }, patient: false, headIn: false });
+    night: o.night || 0, alert: o.alert, asleep: 0, well: FW, damage: { marks: new Set(), severe: false }, patient: false, headIn: false });
   window.standIn = (id, f, o = {}) => {
     const r = layoutBox(lay, id), x = r.x0 + (r.x1 - r.x0) * f, s = S(o), c = document.createElement('canvas');
     c.width = Math.round((r.x1 - r.x0) * K); c.height = Math.round((r.floor - r.top) * K);
@@ -38,6 +38,36 @@ test('a person is brighter than what is behind them, near a lamp and at the far 
   const r = await ev(() => ['galley', 'berths', 'head'].flatMap(id => [0.06, 0.5, 0.94].flatMap(f => [0, 1].map(night => ({ id, f, night, ...standIn(id, f, { night }) })))));
   for (const q of r) assert.ok(luma(q.torso) > luma(q.behind) + 8, `${q.id} at ${q.f}, night ${q.night}: the torso (${q.torso.map(Math.round)}) over what is behind (${q.behind.map(Math.round)})`);
   assert.ok(r.some(q => q.light.warm > 0) && r.some(q => q.light.cast !== 0), 'some of them warmed and casting');
+  await done();
+});
+
+test('under the fight\'s alarm at full dim a person is still brighter than what is behind them, by day and at night (#1450)', async () => {
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  await ev(kit);
+  const r = await ev(() => ['galley', 'berths', 'head'].flatMap(id => [0.06, 0.5, 0.94].flatMap(f => [0, 1].map(night => ({ id, f, night, ...standIn(id, f, { night, alert: { alarm: 1, dim: 1 } }), plain: standIn(id, f, { night }).behind })))));
+  for (const q of r) assert.ok(luma(q.torso) > luma(q.behind) + 8, `${q.id} at ${q.f}, night ${q.night}: the torso (${q.torso.map(Math.round)}) over what is behind (${q.behind.map(Math.round)})`);
+  const share = c => c[0] / (c[0] + c[1] + c[2] + 1);
+  for (const q of r) assert.ok(share(q.behind) > share(q.plain), `${q.id} at ${q.f}, night ${q.night}: the wall is redder under the alarm`);
+  await done();
+});
+
+test('in a fight the burn view\'s rooms go red, and only while its page is showing (#1450)', async () => {
+  const { ev, done } = await open();
+  const r = await ev(() => {
+    startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+    G.state.story.next = 1e9; G.state.tutorial = null; uatBurn('Earth', 'mars'); G.transit.left = G.transit.total * 0.7; for (let i = 0; i < 30; i++) update(1 / 60);
+    const c = document.querySelector('canvas'), g = c.getContext('2d');
+    const red = () => { render(); const d = g.getImageData(0, 0, c.width, c.height).data; let R = 0, T = 0; for (let i = 0; i < d.length; i += 16) { R += d[i]; T += d[i] + d[i + 1] + d[i + 2] + 1; } return R / T; };
+    const calm = red(), fs = { state: { power: { drive: 2, guns: 2, pdc: 2 } } };
+    G.radar = { s: fs, opened: performance.now() / 1000 - 5 };
+    G.dialog = { event: { fight: fs } }; const fight = red(), showing = radarShowing();  // its page showing (radarShowing)
+    G.dialog = null; const shut = red();
+    G.radar = null;
+    return { calm, fight, shut, showing };
+  });
+  assert.equal(r.showing, true);
+  assert.ok(r.fight > r.calm + 0.02, `redder in the fight: ${JSON.stringify(r)}`);
+  assert.ok(Math.abs(r.shut - r.calm) < 0.005, `not once the page is closed: ${JSON.stringify(r)}`);
   await done();
 });
 
