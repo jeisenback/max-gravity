@@ -72,7 +72,7 @@ test('playing, the game records its picture; paused, the recording stands still'
 });
 
 test('on the title screen nothing is recorded', async () => {
-  const { ev, done } = await open({ title: true });
+  const { ev, done } = await open({ title: true, init: recording });
   const r = await ev(async () => { await new Promise(res => setTimeout(res, 500)); return { mode: G.mode, blob: clipBlob(), seconds: clipSeconds() }; });
   assert.equal(r.mode, 'title');
   assert.equal(r.blob, null); assert.equal(r.seconds, 0);

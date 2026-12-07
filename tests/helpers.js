@@ -81,6 +81,7 @@ async function open({ title = false, viewport = { width: 1280, height: 800 }, mo
   const ctx = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, ...(video ? { recordVideo: { dir: video, size: viewport } } : {}) });
   await ctx.addInitScript(seedScript, seed);
   if (title) await ctx.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }));
+  await ctx.addInitScript(() => { window.clipTest = false; });  // the report's clip records only in the tests that ask (js/clip.js clipWanted, #1469): two encoders slow a page
   if (init) await ctx.addInitScript(init);
   // The page links Google Fonts. A test should not depend on the network (a dropped tunnel is a page error), so answer those requests here.
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, route => route.fulfill({ status: 200, contentType: 'text/css', body: '' }));

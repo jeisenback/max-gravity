@@ -33,9 +33,9 @@ let clipCanvas = null, clipStream = null, clipRecs = [null, null], clipClock = 0
 // Whether this browser can record a canvas as webm (false for good once a recorder has failed).
 const clipCan = () => (clipOk !== null ? clipOk : (clipOk = typeof MediaRecorder === 'function' && typeof HTMLCanvasElement === 'function'
   && typeof HTMLCanvasElement.prototype.captureStream === 'function' && MediaRecorder.isTypeSupported(CLIP.TYPE)));
-// An automated test run (navigator.webdriver, as menu.js's title skip) records only where a test asks (window.clipTest): two encoders a page
-// made the suite about half again as slow.
-const clipWanted = () => !navigator.webdriver || window.clipTest === true;
+// A test run records only where a test asks (window.clipTest true): the tests' page helper sets it false (tests/helpers.js), and an automated
+// browser without it (navigator.webdriver, as menu.js's title skip) records nothing; two encoders a page slow the suite and its timed journeys.
+const clipWanted = () => (typeof window.clipTest === 'boolean' ? window.clipTest : !navigator.webdriver);
 function clipStop() {
   for (const r of clipRecs) if (r && r.rec.state !== 'inactive') r.rec.stop();
   if (clipStream) clipStream.getTracks().forEach(t => t.stop());
