@@ -84,11 +84,11 @@ These follow the approved rule 18.
 
   | Kind | Ship | Ports |
   |------|------|-------|
-  | **console** | pilot, slicer, xo, captain, gunner | the clerks' and agents' desks |
+  | **console** | pilot, slicer, xo, captain, gunner; the medic at the medbay's desk | the clerks' and agents' desks |
   | **panel** | engineer; repair hands at a damage mark | repair bays, phone repair, the air steward |
   | **stove** | cook | food bay, noodle stall |
   | **stock** | quartermaster, ice hand | parts stall, the stalls at the drop |
-  | **care** | medic, and whoever gives first aid | none |
+  | **care** | whoever gives first aid at the cot while someone is hurt (`aid`) | none |
 
   My call: who works, and when, is exactly as today (`posture()`'s test is unchanged): in a shift at a post, the cook at the stove, first aid
   and repair. The hand on rounds and the night watch-keepers are not at work today and stay that way. The dock's junior at the crates (`js/dock.js`)
@@ -117,6 +117,11 @@ These follow the approved rule 18.
   prop holds that key's state.
 - **Rule 18** is added to `look.md` as approved, with a target picture (`docs/bible/work-target.png`, a still from the build), and rule 4
   gets its pointer.
+
+The medic (the owner, 2026-12-08): at their post, the medbay's desk seat, the medic works the desk as console work, seated. Care, with the
+scanner, is for whoever gives first aid at the cot (`at: 'aid'`), which is how the game already places them while someone is hurt.
+Today `posture()` seats work only on the bridge and in the gunnery, so the medic stands at the desk seat. The medbay joins them as a room where
+work at a seat is seated (`work-sit`, facing `SEAT_FACE.medbay`).
 
 ## Non-goals
 
