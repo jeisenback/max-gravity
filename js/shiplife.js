@@ -1251,7 +1251,7 @@ function drawCutaway(box, clear = box, dock = null) {
       const p = lap ? { ...p0, ...lap, tx: null, tdk: lap.dk } : p0;  // in time-lapse, as they were where they last rested
       ctx.globalAlpha = lap ? lap.a : 1;  // fading out of a place or into one (set back after the people)
       if (p.outside) continue;  // on the gangway, outside the hull (dock.js drawDockOutside)
-      const moved = motionApply(p.id || p.name, motionPhase(p, p.pose ? { x: p.x, deck: p.dk, ...p.pose } : posture(p, ph, time, asleep), now), clock, personShare(p, 7), still), worked = moved.work ? workPose(moved, clock, personShare(p, 7), still) : moved, pose = worked.name === 'couch' && press ? { ...worked, press } : worked, bunk = asleep && berthBunk(berths, nb, slots.get(p0), s.well);
+      const want = motionPhase(p, p.pose ? { x: p.x, deck: p.dk, ...p.pose } : posture(p, ph, time, asleep), now), moved = motionApply(p.id || p.name, want, clock, personShare(p, 7), still), worked = moved.work ? workPose(moved, clock, personShare(p, 7), still) : moved, pose = worked.name === 'couch' && press ? { ...worked, press } : worked, bunk = asleep && berthBunk(berths, nb, slots.get(p0), s.well);
       const med = roomAt('medbay'), cot = pose.name === 'bunk' && !bunk && Math.round(p.dk) === med.deck && p.x >= med.x0 && p.x <= med.x1;  // a patient on the medbay's cot (rooms.js roomMedbay), not the floor
       const lift = pose.name === 'couch' ? p.lift || 0 : 0;  // on a couch, as high as its pad (#990)
       const x = bunk ? berthSleeper(bunk).x : X(p.x), y = bunk ? berthSleeper(bunk).y : towerDeckY(lay, p.dk) - (cot ? MED_COT : 0) - lift, dk = Math.round(p.dk);
@@ -1260,7 +1260,7 @@ function drawCutaway(box, clear = box, dock = null) {
       const inView = seen(y - 60, y);
       if (pose.name === 'strap') roomJumpSeat(ctx, x, y, pose.face, w.flip);  // a jump seat folded down from the wall behind them (#927)
       const lit = p.role !== 'cat' && !bunk && ph !== 'float' && FIG_GROUNDED.includes(pose.name) && personLightIn(dk, x);  // the room's lamps on them (#1445)
-      if (pose.work && p.at !== 'repair') workProp(ctx, pose.work, workAt(pose.work, x, y, pose.face), workBeat(pose.work, clock, personShare(p, 7), still), still ? 0 : clock);  // the post, changing with the work (#1451); at a repair the mark is their fitting (#935)
+      if (pose.work && p.at !== 'repair') workProp(ctx, pose.work, workAt(pose.work, x, y, want.face || pose.face), workBeat(pose.work, clock, personShare(p, 7), still), still ? 0 : clock);  // the post, changing with the work (#1451), on its own side while they turn to it (#1472); at a repair the mark is their fitting (#935)
       const tap = drawPerson(ctx, pose, x, y, { color: p.color || ROLE_COLORS[p.role], floating: ph === 'float' ? floatW : 0, ...(p.role === 'cat' ? {} : { ...portraitLook({ id: p.id, name: p.name }), mood: figureMood(st, p.id, youHurt) }), ...(p.look || {}), ...(lit ? { light: lit } : {}) });  // look: what a visitor wears and carries (dock.js)
       if ((p.room === 'bridge' || p.room === 'gunnery') && p.role !== 'cat' && pose.view === 'side' && /sit/.test(pose.name)) roomScreenGlow(ctx, tap.head, pose.face);  // seated at a post, the console's screen on the face (#932)
       if (pose.name === 'tether') {  // a line to a ring on the nearest room wall on their deck

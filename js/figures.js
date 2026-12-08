@@ -473,7 +473,7 @@ const WORK_RUN = Object.fromEntries(Object.entries(WORK).map(([k, d]) => [k, {
   beats: d.beats.flatMap(b => { const move = Math.min(WORK_MOVE, b * 0.75); return [b - move, move]; }) }]));
 // The key a worker's loop is in at `now` (seconds of the motion layer's clock), on their seed as motionStep runs it; under reduced motion the first.
 function workBeat(kind, now, seed, reduce) {
-  if (reduce) return 0;
+  if (reduce || !WORK[kind]) return 0;
   const { beats } = WORK[kind], total = beats.reduce((a, b) => a + b, 0);
   let at = (((now + seed * total) % total) + total) % total, i = 0;
   while (at >= beats[i] && i < beats.length - 1) { at -= beats[i]; i++; }

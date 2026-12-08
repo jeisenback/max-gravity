@@ -1021,7 +1021,7 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
         const clock = performance.now() / 1000, seed = ((hash(c.who) >>> 0) % 997) / 997, still = Settings.reduceMotion, beat = c.work ? workBeat(c.work, clock, seed, still) : 0;  // a worker's place in their work (figures.js WORK, #1451)
         const pose0 = motionApply(c.who, { name: c.name, view: c.view, face: c.face, frame, ...(c.work ? { work: c.work } : {}), ...(c.name === 'walk' ? { phase: (c.walked || 0) / 10 / frames } : {}) }, clock, seed, still), pose = c.work ? workPose(pose0, clock, seed, still) : pose0, y = portFloor(layout, c.lv) - (c.name === 'work' || c.name === 'work-sit' ? 2 : 0);  // through the motion layer (figures.js motionApply, #1444), each on their own timing
         const lk = L ? { ...look(c), light: personLight(c.x, L) } : look(c);  // the room's lamps on them (#1445)
-        const post = (px, py) => { if (c.work) workProp(g, c.work, workAt(c.work, px, py, pose.face), beat, still ? 0 : clock); };  // their post, changing with the work (rooms.js workProp)
+        const post = (px, py) => { if (c.work) workProp(g, c.work, workAt(c.work, px, py, c.face || pose.face), beat, still ? 0 : clock); };  // their post, changing with the work (rooms.js workProp), on its own side while they turn to it (#1472)
         if (!m) { post(c.x, y); drawPerson(g, pose, c.x, y, lk); continue; }
         // upright where they stand, so the burn view's figure images serve (figures.js figKept, which takes no turn): the room's turn is a degree or two
         const at = g.getTransform().transformPoint(new DOMPoint(c.x, y));

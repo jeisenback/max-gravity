@@ -148,3 +148,7 @@ test('a worker\'s cached figures are at most twice the generic work\'s, resting 
   const generic = count('cache:generic', { name: 'work', view: 'side', face: 1, frame: 0 });
   for (const k of Object.keys(WORK)) { const n = count(`cache:${k}`, { name: WORK[k].sit ? 'work-sit' : 'work', view: 'side', face: 1, frame: 0, work: k }); assert.ok(n <= generic * 2, `${k}: ${n} figures in 20 s against the generic work's ${generic}`); }
 });
+
+test('a work the game does not know has no beat, and nothing throws (#1472)', () => {
+  assert.equal(workBeat('no such work', 3.2, 0.4, false), 0);
+});
