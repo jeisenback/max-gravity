@@ -259,5 +259,14 @@
     "by": [
       "played on for ten minutes, the kept recording always holds half a minute to a minute"
     ]
+  },
+  {
+    "name": "work-loop-ignored",
+    "file": "js/figures.js",
+    "find": "const job = want.work && WORK_RUN[want.work]",
+    "replace": "const job = false && WORK_RUN[want.work]",
+    "by": [
+      "the five kinds have keys of their own, none the generic loop"
+    ]
   }
 ]

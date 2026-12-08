@@ -261,6 +261,24 @@ function figCarry(ctx, kind, x, y, trim) {
   }
   ctx.restore();
 }
+// The work's tool (#1451), in the figure's frame: the driver, the ladle and the scanner in the front hand along the forearm (armF: figJoints'
+// limb, the hand at [2], the forearm's angle at [4]); the slate in the back hand, upright at the chest, its list ticked from the key after the tap.
+function workTool(ctx, kind, armF, armB, beat) {
+  const tool = WORK[kind].tool, part = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); };
+  ctx.save(); ctx.lineWidth = 0.9; ctx.strokeStyle = FIG_LINE;
+  if (tool === 'slate') {
+    ctx.translate(armB[2][0] + 2, armB[2][1] - 3);
+    part(-1, -8, 3.4, 13, '#2e3640'); ctx.fillStyle = '#7fb0c4'; ctx.fillRect(-0.4, -7, 2.2, 11);
+    const ticked = 1 + (WORK[kind].change.includes(beat) ? 1 : 0);
+    for (let k = 0; k < 3; k++) { ctx.fillStyle = k < ticked ? '#3f8a5a' : '#4a7a90'; ctx.fillRect(0, -5.6 + k * 3, 1.4, 0.8); }  // the list's lines, the done ones green
+  } else {
+    ctx.translate(armF[2][0], armF[2][1]); ctx.rotate(-armF[4]);
+    if (tool === 'driver') { part(-1.6, -1, 3.2, 6, '#d8762a'); ctx.fillStyle = '#c9ced6'; ctx.fillRect(-0.5, 5, 1, 6); }  // the handle in the fist, the shaft past the fingers
+    else if (tool === 'ladle') { ctx.fillStyle = '#9aa2ab'; ctx.fillRect(-0.6, -2, 1.2, 15); ctx.beginPath(); ctx.ellipse(0, 14, 2.6, 1.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }  // down into the pot
+    else if (tool === 'scanner') { part(-2.2, 1, 4.4, 8, '#e8ecef'); ctx.fillStyle = WORK[kind].change.includes(beat) ? '#7fe0a0' : '#3a8a5a'; ctx.fillRect(-1.2, 7, 2.4, 1.4); }  // its lamp lit while it reads
+  }
+  ctx.restore();
+}
 // The peaked cap in profile, in the head's frame (its middle at the origin, the face +x): the crown over the hair, the band, the peak over the eyes.
 function figCapSide(ctx, r, cap) {
   const band = -r * 0.42, top = -r - 3.4;
@@ -437,6 +455,25 @@ const MOTION_VIEW_KEYS = {
   sit: { keys: [[[-1, 0.22, -1.25, 0.9], [1, 0.22, -1.25, 0.9]], [[-1, 0.26, -1.35, 0.9], [1, 0.26, -1.35, 0.9]], [[-1, 0.2, -1.15, 0.9], [1, 0.24, -1.3, 0.9]]], beats: MOTION_KEYS.sit.beats },
   work: { keys: [[[-1, 0.5, -2.4, 0.85], [1, 0.42, -2.25, 0.85]], [[-1, 0.43, -2.25, 0.85], [1, 0.5, -2.4, 0.85]], [[-1, 0.45, -2.3, 0.85], [1, 0.45, -2.3, 0.85]]], beats: MOTION_KEYS.work.beats },
 };
+// The kinds of work (#1451, look.md rule 18, approved over the mockup 2026-12-08): each its own loop of side-on keys (over motionKey's defaults,
+// and the seated base for the console), the beats in seconds, the tool in the hand, and the keys on which the post's thing changes (rooms.js
+// workProp). A pose at work names its kind (pose.work); one with none plays the generic work keys above.
+const WORK = {
+  console: { sit: true, tool: null, change: [1, 2], beats: [0.6, 0.5, 0.8, 1.6], keys: [{ arms: [0.75, 1.95, 0.55, 1.7], head: 0.12 }, { arms: [0.95, 2.35, 0.55, 1.7], head: 0 }, { arms: [0.75, 1.95, 0.6, 1.8], head: 0.14 }, { arms: [0.62, 1.7, 0.5, 1.6], head: 0.22, rot: -0.1 }] },  // the hands on the board, a reach to tap the screen, back to the board, a lean in to watch
+  panel: { sit: false, tool: 'driver', change: [3], beats: [0.7, 0.45, 0.45, 1.5], keys: [{ arms: [1.0, 2.3, 0.45, 1.5], head: -0.1 }, { arms: [1.06, 2.5, 0.45, 1.5], head: -0.12 }, { arms: [0.98, 2.2, 0.45, 1.5], head: -0.1 }, { arms: [0.45, 1.3, 0.3, 0.9], head: 0.05, rot: -0.03 }] },  // the driver into the open panel, a turn, a turn back, a step back to check
+  stove: { sit: false, tool: 'ladle', change: [6, 7], beats: [0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.6, 0.9], keys: [{ arms: [0.75, 1.15, 0.5, 1.3], head: 0.35 }, { arms: [0.88, 1.32, 0.5, 1.3], head: 0.33 }, { arms: [0.8, 1.55, 0.5, 1.3], head: 0.36 }, { arms: [0.68, 1.3, 0.5, 1.3], head: 0.35 }, { arms: [0.75, 1.15, 0.5, 1.3], head: 0.35 }, { arms: [0.88, 1.32, 0.5, 1.3], head: 0.33 }, { arms: [0.4, 0.7, 0.95, 1.95], head: 0.25 }, { arms: [0.4, 0.7, 0.95, 1.95], head: 0.3 }] },  // the ladle round the pot, and the lid lifted with the other hand
+  stock: { sit: false, tool: 'slate', change: [3], beats: [1.4, 0.5, 0.4, 0.8], keys: [{ arms: [0.2, 0.4, 0.65, 2.0], head: -0.28 }, { arms: [0.2, 0.4, 0.65, 2.0], head: 0.38 }, { arms: [0.5, 1.95, 0.65, 2.0], head: 0.4 }, { arms: [0.3, 0.8, 0.65, 2.0], head: 0.36 }] },  // a look at the crates, at the slate, a tap on it, the tick shown
+  care: { sit: false, tool: 'scanner', change: [0, 1, 2], beats: [0.9, 0.9, 0.9, 1.4], keys: [{ arms: [1.15, 1.45, 0.3, 0.6], head: 0.42 }, { arms: [1.32, 1.62, 0.3, 0.6], head: 0.45 }, { arms: [1.05, 1.3, 0.3, 0.6], head: 0.4 }, { arms: [0.4, 0.9, 0.3, 0.6], head: 0.1 }] },  // the scanner along the bed, and a step back
+};
+const WORK_RUN = Object.fromEntries(Object.entries(WORK).map(([k, d]) => [k, { loop: true, keys: d.keys.map(q => motionKey({ ...(d.sit ? MOTION_WORK_SIT : {}), ...q })), beats: d.beats }]));
+// The key a worker's loop is in at `now` (seconds of the motion layer's clock), on their seed as motionStep runs it; under reduced motion the first.
+function workBeat(kind, now, seed, reduce) {
+  if (reduce) return 0;
+  const { beats } = WORK[kind], total = beats.reduce((a, b) => a + b, 0);
+  let at = (((now + seed * total) % total) + total) % total, i = 0;
+  while (at >= beats[i] && i < beats.length - 1) { at -= beats[i]; i++; }
+  return i;
+}
 const motionEase = u => u * u * (3 - 2 * u);
 const motionMix = (a, b, u) => (Array.isArray(a) ? a.map((v, i) => motionMix(v, b[i], u)) : typeof a === 'number' ? a + (b - a) * u : a && typeof a === 'object' ? Object.fromEntries(Object.keys(a).map(k => [k, motionMix(a[k], b[k], u)])) : a);
 const motionSpline = (p0, p1, p2, p3, u) => (Array.isArray(p1) ? p1.map((v, i) => motionSpline(p0[i], v, p2[i], p3[i], u)) : typeof p1 === 'number' ? p1 + 0.5 * u * (p2 - p0 + u * (2 * p0 - 5 * p1 + 4 * p2 - p3 + u * (3 * (p1 - p2) + p3 - p0))) : p1 && typeof p1 === 'object' ? Object.fromEntries(Object.keys(p1).map(k => [k, motionSpline(p0[k], p1[k], p2[k], p3[k], u)])) : p1);
@@ -468,7 +505,7 @@ function motionStep(state, want, now, seed, reduce) {
   const name = want.name, view = want.view || 'side', face = want.face;
   if (!MOTION_KEYS[name]) return { state: null, q: null, va: null, face, view };
   const t = name === 'walk' || name === 'climb' ? want.phase || 0 : reduce ? 0 : now, low = figLowHip(want);
-  const q0 = motionAt(name, t, seed), qi = motionIdle(q0, name, now, seed, reduce);
+  const job = want.work && WORK_RUN[want.work], q0 = job ? motionRun(job, reduce ? 0 : now, reduce ? 0 : seed) : motionAt(name, t, seed), qi = motionIdle(q0, name, now, seed, reduce);
   let q = { ...qi, vglance: qi.head - q0.head, vlift: (qi.squash - q0.squash) * FIG_LEN.torso };  // the glance and the breath, for the front and back views (figView)
   if (low !== null) q = figSitLow(q, low);
   let va = view === 'side' || name === 'climb' ? null : motionViewAt(name, t, seed);  // on the ladder from behind, the arms keep step with the feet from the frame (figView)
@@ -607,6 +644,7 @@ function figDraw(ctx, pose, x, y, look) {
     }
     figHead(ctx, j, look, st, Math.PI * 2 * pose.frame / frames);
     figArm(ctx, j.armF, col, glove, b);
+    if (pose.work && WORK[pose.work] && WORK[pose.work].tool) workTool(ctx, pose.work, j.armF, j.armB, pose.beat || 0);  // the work's own tool (#1451)
     if (look.carry && pose.name !== 'climb') figCarry(ctx, look.carry, j.armF[2][0] + 1, j.armF[2][1] + 2, look.trim);  // in the front hand (on the ladder, both hands are on the rungs)
     tap = { x: j.mid[0] * k, y: j.mid[1] * k }; head = { x: j.head[0] * k, y: j.head[1] * k }; foot = { x: j.legF[2][0] * k, y: j.legF[2][1] * k };
   }
