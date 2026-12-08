@@ -263,19 +263,19 @@ function figCarry(ctx, kind, x, y, trim) {
 }
 // The work's tool (#1451), in the figure's frame: the driver, the ladle and the scanner in the front hand along the forearm (armF: figJoints'
 // limb, the hand at [2], the forearm's angle at [4]); the slate in the back hand, upright at the chest, its list ticked from the key after the tap.
-function workTool(ctx, kind, armF, armB, beat) {
+function workTool(ctx, kind, armF, armB, lit) {
   const tool = WORK[kind].tool, part = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); };
   ctx.save(); ctx.lineWidth = 0.9; ctx.strokeStyle = FIG_LINE;
   if (tool === 'slate') {
     ctx.translate(armB[2][0] + 2, armB[2][1] - 3);
     part(-1, -8, 3.4, 13, '#2e3640'); ctx.fillStyle = '#7fb0c4'; ctx.fillRect(-0.4, -7, 2.2, 11);
-    const ticked = 1 + (WORK[kind].change.includes(beat) ? 1 : 0);
+    const ticked = lit ? 2 : 1;
     for (let k = 0; k < 3; k++) { ctx.fillStyle = k < ticked ? '#3f8a5a' : '#4a7a90'; ctx.fillRect(0, -5.6 + k * 3, 1.4, 0.8); }  // the list's lines, the done ones green
   } else {
     ctx.translate(armF[2][0], armF[2][1]); ctx.rotate(-armF[4]);
     if (tool === 'driver') { part(-1.6, -1, 3.2, 6, '#d8762a'); ctx.fillStyle = '#c9ced6'; ctx.fillRect(-0.5, 5, 1, 6); }  // the handle in the fist, the shaft past the fingers
     else if (tool === 'ladle') { ctx.fillStyle = '#9aa2ab'; ctx.fillRect(-0.6, -2, 1.2, 15); ctx.beginPath(); ctx.ellipse(0, 14, 2.6, 1.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }  // down into the pot
-    else if (tool === 'scanner') { part(-2.2, 1, 4.4, 8, '#e8ecef'); ctx.fillStyle = WORK[kind].change.includes(beat) ? '#7fe0a0' : '#3a8a5a'; ctx.fillRect(-1.2, 7, 2.4, 1.4); }  // its lamp lit while it reads
+    else if (tool === 'scanner') { part(-2.2, 1, 4.4, 8, '#e8ecef'); ctx.fillStyle = lit ? '#7fe0a0' : '#3a8a5a'; ctx.fillRect(-1.2, 7, 2.4, 1.4); }  // its lamp lit while it reads
   }
   ctx.restore();
 }
@@ -465,7 +465,12 @@ const WORK = {
   stock: { sit: false, tool: 'slate', change: [3], beats: [1.4, 0.5, 0.4, 0.8], keys: [{ arms: [0.2, 0.4, 0.65, 2.0], head: -0.28 }, { arms: [0.2, 0.4, 0.65, 2.0], head: 0.38 }, { arms: [0.5, 1.95, 0.65, 2.0], head: 0.4 }, { arms: [0.3, 0.8, 0.65, 2.0], head: 0.36 }] },  // a look at the crates, at the slate, a tap on it, the tick shown
   care: { sit: false, tool: 'scanner', change: [0, 1, 2], beats: [0.9, 0.9, 0.9, 1.4], keys: [{ arms: [1.15, 1.45, 0.3, 0.6], head: 0.42 }, { arms: [1.32, 1.62, 0.3, 0.6], head: 0.45 }, { arms: [1.05, 1.3, 0.3, 0.6], head: 0.4 }, { arms: [0.4, 0.9, 0.3, 0.6], head: 0.1 }] },  // the scanner along the bed, and a step back
 };
-const WORK_RUN = Object.fromEntries(Object.entries(WORK).map(([k, d]) => [k, { loop: true, keys: d.keys.map(q => motionKey({ ...(d.sit ? MOTION_WORK_SIT : {}), ...q })), beats: d.beats }]));
+// Each beat of a work rests at its key and then moves to the next in WORK_MOVE seconds at most, or three quarters of a short beat (rule 11: rest at each key; rule 18: a pause in it),
+// so the beat workBeat gives is the key the body is at or leaving.
+const WORK_MOVE = 0.5;
+const WORK_RUN = Object.fromEntries(Object.entries(WORK).map(([k, d]) => [k, {
+  keys: d.keys.flatMap(q => { const key = motionKey({ ...(d.sit ? MOTION_WORK_SIT : {}), ...q }); return [key, key]; }),
+  beats: d.beats.flatMap(b => { const move = Math.min(WORK_MOVE, b * 0.75); return [b - move, move]; }) }]));
 // The key a worker's loop is in at `now` (seconds of the motion layer's clock), on their seed as motionStep runs it; under reduced motion the first.
 function workBeat(kind, now, seed, reduce) {
   if (reduce) return 0;
@@ -474,6 +479,10 @@ function workBeat(kind, now, seed, reduce) {
   while (at >= beats[i] && i < beats.length - 1) { at -= beats[i]; i++; }
   return i;
 }
+// A worker's pose with whether they are at a change key of the work on it (pose.lit), where the tool in the hand shows it (workTool: the slate's
+// tick, the scanner's lamp); left off for the rest, so their figures are not kept once more for it (figKept).
+const WORK_LIT_SHOWN = ['slate', 'scanner'];
+const workPose = (pose, now, seed, reduce) => (WORK_LIT_SHOWN.includes(WORK[pose.work].tool) ? { ...pose, lit: WORK[pose.work].change.includes(workBeat(pose.work, now, seed, reduce)) } : pose);
 const motionEase = u => u * u * (3 - 2 * u);
 const motionMix = (a, b, u) => (Array.isArray(a) ? a.map((v, i) => motionMix(v, b[i], u)) : typeof a === 'number' ? a + (b - a) * u : a && typeof a === 'object' ? Object.fromEntries(Object.keys(a).map(k => [k, motionMix(a[k], b[k], u)])) : a);
 const motionSpline = (p0, p1, p2, p3, u) => (Array.isArray(p1) ? p1.map((v, i) => motionSpline(p0[i], v, p2[i], p3[i], u)) : typeof p1 === 'number' ? p1 + 0.5 * u * (p2 - p0 + u * (2 * p0 - 5 * p1 + 4 * p2 - p3 + u * (3 * (p1 - p2) + p3 - p0))) : p1 && typeof p1 === 'object' ? Object.fromEntries(Object.keys(p1).map(k => [k, motionSpline(p0[k], p1[k], p2[k], p3[k], u)])) : p1);
@@ -644,7 +653,7 @@ function figDraw(ctx, pose, x, y, look) {
     }
     figHead(ctx, j, look, st, Math.PI * 2 * pose.frame / frames);
     figArm(ctx, j.armF, col, glove, b);
-    if (pose.work && WORK[pose.work] && WORK[pose.work].tool) workTool(ctx, pose.work, j.armF, j.armB, pose.beat || 0);  // the work's own tool (#1451), in place of what is carried
+    if (pose.work && WORK[pose.work] && WORK[pose.work].tool) workTool(ctx, pose.work, j.armF, j.armB, !!pose.lit);  // the work's own tool (#1451), in place of what is carried
     else if (look.carry && pose.name !== 'climb') figCarry(ctx, look.carry, j.armF[2][0] + 1, j.armF[2][1] + 2, look.trim);  // in the front hand (on the ladder, both hands are on the rungs)
     tap = { x: j.mid[0] * k, y: j.mid[1] * k }; head = { x: j.head[0] * k, y: j.head[1] * k }; foot = { x: j.legF[2][0] * k, y: j.legF[2][1] * k };
   }

@@ -1111,9 +1111,22 @@ test('the engineer at the drive works a panel that stands open before them, its 
   await done();
   const eng = r.at.people.find(p => p.work === 'panel'), prop = r.at.props.find(p => p.kind === 'panel');
   assert.ok(eng && prop, 'the engineer drawn at a panel, and the panel');
-  assert.equal(eng.beat, r.change, 'on the step back'); assert.equal(prop.beat, r.change, 'the panel in step with the hands');
+  assert.equal(prop.beat, r.change, 'the panel green on the step back, in step with the hands');
   assert.equal(Math.sign(prop.at.x - eng.x), eng.face, 'the panel on the side they face');
   assert.deepEqual(r.still[0], r.still[1], 'under reduced motion, the same a second apart');
+});
+
+test('an engineer at a repair works it with the driver, and no panel is drawn: the mark is their fitting (#1451, #935)', async () => {
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  await ev(helpers); await ev(stageHelpers); await ev(workDraw);
+  const r = await ev(dayAtSrc => {
+    const dayAt = eval(dayAtSrc), t = stageBurn(); t.elapsed = dayAt(0.15); tickFor(25);
+    const eng = shipPeople().find(p => p.role === 'engineer'), e = roomAt('engine');
+    Object.assign(eng, { room: 'engine', at: 'repair', x: e.x0 + e.w * 0.3, dk: e.deck, tdk: e.deck, tx: null, errand: false, wait: 999 });
+    const d = drawWork(110, 'engine'); return { worker: d.people.filter(p => p.work === 'panel').length, props: d.props.filter(p => p.kind === 'panel').length };
+  }, dayAt.toString());
+  await done();
+  assert.equal(r.worker, 1, 'the engineer at the repair, at a panel\'s work'); assert.equal(r.props, 0, 'no panel drawn over the mark');
 });
 
 test('the cook\'s lid is up on the lid keys, and down between them (#1451)', async () => {

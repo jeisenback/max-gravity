@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./nodecontext');
 
-const F = load(['js/util.js', 'js/figures.js'], { Mods: { register() {} } }, ['WORK', 'workBeat', 'motionStep', 'MOTION_KEYS', 'drawPerson']);
+const F = load(['js/util.js', 'js/figures.js'], { Mods: { register() {} } }, ['WORK', 'workBeat', 'motionStep', 'MOTION_KEYS', 'drawPerson', 'motionApply', 'workPose']);
 const { WORK, workBeat, motionStep, drawPerson } = F;
 // A canvas that records what is drawn: each fill with the fill style it used.
 const recorder = () => { const fills = []; let style = null; const ctx = new Proxy({ getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }, {
@@ -59,7 +59,7 @@ test('the tools are the kinds\' own', () => {
 
 // Who does which work on the ship (shiplife.js): by role at their post, and by what they are doing at first aid, a repair or the stove.
 const S = load(['js/data.js', 'js/util.js', 'js/figures.js', 'js/layouts.js', 'js/camera.js', 'js/rooms.js', 'js/shiplife.js'],
-  { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['WORK_OF', 'WORK_FACE', 'workOf', 'workProp', 'workAt', 'WORK_REACH']);
+  { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['WORK_OF', 'WORK_FACE', 'workOf', 'workProp', 'workAt', 'WORK_REACH', 'posture', 'roomAt']);
 
 test('every role at a post has a kind of work, and what someone is doing can set it', () => {
   for (const [role, kind] of Object.entries(S.WORK_OF)) assert.ok(KINDS.includes(kind), `${role}: ${kind}`);
@@ -79,7 +79,7 @@ test('the tool is in the hand, and takes the place of anything carried', () => {
 });
 
 test('the slate\'s list is ticked from the key after the tap', () => {
-  const ticks = beat => { const r = recorder(); drawPerson(r.ctx, { name: 'work', view: 'side', face: 1, frame: 0, work: 'stock', beat }, 0, 0, LOOK); return r.n('#3f8a5a'); };
+  const ticks = beat => { const r = recorder(); drawPerson(r.ctx, { name: 'work', view: 'side', face: 1, frame: 0, work: 'stock', lit: beat === WORK.stock.change[0] }, 0, 0, LOOK); return r.n('#3f8a5a'); };
   assert.equal(ticks(WORK.stock.change[0]), ticks(0) + 1);
 });
 
@@ -135,4 +135,16 @@ test('at the Ring at two in the afternoon Ngozi ladles at her stove, the pot bef
     const pot = r.one.props.find(p => p.kind === 'stove'); assert.ok(pot, 'the pot'); assert.equal(Math.sign(pot.x - r.one.x), r.face, 'before her');
     const turned = r.back.props.find(p => p.kind === 'stove'); assert.ok(turned && turned.x < r.back.x, 'turned the other way, the pot on that side');
   } finally { await done(); await closeBrowser(); }
+});
+
+test('a console hand who stands at their post, off its seats, is not drawn sitting in the air', () => {
+  const r = S.roomAt('gunnery'), q = S.posture({ role: 'gunner', block: 'shift', at: 'post', room: 'gunnery', x: r.mid, dk: r.deck, tdk: r.deck, tx: null, seat: null }, 'move', 0, false);
+  assert.equal(q.name, 'work', 'standing at the post');
+  assert.ok(!q.work || !WORK[q.work].sit, `no seated work standing (${q.work})`);
+});
+
+test('a worker\'s cached figures are at most twice the generic work\'s, resting at each key, so a shift in view keeps within the figure cache (figures.js figKept)', () => {
+  const count = (who, want) => { const seen = new Set(); for (let i = 0; i < 20 * 30; i++) { const t = 100 + i / 30, pose = F.motionApply(who, want, t, 0.3, false); seen.add(JSON.stringify(want.work ? F.workPose(pose, t, 0.3, false) : pose)); } return seen.size; };
+  const generic = count('cache:generic', { name: 'work', view: 'side', face: 1, frame: 0 });
+  for (const k of Object.keys(WORK)) { const n = count(`cache:${k}`, { name: WORK[k].sit ? 'work-sit' : 'work', view: 'side', face: 1, frame: 0, work: k }); assert.ok(n <= generic * 2, `${k}: ${n} figures in 20 s against the generic work's ${generic}`); }
 });
