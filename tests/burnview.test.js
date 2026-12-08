@@ -567,10 +567,10 @@ test('beside a docked scene the camera pans across to the scene, and with none t
       burn(); const t = G.transit, you = shipPeople()[0]; t.left = t.total * 0.7; t.angle = -Math.PI / 2; t.flipped = false;
       Object.assign(you, { x: LADDER, dk: 0, tdk: 0, tx: null, wait: 999 }); G.cam = null; drawTransit(innerWidth, innerHeight);
       const box = G.burnBoxes.ship;
-      return { camX: G.cam.x, W: LAYOUTS.freighter.width, hand: G.cutHits[0].x, mid: box.x + (outlineLeft(box, G.cutOutline) + box.w) / 2 };
+      return { camX: G.cam.x, W: LAYOUTS.freighter.width, hand: G.cutHits[0].foot.x, mid: box.x + (outlineLeft(box, G.cutOutline) + box.w) / 2 };
     });
     assert.equal(r.camX, r.W / 2, 'the camera on the tower\'s middle');
-    assert.ok(Math.abs(r.hand - r.mid) < 1, `the well across the middle right of the outline (${r.hand} against ${r.mid})`);
+    assert.ok(Math.abs(r.hand - r.mid) < 1, `the well across the middle right of the outline (${r.hand} against ${r.mid}): where the hand stands, which their sway on the real clock does not move (#1462)`);
     await done();
   }
 });
