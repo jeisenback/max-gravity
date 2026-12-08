@@ -51,3 +51,17 @@ test('the tools are the kinds\' own', () => {
   assert.equal(WORK.care.tool, 'scanner'); assert.equal(WORK.console.tool, null); assert.equal(WORK.console.sit, true);
   for (const k of KINDS) { assert.equal(WORK[k].keys.length, WORK[k].beats.length, k); for (const c of WORK[k].change) assert.ok(c >= 0 && c < WORK[k].keys.length, k); }
 });
+
+// Who does which work on the ship (shiplife.js): by role at their post, and by what they are doing at first aid, a repair or the stove.
+const S = load(['js/data.js', 'js/util.js', 'js/figures.js', 'js/layouts.js', 'js/camera.js', 'js/rooms.js', 'js/shiplife.js'],
+  { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['WORK_OF', 'WORK_FACE', 'workOf']);
+
+test('every role at a post has a kind of work, and what someone is doing can set it', () => {
+  for (const [role, kind] of Object.entries(S.WORK_OF)) assert.ok(KINDS.includes(kind), `${role}: ${kind}`);
+  for (const role of ['pilot', 'slicer', 'xo', 'captain', 'gunner', 'medic']) assert.equal(S.workOf({ role, at: 'post' }), 'console', role);
+  assert.equal(S.workOf({ role: 'engineer', at: 'post' }), 'panel'); assert.equal(S.workOf({ role: 'cook', at: 'stove' }), 'stove');
+  for (const role of ['quartermaster', 'icehand']) assert.equal(S.workOf({ role, at: 'post' }), 'stock', role);
+  assert.equal(S.workOf({ role: 'passenger', at: 'post' }), null, 'a passenger has no work');
+  assert.equal(S.workOf({ role: 'gunner', at: 'aid' }), 'care', 'first aid is care'); assert.equal(S.workOf({ role: 'gunner', at: 'repair' }), 'panel', 'a repair is panel work');
+  for (const f of Object.values(S.WORK_FACE)) assert.ok(f === 1 || f === -1);
+});

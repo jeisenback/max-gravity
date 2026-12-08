@@ -2926,6 +2926,12 @@ function galleyAirAt(r, s) {
   const W = r.x1 - r.x0, X = sh => r.x0 + W * sh, F = r.floor, tx = X(0.25), tw = X(0.73) - tx;
   return { kettle: W >= 240 ? [X(0.74) + 31, F - 52] : null, mug: W >= 200 ? [tx + tw * 0.75, F - 46 - 3 * s.w.cruise] : null };
 }
+// Where the galley's hob is (#1451): its middle as a share of a galley W wide, where roomGalley draws the stove (at X(0.74), its burners over
+// the first 0.55 of it). The cook stands at it (shiplife.js routineTarget).
+const GALLEY_HOB = W => 0.74 + Math.min(100, W * 0.24) * 0.275 / W;
+// How far in front of a worker's feet their post's thing is (#1451, rule 18), in world units toward the way they face and up: the console's
+// screen, the panel on the wall, the pot on the hob, the monitor over the cot (the mockup's, approved 2026-12-08).
+const WORK_REACH = { console: [26, -56], panel: [20, -74], stove: [18, -36], care: [30, -64] };
 // A room's air (#1449), after its light and before its people: a few motes under each lit lamp, in the light's colour, none with the lamps
 // out; and in the galley in cruise, steam off the kettle and the mug. On the held clock under reduced motion.
 function roomAir(ctx, id, r, s) {

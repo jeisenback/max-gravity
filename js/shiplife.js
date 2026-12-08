@@ -127,6 +127,13 @@ function shipDay(elapsed) {
   const f = (((elapsed || 0) + 6) / SHIP_DAY) % 1;
   return { block: SHIP_TIMETABLE.find(b => f >= b.from && f < b.to).block, f, day: Math.floor(((elapsed || 0) + 6) / SHIP_DAY) };  // day: the ship's days since the burn began
 }
+// The kind of work each role does at their post (#1451, look.md rule 18, figures.js WORK): the bridge, the guns and the medbay's desk at a
+// console, the drive at a panel, the cook at the stove, the hold taking stock. First aid is care and a repair is panel work, whoever does it.
+const WORK_OF = { pilot: 'console', slicer: 'console', xo: 'console', captain: 'console', gunner: 'console', medic: 'console', engineer: 'panel', cook: 'stove', quartermaster: 'stock', icehand: 'stock' };
+const workOf = p => (p.at === 'aid' ? 'care' : p.at === 'repair' ? 'panel' : p.at === 'stove' ? 'stove' : WORK_OF[p.role] || null);
+// Which way someone standing at work in a room faces (#1451): toward its work, the galley's hob, the drive's panels, the hold's crates, the
+// medbay's cot. Seated, they face the way the chair does (SEAT_FACE); at a repair, the room's middle.
+const WORK_FACE = { galley: -1, engine: 1, hold: 1, medbay: -1 };
 const postOf = role => (role === 'captain' ? 'bridge' : Object.entries(HAUNTS[role] || HAUNTS.passenger).sort((a, b) => b[1] - a[1])[0][0]);
 // The ship's state (docs/superpowers/specs/2026-11-06-ship-state-design.md): the hull's damage marked on one to three rooms (the share of armor lost: up
 // to a third one, up to two thirds two, more three), picked with ship life's dice and kept on the burn in the order added, so they stay put and the
@@ -617,7 +624,7 @@ function routineTarget(p, spot, r, i, n, rnd) {
   const seats = SEATS[r.id] || [];
   if ((spot.at === 'post' || spot.at === 'table') && i >= 0 && i < seats.length) return r.x0 + r.w * seats[i];  // a seat, while there are seats (#925)
   if (spot.at === 'post') return r.x0 + r.w * (0.15 + 0.7 * (n > 1 ? i / (n - 1) : 0.5));  // place i of the n whose post is this room
-  if (spot.at === 'stove') return r.x0 + r.w * 0.15;
+  if (spot.at === 'stove') return r.x0 + r.w * GALLEY_HOB(r.w * LAYOUTS.freighter.width) - WORK_FACE.galley * WORK_REACH.stove[0] / LAYOUTS.freighter.width;  // at the hob, the pot an arm's reach in front (#1451)
   if (spot.at === 'bed') return r.x0 + r.w * (0.34 + 0.16 * (n > 1 ? i / (n - 1) : 0));  // on the medbay's cot (rooms.js roomMedCot: from 46 before 0.34 of the room, 108 long), the head toward its pillow end; a second patient lies at 0.5, past its foot
   if (spot.at === 'aid') return r.x0 + r.w * 0.6;
   if (spot.at === 'repair') return r.x0 + r.w * 0.5;
@@ -742,12 +749,13 @@ function posture(p, ph, time, asleep) {
   else if (ph === 'float') name = p.role === 'engineer' ? 'tether' : 'strap';
   else if (p.tx !== null || p.dk !== p.tdk) name = 'walk';  // along a deck, to the well too
   else if (p.staged) name = p.staged === 'berths' || ((p.staged === 'galley' || (p.role === 'captain' && SEATED_STATIONS.includes(p.staged))) && onSeat(p)) ? 'sit' : 'stand';  // on a seat at the table, a bunk's edge; the captain at the station
-  else if (!p.staged && !p.errand && ((p.block === 'shift' && ['post', 'aid', 'repair'].includes(p.at)) || p.at === 'stove')) name = p.at === 'post' && (p.room === 'bridge' || p.room === 'gunnery') && onSeat(p) ? 'work-sit' : 'work';  // at work: seated at the bridge and the guns, where there is a seat
+  else if (!p.staged && !p.errand && ((p.block === 'shift' && ['post', 'aid', 'repair'].includes(p.at)) || p.at === 'stove')) name = p.at === 'post' && SEATED_STATIONS.includes(p.room) && onSeat(p) ? 'work-sit' : 'work';  // at work: seated at the bridge, the guns and the medbay's desk, where there is a seat (#1451)
   else name = p.at === 'alone' || (p.at !== 'stove' && onSeat(p)) ? 'sit' : 'stand';  // on a seat; someone alone sits on a bunk's edge; anyone else stands (#925)
   const chair = (name === 'sit' || name === 'work-sit') && p.room !== 'galley' && onSeat(p) ? SEAT_FACE[p.room] : 0;  // on a chair: side-on, the way the chair faces (rooms.js, #985)
-  const view = name === 'climb' ? 'back' : chair ? 'side' : ph === 'move' && FIG_FACING.includes(name) ? (name.startsWith('work') ? 'back' : 'front') : 'side';  // on the ladder facing it; facing you to stand and sit, the wall at work; side-on on the move and in the burn (#978)
+  const view = name === 'climb' ? 'back' : chair ? 'side' : ph === 'move' && FIG_FACING.includes(name) && !name.startsWith('work') ? 'front' : 'side';  // on the ladder facing it; facing you to stand and sit; side-on to the work at work (#1451, rule 18); side-on on the move and in the burn (#978)
+  const work = name.startsWith('work') ? workOf(p) : null, faceWork = !work ? null : p.at === 'repair' ? Math.sign(roomAt(p.room).mid - p.x) || 1 : WORK_FACE[p.room] || null;  // the kind of work, and toward it (#1451)
   const seat = name === 'sit' && p.at === 'alone' && p.room === 'berths' && !p.staged ? { seat: BERTH_FRAME + 5 } : {};  // on the bottom bunk's edge, its mattress (rooms.js berthBunk) under the bench's height (figures.js figLowHip, #1023)
-  return { name, view, x: p.x, deck: p.dk, face: chair || p.face || 1, ...seat, frame: poseFrame(p, name, time), ...(name === 'bunk' && (ph === 'secure' || ph === 'float' || (ph === 'couch' && asleep)) ? { strapped: true } : {}) };  // strapped into a bunk in the hard burn too, past the couches (#990)
+  return { name, view, x: p.x, deck: p.dk, face: chair || faceWork || p.face || 1, ...seat, ...(work ? { work } : {}), frame: poseFrame(p, name, time), ...(name === 'bunk' && (ph === 'secure' || ph === 'float' || (ph === 'couch' && asleep)) ? { strapped: true } : {}) };  // strapped into a bunk in the hard burn too, past the couches (#990)
 }
 
 // The scene open in a burn, acted out: when it opens (or the next one in a chain opens) those it stages walk to spots in its room, a little

@@ -29,7 +29,7 @@ const DOCK_REST = {
   lock: { name: 'stand', view: 'side', face: 1 },  // in the chamber, facing in
   front: { name: 'stand', view: 'front' },  // the inspector on the bridge with the slate
   turned: { name: 'stand', view: 'side', face: -1 },  // the inspector turned to the hand who came up
-  count: { name: 'work', view: 'side', face: -1 },  // the junior at the crates
+  count: { name: 'work', view: 'side', face: -1, work: 'stock' },  // the junior at the crates, taking stock (#1451)
   hand: { name: 'stand', view: 'side', face: 1 },  // the hand by the inspector
 };
 const dockDeckOf = id => LAYOUTS.freighter.decks.findIndex(d => d.rooms.some(r => r.id === id));
