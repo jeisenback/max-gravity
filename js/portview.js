@@ -32,12 +32,12 @@ const PORT_LAYOUTS = {
     // The port's own people (ports.md, Who is there): where each works and the hours they keep (an hour past 24 is after midnight). Ngozi is Tomas's
     // sister (lagos.md), with her food bay; the rest are made the first time and named from Lagos (LAGOS_NAMES, #1154), the same face on every visit.
     folk: [
-      { key: 'ngozi', first: 'Ngozi', last: 'Achebe', job: 'food bay', room: 'market', x: 215, name: 'work', view: 'back', hours: [6, 21], offer: 'plate' },  // `offer`: what they sell the hand (PORT_OFFERS)
+      { key: 'ngozi', first: 'Ngozi', last: 'Achebe', job: 'food bay', room: 'market', x: 215, name: 'work', view: 'side', work: 'stove', hours: [6, 21], offer: 'plate' },  // `offer`: what they sell the hand (PORT_OFFERS)
       // The woman from Surulere's market (daydown.js, #1164): the bay between tenants is hers SELLER_DAYS after the hand mentions her to the yard clerk.
-      { key: 'seller', names: 'women', job: 'phone-repair bay', room: 'market', x: 408, name: 'work', view: 'back', hours: [9, 19], due: st => st.sellerAt !== undefined && st.day - st.sellerAt >= SELLER_DAYS },  // `due`: whether they are on the Ring yet
-      { key: 'repairer', job: 'repair bay', room: 'market', x: 490, name: 'work', view: 'back', hours: [8, 18] },
+      { key: 'seller', names: 'women', job: 'phone-repair bay', room: 'market', x: 408, name: 'work', view: 'side', work: 'panel', hours: [9, 19], due: st => st.sellerAt !== undefined && st.day - st.sellerAt >= SELLER_DAYS },  // `due`: whether they are on the Ring yet
+      { key: 'repairer', job: 'repair bay', room: 'market', x: 490, name: 'work', view: 'side', work: 'panel', hours: [8, 18] },
       { key: 'keeper', job: 'keeper of the Gravity Well', room: 'bar', x: 700, name: 'stand', view: 'front', hours: [11, 26], offer: 'round' },
-      { key: 'clerk', job: 'yard clerk', room: 'yard', x: 420, name: 'work-sit', view: 'side', face: -1, hours: [7, 19], offer: 'work' },
+      { key: 'clerk', job: 'yard clerk', room: 'yard', x: 420, name: 'work-sit', view: 'side', work: 'console', face: -1, hours: [7, 19], offer: 'work' },
       { key: 'nurse', job: 'clinic nurse', room: 'clinic', x: 540, name: 'stand', view: 'front', hours: [8, 20], offer: 'care' },
     ],
     // The place's hours: the yard's shift changes fill the lift lobby, the hiring boards draw contract workers by day, the Gravity Well's stools and the
@@ -75,13 +75,13 @@ const PORT_LAYOUTS = {
     // clerk, the lock's warden, Kaur's chief buyer (powers-people.md), the Guild's desk, the clinic's nurse and a stallholder in the market.
     folk: [
       { key: 'c-keeper', job: 'keeper of the Warren', room: 'bar', x: 600, name: 'stand', view: 'front', hours: [10, 27], offer: 'round' },
-      { key: 'c-noodles', first: 'Mei', last: 'Tan', job: 'noodle stall', room: 'yard', x: 150, name: 'work', view: 'back', hours: [6, 21], offer: 'bowl' },
+      { key: 'c-noodles', first: 'Mei', last: 'Tan', job: 'noodle stall', room: 'yard', x: 150, name: 'work', view: 'side', work: 'stove', hours: [6, 21], offer: 'bowl' },
       { key: 'c-clerk', first: 'Yusuf', last: 'Okonkwo-Reyes', job: 'the co-op\'s clerk', room: 'yard', x: 280, name: 'stand', view: 'front', hours: [7, 19], offer: 'work' },
       { key: 'c-warden', job: 'warden at the lock', room: 'lock', x: 400, name: 'stand', view: 'front', hours: [0, 24] },
       { key: 'c-buyer', first: 'Saoirse', last: 'Brennan', job: 'Kaur\'s chief buyer', room: 'kaur', x: 430, name: 'stand', view: 'front', hours: [7, 20] },
-      { key: 'c-guild', job: 'the Guild\'s desk', room: 'guild', x: 650, name: 'work-sit', view: 'side', face: -1, hours: [7, 22] },
+      { key: 'c-guild', job: 'the Guild\'s desk', room: 'guild', x: 650, name: 'work-sit', view: 'side', work: 'console', face: -1, hours: [7, 22] },
       { key: 'c-nurse', names: 'women', job: 'clinic nurse', room: 'clinic', x: 750, name: 'stand', view: 'front', hours: [8, 20], offer: 'care' },
-      { key: 'parts', job: 'parts stall', room: 'market', x: 170, name: 'work', view: 'back', hours: [8, 18] },
+      { key: 'parts', job: 'parts stall', room: 'market', x: 170, name: 'work', view: 'side', work: 'stock', hours: [8, 18] },
     ],
     shifts: [6, 14, 22],
     spots: {
@@ -120,12 +120,12 @@ const PORT_LAYOUTS = {
     // trust's office and Hob Strand at the air plant (powers-people.md), the doctor, the repairer, and one closed-half resident, out in the town's evening.
     folk: [
       { key: 'e-keeper', job: 'keeper of the Last Strike', room: 'bar', x: 760, name: 'stand', view: 'front', hours: [12, 27], offer: 'round' },
-      { key: 'e-trader', job: 'the stalls at the drop', room: 'market', x: 200, name: 'work', view: 'back', hours: [7, 20] },
+      { key: 'e-trader', job: 'the stalls at the drop', room: 'market', x: 200, name: 'work', view: 'side', work: 'stock', hours: [7, 20] },
       { key: 'e-clerk', job: 'the traders\' desk', room: 'yard', x: 540, name: 'stand', view: 'front', hours: [8, 18], offer: 'work' },
-      { key: 'e-feld', first: 'Marcus', last: 'Feld', job: 'the trust\'s agent', room: 'trust', x: 640, name: 'work-sit', view: 'side', face: -1, hours: [8, 17] },
-      { key: 'e-hob', arc: 'hob', job: 'air steward', room: 'airplant', x: 1900, name: 'work', view: 'back', hours: [6, 22] },
+      { key: 'e-feld', first: 'Marcus', last: 'Feld', job: 'the trust\'s agent', room: 'trust', x: 640, name: 'work-sit', view: 'side', work: 'console', face: -1, hours: [8, 17] },
+      { key: 'e-hob', arc: 'hob', job: 'air steward', room: 'airplant', x: 1900, name: 'work', view: 'side', work: 'panel', hours: [6, 22] },
       { key: 'e-doctor', job: 'the clinic\'s doctor', room: 'clinic', x: 1300, name: 'stand', view: 'front', hours: [9, 21], offer: 'care' },
-      { key: 'e-repairer', job: 'repair bays', room: 'bays', x: 1080, name: 'work', view: 'back', hours: [7, 19] },
+      { key: 'e-repairer', job: 'repair bays', room: 'bays', x: 1080, name: 'work', view: 'side', work: 'panel', hours: [7, 19] },
       { key: 'e-resident', job: 'the closed half', room: 'closed', x: 2240, name: 'stand', view: 'front', hours: [18, 31] },
     ],
     shifts: [6, 14, 22],
@@ -152,7 +152,7 @@ function portCast(layout, hour, patrons, crew, day) {
 }
 function portCastAt(layout, hour, patrons, crew, day) {
   const out = [], seed = k => Math.abs(hash(`${layout.place}|${day}|${Math.floor(hour)}|${k}`)), take = (list, n) => list.slice(0, Math.max(0, Math.min(n, list.length)));
-  for (const f of layout.folk) if (portOpen(f.hours, hour)) out.push({ who: f.key, room: f.room, x: f.x, name: f.name, view: f.view, face: f.face || 1, kind: 'folk' });
+  for (const f of layout.folk) if (portOpen(f.hours, hour)) out.push({ who: f.key, room: f.room, x: f.x, name: f.name, view: f.view, face: f.face || 1, kind: 'folk', ...(f.work ? { work: f.work } : {}) });  // `work`: the kind of work they do at their post (figures.js WORK, #1451)
   const keeper = layout.folk.find(f => f.room === 'bar'), barOpen = !keeper || portOpen(keeper.hours, hour);
   const s = layout.spots;
   if (barOpen) take(patrons, hour >= 17 || hour < 2 ? s.stools.length : 2).forEach((p, i) => out.push({ who: p.id, room: s.stools[i].room, x: s.stools[i].x, name: s.stools[i].name || 'stand', view: s.stools[i].view || 'front', face: s.stools[i].face || 1, kind: 'patron' }));
@@ -1018,14 +1018,16 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
       for (const y of new Set(here.filter(c => c.via === 'car').map(c => portFloor(layout, c.lv)))) portCar(g, layout.well.car, y);  // the car, where it is in the well
       for (const c of here) {  // the people in this room, in their postures (figures.js), each as look gives them; a walk's stride by the ground covered
         const frames = POSTURES[c.name].frames, fps = POSTURES[c.name].fps, frame = c.name === 'walk' ? Math.floor((c.walked || 0) / 10) % frames : fps ? Math.floor(time / 1000 * fps + c.x) % frames : 0;
-        const pose = motionApply(c.who, { name: c.name, view: c.view, face: c.face, frame, ...(c.name === 'walk' ? { phase: (c.walked || 0) / 10 / frames } : {}) }, performance.now() / 1000, ((hash(c.who) >>> 0) % 997) / 997, Settings.reduceMotion), y = portFloor(layout, c.lv) - (c.name === 'work' || c.name === 'work-sit' ? 2 : 0);  // through the motion layer (figures.js motionApply, #1444), each on their own timing
+        const clock = performance.now() / 1000, seed = ((hash(c.who) >>> 0) % 997) / 997, still = Settings.reduceMotion, beat = c.work ? workBeat(c.work, clock, seed, still) : 0;  // a worker's place in their work (figures.js WORK, #1451)
+        const pose = motionApply(c.who, { name: c.name, view: c.view, face: c.face, frame, ...(c.work ? { work: c.work, beat } : {}), ...(c.name === 'walk' ? { phase: (c.walked || 0) / 10 / frames } : {}) }, clock, seed, still), y = portFloor(layout, c.lv) - (c.name === 'work' || c.name === 'work-sit' ? 2 : 0);  // through the motion layer (figures.js motionApply, #1444), each on their own timing
         const lk = L ? { ...look(c), light: personLight(c.x, L) } : look(c);  // the room's lamps on them (#1445)
-        if (!m) { drawPerson(g, pose, c.x, y, lk); continue; }
+        const post = (px, py) => { if (c.work) workProp(g, c.work, workAt(c.work, px, py, pose.face), beat, still ? 0 : clock); };  // their post, changing with the work (rooms.js workProp)
+        if (!m) { post(c.x, y); drawPerson(g, pose, c.x, y, lk); continue; }
         // upright where they stand, so the burn view's figure images serve (figures.js figKept, which takes no turn): the room's turn is a degree or two
         const at = g.getTransform().transformPoint(new DOMPoint(c.x, y));
         g.save(); g.setTransform(sc, 0, 0, sc, at.x, at.y);
         figSprites = FIG_SPRITE_CACHE;
-        try { drawPerson(g, pose, 0, 0, lk); } finally { figSprites = null; g.restore(); }
+        try { post(0, 0); drawPerson(g, pose, 0, 0, lk); } finally { figSprites = null; g.restore(); }
       }
       // the dark over its people too, less than over the room (#1445; a room with no ceiling lamps dark as before): the closed half unlit at every
       // hour, its heaters glowing at the doors (#1424); the rim's lights down at night, the bar's up

@@ -103,3 +103,36 @@ test('the post\'s thing is in front of the worker, the way they face', () => {
   }
   assert.deepEqual({ ...S.workAt('stock', 100, 50, -1) }, { x: 100, y: 50, face: -1 }, 'the stock\'s post is the slate in the hand, at their feet if asked');
 });
+
+const P = load(['js/util.js', 'js/portview.js'], { Mods: { register() {} }, HULL: { plate: 12 } }, ['PORT_LAYOUTS', 'portCast']);
+
+test('every one of the ports\' own people at work has a work of the five, side-on to it if they stand, and the cast carries it', () => {
+  for (const [place, lay] of Object.entries(P.PORT_LAYOUTS)) for (const f of lay.folk.filter(f => f.name === 'work' || f.name === 'work-sit')) {
+    assert.ok(Object.keys(WORK).includes(f.work), `${place} ${f.key}: ${f.work}`);
+    assert.equal(f.view, 'side', `${place} ${f.key} side-on`);
+  }
+  const at = P.portCast(P.PORT_LAYOUTS.Earth, 14, [], [], 1).find(c => c.who === 'ngozi');
+  assert.equal(at.work, 'stove', 'Ngozi at her stove');
+});
+
+test('at the Ring at two in the afternoon Ngozi ladles at her stove, the pot before her, and a worker turned the other way has it on that side', async () => {
+  const { open, closeBrowser } = require('./helpers');
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  try {
+    const r = await ev(() => {
+      const layout = PORT_LAYOUTS.Earth, cast = portCast(layout, 14, [], [], G.state.day), tools = [], props = [], at = [], realTool = window.workTool, realProp = window.workProp, realPerson = window.drawPerson;
+      const draw = list => { const c = document.createElement('canvas'); c.width = 1280; c.height = 800; tools.length = props.length = at.length = 0; figSprites = null;
+        window.drawPerson = (g, pose, x, ...a) => { if (pose.work) at.push(x); return realPerson(g, pose, x, ...a); };
+        window.workTool = (g, kind, ...a) => { tools.push(kind); return realTool(g, kind, ...a); };
+        window.workProp = (g, kind, at, ...a) => { props.push({ kind, x: at.x }); return realProp(g, kind, at, ...a); };
+        try { drawPortView(c.getContext('2d'), 1280, 800, layout, 1000, 14, list, () => ({ color: '#5a6a5a' }), portCamera(layout, 1280, 800, 0)); } finally { window.workTool = realTool; window.workProp = realProp; window.drawPerson = realPerson; }
+        return { tools: [...tools], props: props.map(p => ({ ...p })), x: at[0] };  // x: where she is drawn, in the frame her post is drawn in
+      };
+      const ngozi = cast.find(c => c.who === 'ngozi'), one = draw([ngozi]), back = draw([{ ...ngozi, who: 'ngozi:turned', face: -1 }]);
+      return { one, back, face: ngozi.face };
+    });
+    assert.ok(r.one.tools.includes('stove'), 'the ladle in her hand');
+    const pot = r.one.props.find(p => p.kind === 'stove'); assert.ok(pot, 'the pot'); assert.equal(Math.sign(pot.x - r.one.x), r.face, 'before her');
+    const turned = r.back.props.find(p => p.kind === 'stove'); assert.ok(turned && turned.x < r.back.x, 'turned the other way, the pot on that side');
+  } finally { await done(); await closeBrowser(); }
+});
