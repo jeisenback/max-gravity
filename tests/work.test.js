@@ -7,8 +7,13 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./nodecontext');
 
-const F = load(['js/util.js', 'js/figures.js'], { Mods: { register() {} } }, ['WORK', 'workBeat', 'motionStep', 'MOTION_KEYS']);
-const { WORK, workBeat, motionStep } = F;
+const F = load(['js/util.js', 'js/figures.js'], { Mods: { register() {} } }, ['WORK', 'workBeat', 'motionStep', 'MOTION_KEYS', 'drawPerson']);
+const { WORK, workBeat, motionStep, drawPerson } = F;
+// A canvas that records what is drawn: each fill with the fill style it used.
+const recorder = () => { const fills = []; let style = null; const ctx = new Proxy({ getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }, {
+  get: (o, k) => (k in o ? o[k] : k === 'fill' || k === 'fillRect' ? (...a) => fills.push([style, ...a]) : () => {}),
+  set: (o, k, v) => { if (k === 'fillStyle') style = v; return true; } }); return { ctx, fills, n: col => fills.filter(f => f[0] === col).length }; };
+const LOOK = { color: '#4a7ab0', skin: '#c9a98a', hair: '#2a2018', cut: 0, v: 0 };
 
 const KINDS = ['console', 'panel', 'stove', 'stock', 'care'];
 const angles = q => [q.rot, ...q.arms, ...q.legs, q.head, q.squash];
@@ -54,7 +59,7 @@ test('the tools are the kinds\' own', () => {
 
 // Who does which work on the ship (shiplife.js): by role at their post, and by what they are doing at first aid, a repair or the stove.
 const S = load(['js/data.js', 'js/util.js', 'js/figures.js', 'js/layouts.js', 'js/camera.js', 'js/rooms.js', 'js/shiplife.js'],
-  { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['WORK_OF', 'WORK_FACE', 'workOf']);
+  { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['WORK_OF', 'WORK_FACE', 'workOf', 'workProp', 'workAt', 'WORK_REACH']);
 
 test('every role at a post has a kind of work, and what someone is doing can set it', () => {
   for (const [role, kind] of Object.entries(S.WORK_OF)) assert.ok(KINDS.includes(kind), `${role}: ${kind}`);
@@ -64,4 +69,37 @@ test('every role at a post has a kind of work, and what someone is doing can set
   assert.equal(S.workOf({ role: 'passenger', at: 'post' }), null, 'a passenger has no work');
   assert.equal(S.workOf({ role: 'gunner', at: 'aid' }), 'care', 'first aid is care'); assert.equal(S.workOf({ role: 'gunner', at: 'repair' }), 'panel', 'a repair is panel work');
   for (const f of Object.values(S.WORK_FACE)) assert.ok(f === 1 || f === -1);
+});
+
+test('the tool is in the hand, and takes the place of anything carried', () => {
+  const draw = (work, beat, look = LOOK) => { const r = recorder(); drawPerson(r.ctx, { name: 'work', view: 'side', face: 1, frame: 0, ...(work ? { work, beat } : {}) }, 0, 0, look); return r; };
+  assert.ok(draw('panel', 0).n('#d8762a') > 0, 'the driver\'s handle'); assert.equal(draw(null, 0).n('#d8762a'), 0, 'no driver without the work');
+  assert.ok(draw('stove', 0).n('#9aa2ab') > 0, 'the ladle'); assert.ok(draw('care', 0).n('#e8ecef') > 0, 'the scanner');
+  assert.equal(draw('stock', 0, { ...LOOK, carry: 'slate' }).n('#2e3640'), 1, 'one slate, not the carried one as well');
+});
+
+test('the slate\'s list is ticked from the key after the tap', () => {
+  const ticks = beat => { const r = recorder(); drawPerson(r.ctx, { name: 'work', view: 'side', face: 1, frame: 0, work: 'stock', beat }, 0, 0, LOOK); return r.n('#3f8a5a'); };
+  assert.equal(ticks(WORK.stock.change[0]), ticks(0) + 1);
+});
+
+test('the post changes on the work\'s change keys', () => {
+  const at = { x: 0, y: 0, face: 1 }, prop = (kind, beat, time = 0) => { const r = recorder(); S.workProp(r.ctx, kind, at, beat, time); return r; };
+  const off = k => [...WORK[k].keys.keys()].find(i => !WORK[k].change.includes(i));
+  // the panel's lamp: green while the work holds, amber (on or dim) while they work it
+  assert.ok(prop('panel', WORK.panel.change[0]).n('#6ee08a') > 0); assert.equal(prop('panel', off('panel')).n('#6ee08a'), 0);
+  for (const k of ['console', 'stove', 'care']) assert.notDeepEqual(prop(k, WORK[k].change[0]).fills, prop(k, off(k)).fills, `${k} changes`);
+  assert.equal(prop('stock', 0).fills.length, 0, 'the stock\'s change is on the slate');
+  // nothing faster than twice a second: across 0.49 s the panel's blinking lamp is the same at most once changed
+  const lamp = t => JSON.stringify(prop('panel', off('panel'), t).fills.filter(f => f[0] === '#ffb040' || f[0] === '#7a5020').map(f => f[0]));
+  let flips = 0; for (let t = 0.01; t < 0.5; t += 0.02) if (lamp(t) !== lamp(t + 0.02)) flips++;
+  assert.ok(flips <= 1, `${flips} changes in half a second`);
+});
+
+test('the post\'s thing is in front of the worker, the way they face', () => {
+  for (const k of ['console', 'panel', 'stove', 'care']) {
+    assert.equal(S.workAt(k, 100, 50, 1).x, 100 + S.WORK_REACH[k][0], k); assert.equal(S.workAt(k, 100, 50, -1).x, 100 - S.WORK_REACH[k][0], k);
+    assert.equal(S.workAt(k, 100, 50, 1).y, 50 + S.WORK_REACH[k][1], k);
+  }
+  assert.deepEqual({ ...S.workAt('stock', 100, 50, -1) }, { x: 100, y: 50, face: -1 }, 'the stock\'s post is the slate in the hand, at their feet if asked');
 });

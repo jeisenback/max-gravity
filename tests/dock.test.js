@@ -60,6 +60,7 @@ test('the opening page: (a) the two come up the gangway and through the lock, th
   assert.equal(bridge.focus.dk, 0, 'the camera on the bridge');
   const hold = beat('open', p.bEnd + 10);
   assert.deepEqual([hold.junior.dk, hold.junior.x, hold.junior.pose.name, hold.junior.pose.face, hold.junior.carry], [HOLD, api.DOCK_AT.hold.junior, 'work', -1, 'slate'], 'the junior at the crates in the hold, counting against a slate');
+  assert.equal(hold.junior.pose.work, 'stock', 'taking stock: the slate in the hand is the work\'s own (#1451)');
   assert.deepEqual([hold.focus.dk, hold.focus.x], [HOLD, api.DOCK_AT.hold.junior], 'and the camera there');
   assert.equal(hold.insp.dk, 0, 'the inspector still on the bridge');
   assert.ok(!hold.lock.lit && hold.swing === 0 && !hold.sealed, 'the lamp out once they have gone through, the clamps on, the hold not sealed yet');

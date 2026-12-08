@@ -644,8 +644,8 @@ function figDraw(ctx, pose, x, y, look) {
     }
     figHead(ctx, j, look, st, Math.PI * 2 * pose.frame / frames);
     figArm(ctx, j.armF, col, glove, b);
-    if (pose.work && WORK[pose.work] && WORK[pose.work].tool) workTool(ctx, pose.work, j.armF, j.armB, pose.beat || 0);  // the work's own tool (#1451)
-    if (look.carry && pose.name !== 'climb') figCarry(ctx, look.carry, j.armF[2][0] + 1, j.armF[2][1] + 2, look.trim);  // in the front hand (on the ladder, both hands are on the rungs)
+    if (pose.work && WORK[pose.work] && WORK[pose.work].tool) workTool(ctx, pose.work, j.armF, j.armB, pose.beat || 0);  // the work's own tool (#1451), in place of what is carried
+    else if (look.carry && pose.name !== 'climb') figCarry(ctx, look.carry, j.armF[2][0] + 1, j.armF[2][1] + 2, look.trim);  // in the front hand (on the ladder, both hands are on the rungs)
     tap = { x: j.mid[0] * k, y: j.mid[1] * k }; head = { x: j.head[0] * k, y: j.head[1] * k }; foot = { x: j.legF[2][0] * k, y: j.legF[2][1] * k };
   }
   ctx.restore();
