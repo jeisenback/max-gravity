@@ -205,12 +205,12 @@ test('standing, sitting and at work draw from the front and the back in every st
     assert.ok(at.head.y < at.y && at.foot.y >= at.y, `${view} ${name}: the head above it, the feet below`);
   }
 });
-test('the view: facing you to stand and sit, your back to the panel at work, side-on on the move and in the burn (#978)', () => {
+test('the view: facing you to stand and sit, side-on to the work at a post (#1451), on the move and in the burn (#978)', () => {
   const seat = roomAt('galley').x0 + roomAt('galley').w * SEATS.galley[0];
   const p = o => ({ role: 'gunner', room: 'galley', x: seat, dk: 0, tdk: 0, tx: null, seat, couch: 1, ...o });
   assert.equal(posture(p({ x: seat + 0.01 }), 'move', 0, false).view, 'front', 'standing about');
   assert.equal(posture(p({ at: 'table' }), 'move', 0, false).view, 'front', 'at the table');
-  assert.equal(posture(p({ block: 'shift', at: 'post', room: 'engine', x: 0.05, seat: 0.3 }), 'move', 0, false).view, 'back', 'at a panel');
+  assert.equal(posture(p({ block: 'shift', at: 'post', room: 'engine', x: 0.05, seat: 0.3 }), 'move', 0, false).view, 'side', 'at a panel, side-on to it (#1451, look.md rule 18)');
   assert.equal(posture(p({ tx: 0.6 }), 'move', 0, false).view, 'side', 'walking');
   for (const ph of ['couch', 'secure', 'float']) assert.equal(posture(p(), ph, 0, false).view, 'side', `${ph}: side-on`);
 });

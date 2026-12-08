@@ -881,12 +881,13 @@ test('at breakfast the crew are at the galley table, seated, the cook at the sto
     const g = ROOMS.find(x => x.id === 'galley'), at = shipPeople().filter(p => p.role !== 'cat');
     return { block: shipDay(t.elapsed).block, n: at.length, g: [g.x0, g.x1, g.w], k: CUT_K,
       eat: at.filter(p => p.role !== 'cook').map(p => ({ id: p.id, in: inRoom(p, 'galley'), pose: posture(p, phase(), 0, isAsleep(p)).name, x: p.x })),
-      cook: at.filter(p => p.role === 'cook').map(p => ({ in: inRoom(p, 'galley'), x: p.x, pose: posture(p, phase(), 0, isAsleep(p)).name })) };
+      cook: at.filter(p => p.role === 'cook').map(p => { const q = posture(p, phase(), 0, isAsleep(p)); return { in: inRoom(p, 'galley'), x: p.x, pose: q.name, work: q.work, view: q.view, face: q.face, hob: g.x0 + g.w * GALLEY_HOB(g.w * LAYOUTS.freighter.width) }; }),
+      stove: routineTarget(at.find(p => p.role === 'cook'), { room: 'galley', at: 'stove' }, g, 0, 1, Math.random), face: WORK_FACE.galley, W: LAYOUTS.freighter.width };
   }, dayAt.toString());
   await done();
   assert.equal(r.block, 'breakfast'); assert.ok(r.n >= 8, 'eight aboard');
   for (const p of r.eat) { assert.ok(p.in, `${p.id} at the table`); assert.equal(p.pose, 'sit', `${p.id} seated`); assert.ok(p.x > r.g[0] && p.x < r.g[1], `${p.id} inside the galley`); }
-  assert.equal(r.cook.length, 1, 'a cook aboard'); for (const c of r.cook) { assert.ok(c.in && Math.abs(c.x - (r.g[0] + 0.15 * r.g[2])) < 0.003 * r.k, 'the cook at the stove'); assert.equal(c.pose, 'work', 'working at it'); }
+  assert.equal(r.cook.length, 1, 'a cook aboard'); for (const c of r.cook) { assert.ok(c.in && Math.abs(c.x - r.stove) < 0.003 * r.k, 'the cook at the stove, by its hob (#1451)'); assert.equal(c.pose, 'work', 'working at it'); assert.equal(c.work, 'stove', 'cooking'); assert.equal(c.view, 'side', 'side-on to it (#1451)'); assert.equal(c.face, r.face, 'facing the hob'); assert.ok(c.hob > c.x - 30 / r.W && c.hob < c.x, 'the hob in front of them'); }
 });
 
 test('in the wake block some of the crew queue for the head, one inside at a time, and go on to breakfast (#973)', async () => {
@@ -970,10 +971,12 @@ test('in a shift the engineer works at the drive and the pilot at the controls',
     const dayAt = eval(dayAtSrc), t = stageBurn(); t.elapsed = dayAt(0.15); tickFor(25);
     const pose = p => posture(p, phase(), 0, isAsleep(p)).name, eng = shipPeople().find(p => p.role === 'engineer'), pilot = shipPeople().find(p => p.role === 'pilot'), you = aboardBy('you'), seen = { eng: new Set(), pilot: new Set(), you: new Set() };
     for (let i = 0; i < 30 * 30; i++) { lifeTick(1 / 30); if (inRoom(eng, 'engine')) seen.eng.add(pose(eng)); if (inRoom(pilot, 'bridge')) seen.pilot.add(pose(pilot)); seen.you.add(pose(you)); }
-    return { eng: [...seen.eng], pilot: [...seen.pilot], you: [...seen.you] };
+    const q = p => { const o = posture(p, phase(), 0, isAsleep(p)); return [o.name, o.work, o.view, o.face]; };
+    return { eng: [...seen.eng], pilot: [...seen.pilot], you: [...seen.you], engQ: q(eng), pilotQ: q(pilot), face: WORK_FACE.engine, chair: SEAT_FACE.bridge };
   }, dayAt.toString());
   await done();
   assert.deepEqual(r.eng, ['work'], 'the engineer at the drive, working'); assert.deepEqual(r.pilot, ['work-sit'], 'the pilot at the controls');
+  assert.deepEqual(r.engQ, ['work', 'panel', 'side', r.face], 'the engineer at a panel, side-on to it (#1451)'); assert.deepEqual(r.pilotQ, ['work-sit', 'console', 'side', r.chair], 'the pilot at the console, the way the chair faces (#1451)');
   assert.ok(!r.you.includes('work') && !r.you.includes('work-sit'), 'you on your rounds, not at a post');
 });
 
@@ -1061,6 +1064,100 @@ test('after the straps at the flip, everyone goes on to their place in the same 
   }, dayAt.toString());
   await done();
   assert.ok(r, 'the engineer got to the drive');
+});
+
+test('in a shift the medic works the medbay\'s desk seated, and a passenger at the table has no work (#1451)', async () => {
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  await ev(helpers); await ev(stageHelpers);
+  const r = await ev(dayAtSrc => {
+    const dayAt = eval(dayAtSrc), t = stageBurn(), st = G.state, deck = roomAt('berths').deck;
+    st.crew.push('p:med'); st.people['p:med'] = { id: 'p:med', first: 'Med', role: 'medic', skill: 1, traits: [] }; shipPeople().push({ name: 'Med', role: 'medic', id: 'p:med', room: 'berths', x: 0.3, dk: deck, tdk: deck, seatDk: deck, tx: null, wait: 1, seat: 0.3 });
+    t.elapsed = dayAt(0.15); tickFor(25);
+    const med = shipPeople().find(p => p.id === 'p:med'), seen = new Set();
+    let o = null;
+    for (let i = 0; i < 30 * 30; i++) { lifeTick(1 / 30); if (med.room === 'medbay' && med.at === 'post' && med.tx === null && !med.errand) { o = posture(med, phase(), 0, isAsleep(med)); seen.add(JSON.stringify([o.name, o.work, o.view, o.face])); } }
+    const pax = { role: 'passenger', at: 'table', room: 'galley', block: 'meal', tx: null, dk: roomAt('galley').deck, tdk: roomAt('galley').deck, x: roomAt('galley').x0 + 0.1 };
+    return { med: [...seen].map(x => JSON.parse(x)), chair: SEAT_FACE.medbay, pax: posture(pax, phase(), 0, false).work };
+  }, dayAt.toString());
+  await done();
+  assert.deepEqual(r.med, [['work-sit', 'console', 'side', r.chair]], 'at the desk, seated, at a console');
+  assert.equal(r.pax, undefined, 'no work at the table');
+});
+
+// The burn view's people pass drawn with performance.now() at `at`, recording each worker's pose and each post drawn (#1451).
+const workDraw = () => {
+  window.drawWork = (at, deck, reduce = false) => {
+    const realNow = performance.now, realPerson = window.drawPerson, realProp = window.workProp, realMotion = Settings.reduceMotion, people = [], props = [];
+    performance.now = () => at * 1000; Settings.reduceMotion = reduce;
+    window.drawPerson = (c, pose, x, y, o) => { if (pose.work) people.push({ work: pose.work, beat: pose.beat, face: pose.face, q: pose.q, x }); return realPerson(c, pose, x, y, o); };
+    window.workProp = (c, kind, w, beat, time) => { props.push({ kind, at: { x: w.x, face: w.face }, beat, time }); return realProp(c, kind, w, beat, time); };
+    try { G.cam = { y: layoutBox(LAYOUTS.freighter, deck).floor - HULL.deck / 2, t: G.time }; drawTransit(innerWidth, innerHeight); } finally { performance.now = realNow; window.drawPerson = realPerson; window.workProp = realProp; Settings.reduceMotion = realMotion; }
+    return { people, props };
+  };
+  // a clock reading at which `p` is at key `key` of their work
+  window.workClockAt = (p, kind, key) => { for (let t = 100; t < 140; t += 0.05) if (workBeat(kind, t, personShare(p, 7), false) === key) return t; return null; };
+};
+
+test('the engineer at the drive works a panel that stands open before them, its lamp green on the step back, and under reduced motion holds still (#1451)', async () => {
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  await ev(helpers); await ev(stageHelpers); await ev(workDraw);
+  const r = await ev(dayAtSrc => {
+    const dayAt = eval(dayAtSrc), t = stageBurn(); t.elapsed = dayAt(0.15); tickFor(25);
+    const eng = shipPeople().find(p => p.role === 'engineer'), e = roomAt('engine');
+    Object.assign(eng, { room: 'engine', at: 'post', x: e.mid, dk: e.deck, tdk: e.deck, tx: null, errand: false, wait: 999 });
+    const on = workClockAt(eng, 'panel', WORK.panel.change[0]), draw = at => drawWork(at, 'engine'), still = at => drawWork(at, 'engine', true);
+    return { at: draw(on), change: WORK.panel.change[0], still: [still(on), still(on + 1)].map(d => [d.people.find(p => p.work === 'panel'), d.props.find(p => p.kind === 'panel')].map(o => o && [o.q, o.beat, o.time])) };
+  }, dayAt.toString());
+  await done();
+  const eng = r.at.people.find(p => p.work === 'panel'), prop = r.at.props.find(p => p.kind === 'panel');
+  assert.ok(eng && prop, 'the engineer drawn at a panel, and the panel');
+  assert.equal(prop.beat, r.change, 'the panel green on the step back, in step with the hands');
+  assert.equal(Math.sign(prop.at.x - eng.x), eng.face, 'the panel on the side they face');
+  assert.deepEqual(r.still[0], r.still[1], 'under reduced motion, the same a second apart');
+});
+
+test('an engineer at a repair works it with the driver, and no panel is drawn: the mark is their fitting (#1451, #935)', async () => {
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  await ev(helpers); await ev(stageHelpers); await ev(workDraw);
+  const r = await ev(dayAtSrc => {
+    const dayAt = eval(dayAtSrc), t = stageBurn(); t.elapsed = dayAt(0.15); tickFor(25);
+    const eng = shipPeople().find(p => p.role === 'engineer'), e = roomAt('engine');
+    Object.assign(eng, { room: 'engine', at: 'repair', x: e.x0 + e.w * 0.3, dk: e.deck, tdk: e.deck, tx: null, errand: false, wait: 999 });
+    const d = drawWork(110, 'engine'); return { worker: d.people.filter(p => p.work === 'panel').length, props: d.props.filter(p => p.kind === 'panel').length };
+  }, dayAt.toString());
+  await done();
+  assert.equal(r.worker, 1, 'the engineer at the repair, at a panel\'s work'); assert.equal(r.props, 0, 'no panel drawn over the mark');
+});
+
+test('the cook\'s lid is up on the lid keys, and down between them (#1451)', async () => {
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  await ev(helpers); await ev(stageHelpers); await ev(workDraw);
+  const r = await ev(dayAtSrc => {
+    const dayAt = eval(dayAtSrc), t = stageBurn(); t.elapsed = dayAt(0.04);
+    G.state.crew.push('p:cook'); G.state.people['p:cook'] = { id: 'p:cook', first: 'Cook', role: 'cook', skill: 1, traits: [] }; shipPeople().push({ name: 'Cook', role: 'cook', id: 'p:cook', room: 'berths', x: 0.3, dk: roomAt('berths').deck, tdk: roomAt('berths').deck, seatDk: roomAt('berths').deck, tx: null, wait: 1, seat: 0.3 });
+    tickFor(30);
+    const cook = shipPeople().find(p => p.role === 'cook'), lid = WORK.stove.change[0], off = [...WORK.stove.keys.keys()].find(i => !WORK.stove.change.includes(i));
+    const beat = k => drawWork(workClockAt(cook, 'stove', k), 'galley').props.filter(p => p.kind === 'stove').map(p => p.beat);
+    return { lid: beat(lid), off: beat(off), want: [lid, off] };
+  }, dayAt.toString());
+  await done();
+  assert.deepEqual([r.lid, r.off], [[r.want[0]], [r.want[1]]], 'one pot, drawn at the cook\'s key each time');
+});
+
+test('nobody works on the couches or in the float at the flip (#1451)', async () => {
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  await ev(helpers); await ev(stageHelpers); await ev(workDraw);
+  const r = await ev(() => {
+    const t = stageBurn(), out = {};
+    for (const [name, left] of [['couch', t.total * 0.97], ['float', t.total * 0.5]]) {
+      t.left = left; tickFor(3);
+      const d = ['bridge', 'engine', 'galley', 'berths'].map(k => drawWork(110, k));
+      out[name] = { phase: phase(), people: d.flatMap(x => x.people).length, props: d.flatMap(x => x.props).length };
+    }
+    return out;
+  });
+  await done();
+  assert.deepEqual(r.couch, { phase: 'couch', people: 0, props: 0 }); assert.deepEqual(r.float, { phase: 'float', people: 0, props: 0 });
 });
 
 test('someone who stepped aside for a scene goes back to their post when it closes, and does not work in the other room', async () => {

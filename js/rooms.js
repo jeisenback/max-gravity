@@ -2926,6 +2926,48 @@ function galleyAirAt(r, s) {
   const W = r.x1 - r.x0, X = sh => r.x0 + W * sh, F = r.floor, tx = X(0.25), tw = X(0.73) - tx;
   return { kettle: W >= 240 ? [X(0.74) + 31, F - 52] : null, mug: W >= 200 ? [tx + tw * 0.75, F - 46 - 3 * s.w.cruise] : null };
 }
+// Where the galley's hob is (#1451): its middle as a share of a galley W wide, where roomGalley draws the stove (at X(0.74), its burners over
+// the first 0.55 of it). The cook stands at it (shiplife.js routineTarget).
+const GALLEY_HOB = W => 0.74 + Math.min(100, W * 0.24) * 0.275 / W;
+// How far in front of a worker's feet their post's thing is (#1451, rule 18), in world units toward the way they face and up: the console's
+// screen, the panel on the wall, the pot on the hob, the monitor over the cot (the mockup's, approved 2026-12-08).
+const WORK_REACH = { console: [26, -56], panel: [20, -74], stove: [18, -36], care: [30, -64] };
+// Where a worker's post is (#1451): at that reach from their feet on the floor, the way they face; workProp draws it there.
+const workAt = (kind, x, floor, face, [dx, dy] = WORK_REACH[kind] || [0, 0]) => ({ x: x + face * dx, y: floor + dy, face });
+// The post's own thing, changing with the work (#1451, look.md rule 18), drawn over the room and before the worker (the room is cached, this is
+// not): at the work's change keys (figures.js WORK) the console's bracket closes on its contact, the panel's lamp goes green (amber and blinking,
+// no faster than twice a second, while it is worked), the pot's lid comes up and its steam thickens, the patient's trace leaps. The stock's change
+// is the tick on the slate in the hand (figures.js workTool). time is in seconds, held still under reduced motion by the caller.
+function workProp(ctx, kind, at, beat, time) {
+  if (!WORK_REACH[kind]) return;
+  const on = WORK[kind].change.includes(beat);
+  ctx.save(); ctx.translate(at.x, at.y); ctx.scale(at.face, 1); ctx.lineWidth = 1;
+  if (kind === 'console') {  // a sweep and a contact on the screen, the bracket closing on it
+    const w = 22, h = 15, cx = w / 2, cy = h - 1, a = (time * 1.6) % Math.PI;
+    ctx.fillStyle = '#071a14'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#2a4a3e'; ctx.strokeRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(110,230,160,0.5)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - Math.cos(a) * 10, cy - Math.sin(a) * 12); ctx.stroke();
+    const bx = cx + 5 + Math.sin(time * 0.4) * 3, by = 5, r = on ? 2.4 : 4.2;
+    ctx.fillStyle = '#e0a060'; ctx.fillRect(bx - 0.8, by - 0.8, 1.6, 1.6);
+    ctx.fillStyle = on ? '#e0a060' : 'rgba(224,160,96,0.45)'; for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) ctx.fillRect(bx + sx * r - (sx > 0 ? 1 : 0), by + sy * r - (sy > 0 ? 1 : 0), 1, 1);  // its corners
+  } else if (kind === 'panel') {  // the cover swung open on its hinge toward the worker, the board behind, its lamp
+    const w = 12, h = 18;
+    ctx.fillStyle = '#1b2026'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#2a5034'; ctx.fillRect(2, 2, w - 4, h - 4);
+    ctx.fillStyle = '#b09040'; for (let k = 0; k < 3; k++) ctx.fillRect(3, 4 + k * 4, 6, 1);
+    ctx.fillStyle = '#525c66'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-7, 2); ctx.lineTo(-7, h + 2); ctx.lineTo(0, h); ctx.closePath(); ctx.fill(); ctx.strokeStyle = FIG_LINE; ctx.stroke();
+    ctx.fillStyle = on ? '#6ee08a' : Math.floor(time * 2) % 2 ? '#ffb040' : '#7a5020'; ctx.beginPath(); ctx.arc(w - 3, h - 3, 1.4, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'stove') {  // the pot on the hob, its lid lifted, the steam up from it
+    const lid = on ? 7 : 0, puffs = on ? 6 : 3;
+    ctx.fillStyle = '#3a3f46'; ctx.fillRect(-2, 9, 18, 2); ctx.fillStyle = '#6f777f'; ctx.fillRect(0, 0, 14, 9); ctx.strokeStyle = FIG_LINE; ctx.strokeRect(0, 0, 14, 9);
+    ctx.fillStyle = '#8a929b'; ctx.fillRect(-1, -1.5 - lid, 16, 1.6); ctx.fillRect(6, -3 - lid, 2, 1.6);
+    for (let k = 0; k < puffs; k++) { const u = (time * 0.5 + k / puffs) % 1; ctx.fillStyle = `rgba(220,225,230,${(0.2 * (1 - u)).toFixed(3)})`; ctx.beginPath(); ctx.arc(7 + Math.sin(u * 6 + k) * 3, -3 - lid - u * 22, 2 + u * 4, 0, Math.PI * 2); ctx.fill(); }
+  } else if (kind === 'care') {  // the patient's reading answers the scan: the trace leaps, the number under it lit
+    const w = 16, h = 10, amp = on ? 4 : 2;
+    ctx.fillStyle = '#06140f'; ctx.fillRect(0, 0, w, h); ctx.strokeStyle = '#5ec07a'; ctx.lineWidth = 0.8; ctx.beginPath();
+    for (let k = 0; k <= w; k++) { const u = (k / w + time * 0.5) % 1; ctx.lineTo(k, h / 2 - (u > 0.45 && u < 0.55 ? amp * Math.sin((u - 0.45) * Math.PI * 10) : 0)); }
+    ctx.stroke(); ctx.fillStyle = on ? '#6ee08a' : '#2a5a3a'; ctx.fillRect(1, h - 2, on ? 6 : 3, 1);
+  }
+  ctx.restore();
+}
 // A room's air (#1449), after its light and before its people: a few motes under each lit lamp, in the light's colour, none with the lamps
 // out; and in the galley in cruise, steam off the kettle and the mug. On the held clock under reduced motion.
 function roomAir(ctx, id, r, s) {

@@ -8,7 +8,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./nodecontext');
 
-const F = load(['js/util.js', 'js/figures.js'], { Mods: { register() {} } }, ['MOTION', 'MOTION_KEYS', 'MOTION_VIEW_KEYS', 'motionAt', 'motionViewAt', 'motionIdle', 'motionStep', 'motionRound', 'figPose', 'drawPerson', 'POSTURES', 'motionApply', 'MOTION_STATE', 'figJoints']);
+const F = load(['js/util.js', 'js/figures.js'], { Mods: { register() {} } }, ['MOTION', 'MOTION_KEYS', 'MOTION_VIEW_KEYS', 'motionAt', 'motionViewAt', 'motionIdle', 'motionStep', 'motionRound', 'figPose', 'drawPerson', 'POSTURES', 'motionApply', 'MOTION_STATE', 'figJoints', 'WORK']);
 const { MOTION, MOTION_KEYS, motionAt, motionViewAt, motionIdle, motionStep, figPose, drawPerson, POSTURES } = F;
 
 const angles = q => [q.rot, ...q.arms, ...q.legs, q.head, q.squash];
@@ -26,6 +26,12 @@ test('no posture jumps: through its keys, every keyed posture\'s angles move les
     }
     assert.ok(worst < 0.12, `${name}: ${worst.toFixed(3)} rad in a frame`);
     assert.ok(hip < 1.5, `${name}: the hip ${hip.toFixed(2)} in a frame`);
+  }
+  for (const [kind, k] of Object.entries(F.WORK)) {  // and each kind of work's own loop (#1451)
+    const want = { name: k.sit ? 'work-sit' : 'work', work: kind, face: 1 }, q = t => motionStep(null, want, t, 0.3, false).q;
+    let prev = q(0), worst = 0;
+    for (let t = dt; t <= 10; t += dt) { const c = q(t); worst = Math.max(worst, most(prev, c)); prev = c; }
+    assert.ok(worst < 0.12, `${kind}: ${worst.toFixed(3)} rad in a frame`);
   }
 });
 
