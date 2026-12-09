@@ -116,3 +116,33 @@ test('the g presses people into their couches, up to the hard burn\'s g', () => 
   assert.deepEqual(easy, press.figPose('couch', 0, 1), 'no press is today\'s couch');
   assert.deepEqual(press.figPose('stand', 0, 4, 0, 1), press.figPose('stand', 0, 4), 'another posture ignores it');
 });
+
+// The dark's cap under the fight's dim at night (#1467): the night is recovered from the light's ends, which the dim deepens; held to 1, so the
+// dark never passes rule 12's cap.
+const cap = load(FILES, { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['roomLight', 'roomNightOf', 'roomDarkAlpha', 'ROOM_LIGHT_LOOK', 'layoutBox', 'LAYOUTS', 'roomLamps', 'roomLightOf', 'shipHitAdd']);
+
+test("at night under the most lopsided split the dark stays within rule 12's cap (#1467)", () => {
+  const r = cap.layoutBox(cap.LAYOUTS.freighter, 'galley'), w = { burn: 0, cruise: 1, flip: 0 };
+  for (const dim of [0, 0.5, 1]) for (const night of [0, 0.5, 1]) {
+    const L = cap.roomLight(r, w, night, false, cap.roomLamps('galley', r), {}, { alarm: 0, dim }), n = cap.roomNightOf(L);
+    assert.ok(n >= 0 && n <= 1, `night ${night}, dim ${dim}: recovered ${n}`);
+    assert.ok(cap.roomDarkAlpha(1, 0, n) <= cap.ROOM_LIGHT_LOOK.cap + 1e-12, `night ${night}, dim ${dim}: the dark at most ${cap.ROOM_LIGHT_LOOK.cap}`);
+  }
+  assert.equal(cap.ROOM_LIGHT_LOOK.cap, 0.88, 'rule 12 (look.md)');
+});
+
+test("the people's light goes red with the room's under the alarm (roomLightOf reads the alert, #1467)", () => {
+  const r = cap.layoutBox(cap.LAYOUTS.freighter, 'galley'), s = o => ({ w: { burn: 0, cruise: 1, flip: 0 }, night: 0, ...o });
+  const calm = cap.roomLightOf('galley', r, s({})), red = cap.roomLightOf('galley', r, s({ alert: { alarm: 1, dim: 0 } }));
+  assert.ok(red.pool[0] / red.pool[1] > calm.pool[0] / calm.pool[1], `redder: ${red.pool} against ${calm.pool}`);
+});
+
+test('hits in the same frame add up, capped at 1; a hit a frame later starts again (#1467)', () => {
+  const a = { at: 100, size: 0.3 }, b = { at: 100.002, size: 0.5 };
+  const both = cap.shipHitAdd(a, b);
+  assert.ok(Math.abs(both.size - 0.8) < 1e-12 && both.at === b.at, `the two add: ${JSON.stringify(both)}`);
+  assert.equal(cap.shipHitAdd({ at: 100, size: 0.7 }, { at: 100.001, size: 0.6 }).size, 1, 'capped at 1');
+  assert.deepEqual({ ...cap.shipHitAdd(a, { at: 100.1, size: 0.2 }) }, { at: 100.1, size: 0.2 }, 'a later hit alone');
+  assert.equal(cap.shipHitAdd(a, null), a, 'no new hit: the last kept');
+  assert.deepEqual({ ...cap.shipHitAdd(null, b) }, { ...b });
+});

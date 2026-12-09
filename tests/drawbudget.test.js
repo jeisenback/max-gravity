@@ -70,11 +70,43 @@ test('a burn frame with the whole crew idling at night, standing and sitting in 
     G.camView.follow = null; G.camView.y = camTarget(LAYOUTS.freighter, mess.deck);
     const left = t.left; for (let i = 0; i < 30; i++) { step(); t.left = left; crowd(); } render();
     MOTION_STATE.clear(); let n = 0; for (let i = 0; i < 60; i++) { step(); t.left = left; crowd(); n += count(); }
-    const out = { dark: isDark(), calls: Math.round(n / 60), moving: MOTION_STATE.size, crew: shipPeople().filter(p => p.role !== 'cat').length };
+    const crew = shipPeople().filter(p => p.role !== 'cat'), drawn = crew.filter(p => G.cutHits.some(h => h.id === p.id)), moving = drawn.filter(p => MOTION_STATE.has(p.id || p.name));  // the people actually drawn (#1453), not all the motion layer has seen
+    const out = { dark: isDark(), calls: Math.round(n / 60), drawn: drawn.length, moving: moving.length, crew: crew.length };
     performance.now = realNow; return out;
   });
   await done();
   assert.equal(r.dark, true);
-  assert.ok(r.moving >= r.crew, `every one of the crew is drawn through the motion layer: ${r.moving} of ${r.crew}`);
+  assert.equal(r.drawn, r.crew, `every one of the crew drawn in the mess: ${r.drawn} of ${r.crew}`); assert.equal(r.moving, r.drawn, `every one drawn through the motion layer: ${r.moving} of ${r.drawn}`);
   assert.ok(r.calls <= CROWD_CEILING, `${r.calls} canvas calls a frame, over its ceiling of ${CROWD_CEILING}`);
+});
+
+// The ports' frames (#1463): the most of an hour by day and by night, at the ends and the middle of a wide port's pan, averaged over half a
+// second's frames after one that builds the caches, the real clock held to them. About 3% over when it was set: Earth 941, Ceres 1377, Eros 1338
+// (2026-12-09).
+const PORT_CEILING = { Earth: 970, 'Ceres Station': 1420, 'Eros Old Town': 1380 };
+
+test('a port frame stays within its budget of canvas calls, by day and night, across its pan (#1463)', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  const r = await ev(() => {
+    startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+    const st = G.state; st.story.next = 1e9; st.tutorial = null; const out = {};
+    let fake = 1e6; const realNow = performance.now; performance.now = () => fake;  // the real clock held to the frames, as the burn's
+    const P = CanvasRenderingContext2D.prototype, names = Object.getOwnPropertyNames(P).filter(k => k !== 'constructor' && typeof Object.getOwnPropertyDescriptor(P, k).value === 'function');
+    for (const [pl, sys] of [['Earth', 'earth'], ['Ceres Station', 'ceres'], ['Eros Old Town', 'eros']]) {
+      st.systemId = sys; st.planet = pl; UI.planet = currentPlanet(); G.mode = 'landed';
+      const p = currentPlanet(), layout = portLayout(p, st), now = portViewNow(p, layout), c = document.createElement('canvas'); c.width = 1280; c.height = 800; const g = c.getContext('2d');
+      out[pl] = 0;
+      for (const hour of [14, 23]) for (const f of [0, 0.5, 1]) {
+        const cam = portCamera(layout, 1280, 800, f * portCamera(layout, 1280, 800, 1e9).max), draw = t => { fake = 1e6 + t; drawPortView(g, 1280, 800, layout, t, hour, now.cast, now.look, cam); };
+        draw(1000); let n = 0; const real = {};
+        for (const k of names) { real[k] = P[k]; P[k] = function (...a) { if (this === g) n++; return real[k].apply(this, a); }; }
+        try { for (let i = 0; i < 30; i++) draw(1000 + i * 1000 / 60); } finally { Object.assign(P, real); }
+        out[pl] = Math.max(out[pl], Math.round(n / 30));
+      }
+    }
+    performance.now = realNow; return out;
+  });
+  await done();
+  const counts = Object.keys(PORT_CEILING).map(k => `${k} ${r[k]}/${PORT_CEILING[k]}`).join(', ');
+  for (const k of Object.keys(PORT_CEILING)) assert.ok(r[k] > 0 && r[k] <= PORT_CEILING[k], `${k}: ${r[k]} canvas calls a frame, over its ceiling of ${PORT_CEILING[k]} (${counts})`);
 });

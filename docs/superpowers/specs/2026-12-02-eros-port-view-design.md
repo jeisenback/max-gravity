@@ -21,7 +21,7 @@ The place is written and approved (`docs/bible/eros-old-town.md`, 2026-11-04). I
 
 ## Non-goals
 
-- **Entering the closed half is not a noticed act.** There is no standing with the trust and no inspectors' rota on the view. The air at Eros arc (`chapter-1.md`) already carries that tension.
+- **Entering the closed half is not a noticed act.** There is no standing with the trust. The inspectors' rota is pinned on the board in the trust's office, as the bible has it (`ports.md`, Eros Old Town), but nothing on the view checks who crosses the line (#1441). The air at Eros arc (`chapter-1.md`) already carries that tension.
 - **No new systems.** The closed half's people use the folk words, offers and scenes the views already have.
 - **No outfitter.** Eros's services are trade, missions and refuel (`js/data.js`). The repair bays are a place for scenes and scenery, not a parts counter.
 - **No new arcs or story beats.** Odile Marchetti (the Dome Pact's auditor) and the arc's people keep the scenes they have, gathered on the view where those scenes happen.

@@ -500,3 +500,29 @@ test('the camera (#1188): a port that fits draws as it always has at any window;
   assert.ok(Math.abs(c1.ox - -(2600 - 1280 / z) * z) < 1e-9, 'clamped at the far end: no blank space past the last room');
   assert.equal(c1.max, 2600 - 1280 / z); assert.equal(c1.min, 0);
 });
+
+// ---------- review minors of Eros's view (#1441) ----------
+const minors = load(['js/util.js', 'js/portview.js'], { Mods: { register() {} }, HULL: { plate: 12 }, G: {}, roomFlat() {} }, ['PORT_LAYOUTS', 'portCamera', 'portSceneWho', 'portGlow', 'portDark', 'G']);
+
+test('a hidden or very short canvas still gives the wide port a positive zoom (#1441)', () => {
+  const eros = minors.PORT_LAYOUTS['Eros Old Town'];
+  for (const [w, h] of [[0, 0], [1280, 0], [1280, 40]]) {
+    const cam = minors.portCamera(eros, w, h, 0);
+    assert.ok(cam.zoom > 0 && Number.isFinite(cam.zoom), `${w}x${h}: zoom ${cam.zoom}`);
+    assert.ok(cam.max >= 0 && cam.max <= eros.width, `${w}x${h}: the pan's far end ${cam.max} within the port`);
+  }
+});
+
+test('a scene naming Hob Strand gathers his figure on Eros\'s view (#1441)', () => {
+  minors.G.state = { portFolk: {}, arcPeople: { hob: 'p-hob' } }; minors.G.patrons = [];
+  assert.ok(minors.portSceneWho({ name: 'Eros Old Town' }, [{ id: 'p-hob', first: 'Hob' }]).includes('e-hob'));
+});
+
+test('the closed half\'s doors glow brightest in the bible\'s night, 21 to 6 (#1441)', () => {
+  const alphas = hour => { const a = []; const ctx = new Proxy({}, { get: (t, k) => (k === 'createRadialGradient' ? () => ({ addColorStop: (s, c) => { if (s === 0) a.push(Number(c.match(/,([\d.]+)\)$/)[1])); } }) : () => {}), set: () => true }); minors.portGlow(ctx, { x0: 0, x1: 1200 }, 100, hour); return a; };
+  for (let hour = 0; hour < 24; hour++) {
+    const a = alphas(hour);
+    assert.ok(a.length > 0, 'some doors glow');
+    assert.ok(a.every(x => x === (minors.portDark(hour) ? 0.5 : 0.3)), `hour ${hour}: ${a[0]}`);
+  }
+});

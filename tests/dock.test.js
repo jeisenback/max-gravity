@@ -372,7 +372,7 @@ test('landing at a port whose inspection opens shows the cutaway at the dock beh
   });
   assert.equal(r.title, 'The Inspector'); assert.equal(r.stage, 'dock');
   assert.ok(r.shown && r.dock && r.dock.page === 'open' && r.dock.choice === null, `the dock's state set (${JSON.stringify(r.dock)})`);
-  assert.deepEqual(r.seen, ['dock'], 'the cutaway at the dock, not the port\'s space');
+  assert.ok(r.seen.length && r.seen.every(x => x === 'dock'), `the cutaway at the dock, not the port's space (${r.seen}; drawn twice on the frame that snaps the camera, #1463)`);
   assert.ok(r.texts.includes('THE IRON ANVIL AT THE DOCK') || r.texts.some(t => / AT THE DOCK$/.test(t)), `the bar names the dock (${r.texts.slice(0, 6)})`);
   assert.ok(r.texts.includes('CLAMPS ON') && r.texts.includes('Mars') && r.texts.some(t => /Dome Pact/.test(t)), 'the port, its owner and the clamps');
   assert.ok(!r.texts.some(t => /IN TRANSIT|In transit/.test(t)), 'nothing says in transit');

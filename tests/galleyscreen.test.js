@@ -27,7 +27,7 @@ test('the galley draws its screen, on at supper and off on a shift, under the le
     window.roomGalleyScreen = (ctx, x, y, on, ...a) => { const m = ctx.getTransform(), p = m.transformPoint(new DOMPoint(x, y)); calls.push({ on, sx: p.x, sy: p.y }); return real(ctx, x, y, on, ...a); };
     window.roomCached = (c, id, r, s, draw) => draw(c, s);  // the galley drawn directly, not from its images (#1123), so the screen is drawn on the game's canvas each frame
     try {
-      const at = block => { let d = 0; t.elapsed = 0; while (shipDay(t.elapsed).block !== block && d++ < 400) t.elapsed += 0.5; calls.length = 0; render(); return calls.slice(); };
+      const at = block => { let d = 0; t.elapsed = 0; while (shipDay(t.elapsed).block !== block && d++ < 400) t.elapsed += 0.5; render(); calls.length = 0; render(); return calls.slice(); };  // a frame first: the one that snaps the camera is drawn twice (#1463)
       const supper = at('supper'), shift = at('shift'), box = G.cutRooms.find(x => x.id === 'galley');
       return { supper, shift, box };
     } finally { window.roomGalleyScreen = real; window.roomCached = kept; }

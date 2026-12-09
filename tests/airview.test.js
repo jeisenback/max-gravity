@@ -22,7 +22,7 @@ const kit = () => {
 };
 
 test("the hold's walls are colder than the berths', and the shell's cache keeps them apart", async () => {
-  const { ev, done } = await open({ scope: 'full' });
+  const { ev, done } = await open({ scope: 'earth-hired' });
   await ev(kit);
   const r = await ev(() => {
     SHELLS.bays.clear(); SHELLS.scale = 0;
@@ -39,7 +39,7 @@ test("the hold's walls are colder than the berths', and the shell's cache keeps 
 });
 
 test('a lit room has its haze, and a room with its lamps off has none', async () => {
-  const { ev, done } = await open({ scope: 'full' });
+  const { ev, done } = await open({ scope: 'earth-hired' });
   await ev(kit);
   const r = await ev(() => {
     const haze = s => spy('roomLightLayer', () => drawIn('galley', s)).filter(a => a[3] === 'haze').length;
@@ -51,11 +51,30 @@ test('a lit room has its haze, and a room with its lamps off has none', async ()
 });
 
 test("the burn view's air holds still under reduced motion", async () => {
-  const { ev, done } = await open({ scope: 'full' });
+  const { ev, done } = await open({ scope: 'earth-hired' });
   await ev(kit);
   const r = await ev(() => ({ held: drawIn('galley', shipS({ time: 10 })) === drawIn('galley', shipS({ time: 40 })), moves: drawIn('galley', shipS({ time: 10, still: false })) !== drawIn('galley', shipS({ time: 40, still: false })) }));
   assert.ok(r.held, 'the same picture at two times');
   assert.ok(r.moves, 'and different without it');
+  await done();
+});
+
+test("the kettle's steam starts at its spout's tip, where the spout is drawn (#1465)", async () => {
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  await ev(kit);
+  const r = await ev(() => {
+    const lay = LAYOUTS.freighter, r = layoutBox(lay, 'galley'), c = document.createElement('canvas'); c.width = 1200; c.height = 400; const g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, -r.x0 * 2 + 20, -r.top * 2 + 20);
+    const part = window.roomPart, cached = window.roomCached, steam = window.roomSteam, at = (m, x, y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f], tips = [], bases = [];
+    window.roomPart = (ctx, path, fill, ...a) => { const n = typeof path === 'string' && path.match(/-?[\d.]+/g); if (fill === '#7d8a98' && n && n.length === 8) { const ys = [1, 3, 5, 7].map(i => +n[i]), i = ys.indexOf(Math.min(...ys)); tips.push(at(ctx.getTransform(), +n[2 * i], ys[i])); } return part(ctx, path, fill, ...a); };
+    window.roomCached = (cc, id, rr, s, draw) => draw(cc, s);
+    window.roomSteam = (ctx, x, y, time, seed, ...a) => { if (seed === 1) bases.push(at(ctx.getTransform(), x, y)); return steam(ctx, x, y, time, seed, ...a); };
+    try { drawRoom(g, 'galley', r, shipS({ still: false })); } finally { window.roomPart = part; window.roomCached = cached; window.roomSteam = steam; }
+    return { tips, bases };
+  });
+  assert.equal(r.tips.length, 1, `the spout found: ${JSON.stringify(r.tips)}`);
+  assert.equal(r.bases.length, 1, 'the kettle steams in cruise');
+  const d = Math.hypot(r.tips[0][0] - r.bases[0][0], r.tips[0][1] - r.bases[0][1]) / 2;
+  assert.ok(d < 1, `the steam ${d.toFixed(2)} units from the spout's tip (${r.tips[0]} against ${r.bases[0]})`);
   await done();
 });
 
@@ -105,6 +124,23 @@ test('the closed half is cold and blue, and its people breathe', async () => {
   assert.equal(r.breath.length, r.heads.length, 'a breath for each of them');
   for (const h of r.heads) assert.ok(r.breath.some(q => { const dx = (q.x - h.x) / r.zoom * h.face, dy = (q.y - h.y) / r.zoom; return dx >= 6 && dx <= 10 && dy >= 1 && dy <= 6; }),
     `${h.id}'s breath starts in front of the mouth, on the side they face, clear of the head (${JSON.stringify(r.breath.map(q => [(q.x - h.x) / r.zoom, (q.y - h.y) / r.zoom]))})`);
+  await done();
+});
+
+test("the closed half's air never dims or tints its people: each one's body the same with the air as without it (#1465)", async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(portKit);
+  const r = await ev(pan => {
+    const bodies = () => {
+      const v = portAt('Eros Old Town', 'eros', 22, pan), there = new Set(v.cast.filter(c => portRoomAt(v.layout, c) === 'closed').map(c => c.who));
+      return v.boxes.filter(b => b.head && there.has(b.head.id)).map(b => { const x = b.head.x, y = b.head.y + (26 + 30) * v.zoom; return v.mean(x - 2, y - 3, x + 2, y + 3); });  // the chest, under the head
+    };
+    const withAir = bodies(), old = PORT_AIR.closed; PORT_AIR.closed = () => {};
+    let without; try { without = bodies(); } finally { PORT_AIR.closed = old; }
+    return { withAir, without };
+  }, EROS_END);
+  assert.ok(r.withAir.length > 0 && r.withAir.length === r.without.length, `people in the closed half: ${r.withAir.length}`);
+  r.withAir.forEach((v, i) => assert.ok(v.every((c, k) => Math.abs(c - r.without[i][k]) <= 2), `person ${i}: ${v.map(Math.round)} with the air, ${r.without[i].map(Math.round)} without`));
   await done();
 });
 

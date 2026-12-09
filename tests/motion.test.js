@@ -197,3 +197,18 @@ test('facing you, the idle layer shows: the glance turns the head and the fidget
   const a = drawPerson(ctx, pose, 0, 0, look), b = drawPerson(ctx, { ...pose, q: { ...pose.q, vglance: 0.2 } }, 0, 0, look);
   assert.ok(b.head.x !== a.head.x, 'the glance moves the head');
 });
+
+test('facing you, an arm\'s side and length come through the rounding whole; only its two angles are rounded (#1453)', () => {
+  for (const name of ['sit', 'work']) {
+    const pose = F.motionApply(`va:${name}`, { name, view: 'front', face: 1, frame: 0 }, 50, 0.3, false), raw = motionViewAt(name, 50, 0.3);
+    assert.ok(pose.va, `${name}: front arms`);
+    pose.va.forEach((arm, i) => { assert.equal(arm[0], raw[i][0], `${name} arm ${i}: side`); assert.equal(arm[3], raw[i][3], `${name} arm ${i}: length`); });
+  }
+});
+
+test('a floating figure casts no shadow on the deck, facing you or side-on, as the shadow-only pass has it (#1456)', () => {
+  const shadows = (view, floating) => { const fills = []; let style = null; const ctx = new Proxy({ getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }, {
+    get: (o, k) => (k in o ? o[k] : k === 'fill' ? () => fills.push(style) : () => {}), set: (o, k, v) => { if (k === 'fillStyle') style = v; return true; } });
+    drawPerson(ctx, { name: 'stand', view, face: 1, frame: 0 }, 0, 0, { color: '#4a7ab0', floating }); return fills.filter(f => /^rgba\(0,0,0,0\.3/.test(f)).length; };
+  for (const view of ['front', 'back', 'side']) { assert.ok(shadows(view, 0) > 0, `${view}: a shadow standing`); assert.equal(shadows(view, 1), 0, `${view}: none floating`); }
+});

@@ -91,7 +91,7 @@ test("the airlock's standby light is off while the lock is lit (nothing else in 
 });
 
 // The ports (portview.js PORT_LIVE): every room but the pad outside has something moving, on its own clock.
-const port = load([...FILES, 'js/portview.js'], { G: {}, Settings: { reduceMotion: false }, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['PORT_LAYOUTS', 'PORT_ROOMS', 'PORT_LIVE', 'PORT_AIR', 'AIR_UP']);
+const portSettings = { reduceMotion: false }, port = load([...FILES, 'js/portview.js'], { G: {}, Settings: portSettings, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['PORT_LAYOUTS', 'PORT_ROOMS', 'PORT_LIVE', 'PORT_AIR', 'AIR_UP', 'portClock']);
 const portRooms = () => {  // the first room of each kind, as drawPortView boxes it
   const out = new Map();
   for (const lay of Object.values(port.PORT_LAYOUTS)) for (const rm of lay.rooms) {
@@ -142,4 +142,42 @@ test("every port's moving things stay inside their room, in every port", () => {
     const open = Object.fromEntries(lay.folk.map(f => [f.key, true]));
     for (const t of [0, 1.1, 2.6]) { const { ctx, calls } = recorder(); port.PORT_LIVE[rm.kind](ctx, r, F, t, open); for (const x of calls.flatMap(xs)) assert.ok(x >= rm.x0 && x <= rm.x1, `${lay.place} ${rm.id} (${rm.kind}): ${x} outside ${rm.x0} to ${rm.x1}`); }
   }
+});
+
+test('every port room draws the same at two times on the held clock, in every port at every pan (#1458)', () => {
+  portSettings.reduceMotion = true;
+  try {
+    for (const lay of Object.values(port.PORT_LAYOUTS)) for (const rm of lay.rooms) {
+      if (!port.PORT_LIVE[rm.kind] && !port.PORT_AIR[rm.kind]) continue;
+      const F = lay.levels[rm.level], q = { r: { x0: rm.x0, x1: rm.x1, top: lay.levels[rm.to !== undefined ? rm.to : rm.level] - 100, floor: F, levels: lay.levels, well: lay.well, bays: rm.bays }, F }, open = Object.fromEntries(lay.folk.map(f => [f.key, true]));
+      assert.equal(liveCalls(rm.kind, q, port.portClock(700), open), liveCalls(rm.kind, q, port.portClock(5300), open), `${lay.place} ${rm.id}`);
+    }
+  } finally { portSettings.reduceMotion = false; }
+  assert.notEqual(port.portClock(700), port.portClock(5300), 'and the clock runs without it');
+});
+
+test("Kaur's live price line is drawn on the wall, as its still board is (#1458)", () => {
+  const q = portRooms().get('kaur'), still = recorder(), live = recorder();
+  port.PORT_ROOMS.kaur(still.ctx, q.r, q.F, 0, {}); port.PORT_LIVE.kaur(live.ctx, q.r, q.F, 0, {});
+  const plate = fills(live.calls)[0];
+  assert.ok(fills(still.calls).includes(plate), `its plate in the still board's tone: ${plate}`);
+});
+
+test("the old docks' light, off, is under the room's dark as the rest of the room is (#1458)", () => {
+  const q = portRooms().get('shutdocks'), still = recorder(); port.PORT_ROOMS.shutdocks(still.ctx, q.r, q.F, 0, {});
+  const dark = fills(still.calls).pop(), offs = TIMES.map(t => { const { ctx, calls } = recorder(); port.PORT_LIVE.shutdocks(ctx, q.r, q.F, t, {}); return fills(calls); }).filter(f => !f.some(c => /232,200,120/.test(c)));
+  assert.ok(offs.length, 'it is off at some time');
+  for (const f of offs) assert.equal(f[f.length - 1], dark, 'the room\'s dark over it');
+});
+
+test("the airlock's standby light sits on the newer unit's face (#1458)", () => {
+  const { ctx, calls } = recorder(); drawRoom(ctx, 'airlock', RR, RS({ time: 0, still: true }));
+  const arcs = calls.filter(c => c[0] === 'arc'), gauges = arcs.filter(c => Math.abs(c[3] - 1.4) < 1e-9).slice(0, 2), x = (gauges[0][1] + gauges[1][1]) / 2, y = gauges[0][2] + 6;
+  assert.ok(Math.abs(gauges[1][1] - gauges[0][1] - 8.6) < 1e-9, 'the panel found by its two gauges');
+  const dots = t => { const r = recorder(); drawRoom(r.ctx, 'airlock', RR, RS({ time: t })); const m = new Map(); r.calls.forEach((c, k) => { if (c[0] === 'arc' && c[3] === 0.8) m.set(`${c[1]},${c[2]}`, r.calls.slice(0, k).reverse().find(d => d[0] === 'fillStyle')[1]); }); return m; };
+  const a = dots(0), b = TIMES.map(dots).find(m => [...a].some(([k, f]) => m.has(k) && m.get(k) !== f)), key = b && [...a.keys()].find(k => b.has(k) && b.get(k) !== a.get(k)), light = key && ['arc', ...key.split(',').map(Number), 0.8];
+  assert.ok(light, 'the standby light drawn');
+  const [, lx, ly, r] = light;
+  assert.ok(lx - r >= x - 9 && lx + r <= x + 9 && ly - r >= y - 12 && ly + r <= y, `at ${lx - x}, ${ly - y} off the panel's centre, within the unit (-9 to 9, -12 to 0)`);
+  for (const [gx, gy] of gauges.map(c => [c[1], c[2]])) assert.ok(Math.hypot(lx - gx, ly - gy) >= 2.8 + 1.6 + r, 'clear of each gauge\'s bezel');
 });

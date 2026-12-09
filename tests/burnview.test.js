@@ -125,7 +125,7 @@ test('the burn view draws for every ship and every turn of the hull without an e
       }
     }
     burn(); const t = G.transit; t.left = t.total * 0.4; t.angle = -Math.PI / 2; t.flipped = false;
-    Settings.reduceMotion = true; drawTransit(W, H); const first = JSON.stringify(G.cutHits); drawTransit(W, H); out.stable = first === JSON.stringify(G.cutHits); out.hits = G.cutHits.length; Settings.reduceMotion = false;  // people held still (#1444: otherwise they breathe between the two draws)
+    const realNow = performance.now; performance.now = () => 5e6; drawTransit(W, H); const first = JSON.stringify(G.cutHits); drawTransit(W, H); out.stable = first === JSON.stringify(G.cutHits); out.hits = G.cutHits.length; performance.now = realNow;  // the clock held, motion on: the same moment twice (#1453)
     out.inside = G.cutHits.every(h => h.x > 0 && h.x < W && h.y > 0 && h.y < H);
     t.angle = 0; drawTransit(W, H); out.midTurn = G.cutHits.length;
     return out;

@@ -308,7 +308,7 @@ const PORT_WORDS = {
   ],
   // Eros Old Town's own people (#1424, ports.md, Eros Old Town, Its people); Hob's are about the plant, never about where the air at Eros arc stands
   'e-keeper': [
-    '"Nobody gets drunk on Eros," {first} says. "You\'d float off the stool. They sit here until they\'re sad enough to go home."',
+    '"The stools have straps," {first} says. "Most nights somebody\'s asleep in one by close."',
     '{first} is polishing a holo frame with a sleeve. In it a crowd from the boom is cheering at something off the edge of the picture. "My grandmother is the one in the hat," {first} says.',
     '{first} sets the glasses down with their lids on, the way Eros does. "The Last Strike was the seam\'s name," {first} says. "The last one. You can see where it ran from the air plant, if you know where to look."',
   ],
@@ -334,7 +334,7 @@ const PORT_WORDS = {
   ],
   'e-doctor': [
     '"I take what you have," {first} says, "and I mean that. Last week it was a tin of coffee and a pair of good boots."',
-    '{first} is setting a mechanic\'s finger in a splint made from a cable tie. "Bones heal slow out here," {first} says. "They don\'t know which way is down."',
+    '{first} is setting a mechanic\'s finger in a splint made from a cable tie. "Bones heal slow out here," {first} says. "Six weeks in that, and then you do the exercises, or you don\'t."',
     '{first} keeps the clinic\'s lamp on after hours, for the closed half. "They come in late," {first} says. "Nobody asks where from."',
   ],
   'e-repairer': [
@@ -343,7 +343,7 @@ const PORT_WORDS = {
     '{first} has a board of parts on the wall, every one labelled in a different hand. "Most of these were somebody\'s," {first} says.',
   ],
   'e-resident': [
-    '{first} is carrying a heater coil wrapped in a coat, the way you would carry a sleeping child. "It\'s warmer behind the doors than it looks," {first} says.',
+    '{first} is carrying a heater coil wrapped in a coat. "It\'s warmer behind the doors than it looks," {first} says.',
     '"The trust counts the lit half," {first} says. "We count ourselves. It comes out about the same."',
     '{first} is chalking a line on a shutter, the last of a long row. "One for every winter," {first} says. "My mother started it."',
   ],
@@ -574,17 +574,15 @@ function portForeRun(g, x0, x1, y0, y1, phase, seed, s = 1) {
 // would be held by nothing (look.md rule 15).
 function portForeBands(layout, cam, w, h) {
   if (!layout.backdrop) return [];
-  const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, zoom = cam.zoom;
-  const oy = cam.wide ? PORT_BAR + (h - PORT_BAR - (bottom - top) * zoom) / 2 - top * zoom : PORT_BAR + 30 * zoom - top * zoom;  // as drawPortView
-  const R = layout.radius, cx0 = layout.width / 2, curve = lv => (layout.curves ? layout.curves[Math.max(0, Math.min(layout.curves.length - 1, Math.round(lv)))] : layout.curve);
-  const lift = Math.max(0, ...layout.rooms.map(rm => curve(rm.level) * ((rm.x0 + rm.x1) / 2 - cx0) ** 2 / (2 * R)));
+  const { top, bottom, oy, sag } = portFrame(layout, cam, h), zoom = cam.zoom;
+  const lift = Math.max(0, ...layout.rooms.map(rm => sag((rm.x0 + rm.x1) / 2, rm.level)));
   const bands = [{ y0: PORT_BAR, y1: oy + (top - 6 - lift) * zoom, flip: false }, { y0: oy + (bottom + 10) * zoom, y1: h, flip: true }];
   return bands.filter(b => b.y1 - b.y0 >= 24);
 }
 // The closed half's glowing doors (#1424): every third door has a heater behind it, from taps the trust hasn't found, brightest at night.
 const portClosedDoors = r => { const out = []; for (let k = 1; k * 130 + 20 < r.x1 - r.x0 - 60; k++) out.push({ x: r.x0 + 40 + k * 130, lit: k % 3 === 1 }); return out; };
 function portGlow(g, r, F, hour) {
-  const night = hour >= 18 || hour < 7;
+  const night = portDark(hour);  // the bible's night at Eros, 21 to 6 (#1441)
   for (const d of portClosedDoors(r)) if (d.lit) portLamp(g, d.x + 13, F - 6, 36, night ? 0.5 : 0.3);
 }
 function portCrater(g, w, h, layout, X, oy, zoom) {
@@ -615,6 +613,8 @@ function portCrater(g, w, h, layout, X, oy, zoom) {
 }
 
 // ---------- the rooms, by kind: each draws inside its box (r, its floor F), its words its own ----------
+// The closed half's old docks under their own dark (#1458: their stuttering light, off, under it too).
+const PORT_SHUT_DARK = 'rgba(2,4,8,0.55)';
 const PORT_ROOMS = {
   well(ctx, r, F) {  // the spoke lift's well through the three levels (#1124): on each landing the car's doors and the call panel, the stair winding up beside them; the arcology's mark over the lobby's doors
     const { levels: L, well } = r, c = well.car;
@@ -766,7 +766,7 @@ const PORT_ROOMS = {
   },
   shutdocks(ctx, r, F) {  // the boom's berths, capped: a long row of collars with nobody at them, their lights off
     for (let x = r.x0 + 30; x < r.x1 - 60; x += 160) { roomPart(ctx, roomRound(x, F - 80, 70, 80, 30), '#2a2e34', { top: 0, side: 2 }); roomFlat(ctx, x + 10, F - 50, 50, 6, '#3a3e44'); erosSign(ctx, x, F - 96, `BERTH ${12 + Math.round((x - r.x0) / 160)}`, '#24262a', '#6a6a64'); }
-    roomFlat(ctx, r.x0, r.top, r.x1 - r.x0, F - r.top, 'rgba(2,4,8,0.55)');
+    roomFlat(ctx, r.x0, r.top, r.x1 - r.x0, F - r.top, PORT_SHUT_DARK);
   },
   tradestalls(ctx, r, F) {  // salvage and repair on cloths and racks at the foot of the drop
     for (const lx of [r.x0 + 60, r.x0 + 200]) portCeiling(ctx, lx, F, 0.3);
@@ -877,7 +877,10 @@ const PORT_LIVE = {
     (r.bays || []).forEach((k, i) => { if (open[k]) roomBlink(ctx, x + 14 + i * (w + 6) + w - 18, F - 46, 1.1, '#6fd08a', time, 8 + i); });
     roomCable(ctx, x + 20, F - 99, r.x1 - 20, F - 99, 7, time, 9);
   },
-  kaur(ctx, r, F, time) { const x = r.x0, n = 412 + [0, 1, 0, -1, -2, -1][Math.floor(time / 6) % 6]; roomFlat(ctx, x + 44, F - 80, 92, 12, '#101820'); portBoardText(ctx, x + 46, F - 71, `ICE /T  ${n}`, '#e0a040'); },
+  kaur(ctx, r, F, time) {  // the board's top line, on the wall as the still board is (#1458)
+    const x = r.x0, n = 412 + [0, 1, 0, -1, -2, -1][Math.floor(time / 6) % 6];
+    roomOnWall(ctx, x + 80, F - 70, () => { roomFlat(ctx, x + 44, F - 80, 92, 12, '#101820'); portBoardText(ctx, x + 46, F - 71, `ICE /T  ${n}`, '#e0a040'); });
+  },
   guild(ctx, r, F, time) { roomScreen(ctx, r.x0 + 118, F - 46, 20, 12, 'status', time); },
   warren(ctx, r, F, time) {
     const sh = r.x1 - 80, cx = r.x0 + 160;
@@ -888,7 +891,9 @@ const PORT_LIVE = {
   trust(ctx, r, F, time) { roomScreen(ctx, r.x0 + 184, F - 52, 22, 13, 'plot', time); },
   shutdocks(ctx, r, F, time) {  // dead: one berth's light stutters, two short flickers in a long dark
     const p = roomPhase(time, 13, 7), on = (p > 0.77 && p < 0.85) || p > 0.925;  // each spell over half a second
-    roomDot(ctx, r.x0 + 30 + 160 * 3 + 35, F - 86, 2, on ? 'rgba(232,200,120,0.9)' : '#2a2a26');
+    const lx = r.x0 + 30 + 160 * 3 + 35;
+    roomDot(ctx, lx, F - 86, 2, on ? 'rgba(232,200,120,0.9)' : '#2a2a26');
+    if (!on) roomDot(ctx, lx, F - 86, 2, PORT_SHUT_DARK);  // off, under the room's dark as the rest of it (#1458)
   },
   tradestalls(ctx, r, F, time) {  // a work lamp on its cable, swaying
     const a = Math.sin(time * 2 * Math.PI / 6.5) * 0.08, px = r.x0 + 150, ex = px + Math.sin(a) * 28, ey = F - 100 + Math.cos(a) * 28;
@@ -961,7 +966,7 @@ const PORT_BAR = 30;
 const PORT_FIT_MAX = 1000, PORT_ZOOM_MIN = 1.4, PORT_PAN_STEP = 120;  // 1.4: about the Ring's own scale in a 1280 px view
 const PORT_PAN_KEYS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 function portCamera(layout, w, h, pan = 0) {
-  const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, high = (h - PORT_BAR - 40) / (bottom - top + 40);
+  const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, high = Math.max(40, h - PORT_BAR - 40) / (bottom - top + 40);  // 40: a hidden or short canvas keeps a zoom above 0 (#1441)
   const fit = Math.min(w / layout.width, high);
   if (layout.width <= PORT_FIT_MAX) return { zoom: fit, ox: (w - layout.width * fit) / 2, wide: false, min: 0, max: 0 };
   const zoom = Math.min(high, Math.max(fit, PORT_ZOOM_MIN));
@@ -969,11 +974,20 @@ function portCamera(layout, w, h, pan = 0) {
   const max = layout.width - w / zoom, at = Math.max(0, Math.min(max, pan));
   return { zoom, ox: (0 - at) * zoom, wide: true, min: 0, max };  // 0 - at: no -0 at the near end
 }
+// The clock what moves in a port's rooms runs on, in seconds, as the burn view's: held under reduced motion (#1446, #1458).
+const portClock = time => (Settings.reduceMotion ? 0 : time / 1000);
+// A port's frame drawn by cam at height h: its top and bottom in world units, where its world y 0 is on screen (oy; a wide port centred in the
+// frame, #1424), and how far a level sags at x (sag; `curves`: each level's own, a ring's against a flat floor, #1256). drawPortView's and the
+// near frame's (portForeBands), so the two cannot drift apart (#1463).
+function portFrame(layout, cam, h) {
+  const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, zoom = cam.zoom, R = layout.radius, cx0 = layout.width / 2;
+  const oy = cam.wide ? PORT_BAR + (h - PORT_BAR - (bottom - top) * zoom) / 2 - top * zoom : PORT_BAR + 30 * zoom - top * zoom;
+  const curveAt = lv => (layout.curves ? layout.curves[Math.max(0, Math.min(layout.curves.length - 1, Math.round(lv)))] : layout.curve);
+  return { top, bottom, oy, sag: (x, lv = 0) => curveAt(lv) * (x - cx0) * (x - cx0) / (2 * R) };
+}
 function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => ({}), cam = portCamera(layout, w, h, 0)) {
-  const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, R = layout.radius, cx0 = layout.width / 2;
-  const zoom = cam.zoom, ox = cam.ox, oy = cam.wide ? PORT_BAR + (h - PORT_BAR - (bottom - top) * zoom) / 2 - top * zoom : PORT_BAR + 30 * zoom - top * zoom;  // a wide port centred in the frame (#1424)
-  const curveAt = lv => (layout.curves ? layout.curves[Math.max(0, Math.min(layout.curves.length - 1, Math.round(lv)))] : layout.curve);  // `curves`: each level's own, a ring's against a flat floor (#1256)
-  const sag = (x, lv = 0) => curveAt(lv) * (x - cx0) * (x - cx0) / (2 * R), X = x => ox + x * zoom, turn = Settings.reduceMotion ? 0.5 : (time / 40000) % 1;
+  const { top, bottom, oy, sag } = portFrame(layout, cam, h), zoom = cam.zoom, ox = cam.ox;
+  const X = x => ox + x * zoom, turn = Settings.reduceMotion ? 0.5 : (time / 40000) % 1;
   g.fillStyle = '#02050b'; g.fillRect(0, 0, w, h);
   for (let k = 0; k < 90; k++) { const x = (((Math.sin(k * 12.9898) * 0.5 + 0.5) * w + ox * DEPTH.far) % w + w) % w, y = PORT_BAR + (Math.sin(k * 78.233) * 0.5 + 0.5) * (h - PORT_BAR); g.fillStyle = `rgba(220,230,240,${0.25 + (k % 3) * 0.2})`; g.fillRect(x, y, 1.4, 1.4); }
   if (layout.backdrop === 'rock') portRock(g, w, h, ox * DEPTH.mid);  // Eros: the town dug into the rock, no sky (#1424)
@@ -1009,9 +1023,9 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
     roomIn([r], () => {
       if (still) g.drawImage(still, r.x0, r.top, r.x1 - r.x0, F - r.top + HULL.plate);  // its still picture (portRoomImage), under its turn
       else { portCeilingInto = []; roomShell(g, r, ROOM_WEAR[layout.place], layout.place, portCold(rm, layout.place)); PORT_ROOMS[rm.kind](g, r, F, time / 1000, open); lamps = portCeilingInto; portCeilingInto = null; }
-      if (PORT_LIVE[rm.kind]) PORT_LIVE[rm.kind](g, r, F, Settings.reduceMotion ? 0 : time / 1000, open);  // and what moves in it, on the rooms' own clock in seconds, as the burn view's; held under reduced motion (#1446)
+      if (PORT_LIVE[rm.kind]) PORT_LIVE[rm.kind](g, r, F, portClock(time), open);  // and what moves in it, on the rooms' own clock (portClock)
       const L = portRoomLight(g, rm, r, F, hour, still ? still.lamps : lamps, time / 1000);  // its ceiling lamps light it (#1445)
-      const air = Settings.reduceMotion ? 0 : time / 1000, up = AIR_UP[layout.place] !== undefined ? AIR_UP[layout.place] : 1;  // its air (#1449), on the held clock
+      const air = portClock(time), up = AIR_UP[layout.place] !== undefined ? AIR_UP[layout.place] : 1;  // its air (#1449), on the held clock
       if (L && !rm.dark) (still ? still.lamps : lamps).forEach(([x], i) => roomMotes(g, x, F - 100, F, air, hash(rm.id) + i, L.pool, Math.min(1, L.k)));
       if (PORT_AIR[rm.kind]) PORT_AIR[rm.kind](g, r, F, air, up);
       const here = cast.filter(c => portRoomAt(layout, c) === rm.id);
@@ -1085,7 +1099,8 @@ function portAshore(st, patrons) {
 }
 // The scene's people as the view knows them: one of the port's own by their key, a patron of the bar, or one of the crew by id.
 function portSceneWho(planet, people) {
-  const folk = Object.fromEntries(Object.entries(((G.state.portFolk || {})[planet.name]) || {}).map(([k, id]) => [id, k]));
+  const folk = Object.fromEntries(Object.entries(((G.state.portFolk || {})[planet.name]) || {}).map(([k, id]) => [id, k])), arcs = G.state.arcPeople || {};
+  for (const f of (PORT_LAYOUTS[planet.name] || { folk: [] }).folk) if (f.arc && arcs[f.arc]) folk[arcs[f.arc]] = f.key;  // an arc's person who lives here, by the arc's record (Hob Strand, #1441)
   return people.flatMap(p => { const pat = (G.patrons || []).find(x => x.p === p || (p.id && x.p.id === p.id)); return [folk[p.id], p.id, pat ? patronKey(pat) : `patron:${p.id || p.first}`]; }).filter(Boolean);
 }
 function portViewNow(planet, layout) {
@@ -1193,6 +1208,8 @@ Mods.register({
   id: 'portview', name: 'The port view', builtin: true,
   init(M) {
     M.on('landed', planet => { G.portHour = portLayout(planet) ? arrivalHour(planet, G.state.day) : null; G.portWalkers = null; G.portPan = null; G.state.portArrived = G.state.day; if (G.portHour !== null) G.speed = G.speedBefore = 1; });  // each landing's clock starts at normal speed, as a burn does  // everyone in place as the view opens; the day of the visit, for what is once a visit
+    M.on('onStation', () => { G.portPan = null; });  // a site fires no 'landed': no wide port's pan left to take its keys (#1441)
+    if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (G.portPan) portPanTo(G.portPan.to); });  // a wider window, a nearer far end (#1441)
     M.on('newDay', () => { if (G.portHour !== null) G.portHour = PORT_MORNING; G.portWalkers = null; portOffersLapse(); });  // a night passed in port; the day's offers lapse (#1192)
     // A click on a room with a page opens it, as its entry on the rail does, and only when the rail would (a shut entry stays shut); the pointer shows where.
     // A click on one of the port's own people opens their word for the day (#1103), before the room they stand in.

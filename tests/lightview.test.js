@@ -86,6 +86,62 @@ test('the light map is kept as images: a second frame makes none (#1445)', async
   await done();
 });
 
+test('every view\'s frame fits in the light cache, so a second frame builds no layer: each port by day and night at its pans, and the burn view (#1456)', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  const r = await ev(() => {
+    startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+    const st = G.state; st.story.next = 1e9; st.tutorial = null; let made = 0; const set = ROOM_LIGHTS.set.bind(ROOM_LIGHTS); ROOM_LIGHTS.set = (k, v) => { made++; return set(k, v); };
+    const frames = {}, twice = (name, draw) => { ROOM_LIGHTS.clear(); made = 0; draw(); const a = made; draw(); frames[name] = [a, made - a]; };
+    for (const [planet, sys] of [['Earth', 'earth'], ['Ceres Station', 'ceres'], ['Eros Old Town', 'eros']]) {
+      st.systemId = sys; st.planet = planet; UI.planet = currentPlanet(); G.mode = 'landed';
+      const p = currentPlanet(), layout = portLayout(p, st), now = portViewNow(p, layout), g = document.createElement('canvas').getContext('2d'); g.canvas.width = 1280; g.canvas.height = 800;
+      for (const hour of [14, 23]) for (const pan of [0, 0.5, 1].map(f => f * Math.max(0, layout.width - 1280 / 1.4))) twice(`${planet} ${hour}h ${Math.round(pan)}`, () => drawPortView(g, 1280, 800, layout, 1000, hour, now.cast, now.look, portCamera(layout, 1280, 800, pan)));
+    }
+    st.systemId = 'earth'; st.planet = 'Earth'; UI.planet = currentPlanet(); sail(); while (G.dialog) finishEvent(); tryBurn(); enterTransit(); const t = G.transit; t.times = []; t.event = null; G.dialog = null;
+    t.lifeOffered = { before: true, m1: true, m2: true, m3: true, after: true }; t.left = t.total * 0.7;
+    twice('burn', render);
+    return { frames, max: ROOM_LIGHTS_MAX };
+  });
+  for (const [k, [a, b]] of Object.entries(r.frames)) {
+    assert.ok(a > 0 && a <= r.max, `${k}: a frame builds ${a} layers, within the ${r.max} kept`);
+    assert.equal(b, 0, `${k}: and the next frame builds none`);
+  }
+  await done();
+});
+
+test('the light reaches a room\'s edge pixels: copied on whole pixels under an exact clip, an edge pixel is lit as much as it is inside (#1456)', async () => {
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  const r = await ev(() => {
+    const lay = LAYOUTS.freighter, r = layoutBox(lay, 'galley'), out = [];
+    for (const K of [1.17, 1.6]) for (const off of [0, 0.3, 0.5, 0.7]) {
+      const W = Math.ceil((r.x1 - r.x0) * K) + 8, H = Math.ceil((r.floor - r.top) * K) + 8, c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, W, H);
+      g.setTransform(K, 0, 0, K, -r.x0 * K + 4 + off, -r.top * K + 4 + off);
+      drawPhaseLight(g, r, { burn: 0, cruise: 1, flip: 0 }, 3, 1, false, null, roomLamps('galley', r), { bare: true });
+      const d = g.getImageData(0, 0, W, H).data, at = (x, y) => d[(y * W + x) * 4], L = 4 + off, R = (r.x1 - r.x0) * K + 4 + off, T = 4 + off, B = (r.floor - r.top) * K + 4 + off, y = Math.round(H / 2), x = Math.round(W / 2);
+      const li = Math.floor(L), ri = Math.floor(R), ti = Math.floor(T), bi = Math.floor(B);
+      const edge = (v, inner, cover) => ({ v, want: 128 * (1 - cover) + inner * cover });
+      out.push({ K, off, edges: [edge(at(li, y), at(li + 1, y), li + 1 - L), edge(at(ri, y), at(ri - 1, y), R - ri), edge(at(x, ti), at(x, ti + 1), ti + 1 - T), edge(at(x, bi), at(x, bi - 1), B - bi)] });
+    }
+    return out;
+  });
+  for (const { K, off, edges } of r) for (const [i, e] of edges.entries()) assert.ok(Math.abs(e.v - e.want) < 16, `at ${K}x, ${off} px off, edge ${['left', 'right', 'top', 'bottom'][i]}: ${e.v}, not ${Math.round(e.want)}`);
+  await done();
+});
+
+test("a room's haze is kept by what draws it alone: the props' shadows and the dark's floor do not build it again (#1465)", async () => {
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  const r = await ev(() => {
+    const lay = LAYOUTS.freighter, r = layoutBox(lay, 'galley'), L = roomLight(r, { burn: 0, cruise: 1, flip: 0 }, 0, false, roomLamps('galley', r));
+    const a = roomLightLayer(r, L, 2, 'haze', [], 0), b = roomLightLayer(r, L, 2, 'haze', [{ x0: r.x0 + 20, x1: r.x0 + 60, h: 30 }], 0.4);
+    const c = roomLightLayer(r, { ...L, k: L.k / 2 }, 2, 'haze', [], 0);
+    return { same: a === b, other: a !== c };
+  });
+  assert.ok(r.same, 'the same image with other casters and floor');
+  assert.ok(r.other, 'and another at another strength');
+  await done();
+});
+
 test('the damage flicker puts a room\'s lamps out but not the light on the people in it (#1445)', async () => {
   const { ev, done } = await open({ scope: 'earth-hired' });
   await ev(kit);

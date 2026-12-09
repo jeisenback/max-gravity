@@ -384,9 +384,13 @@ function roomCut(ctx, x0, x1, F) {
 // grime low and in the corners, the floor worn where feet go, boot scuffs at the wall's foot, stains down from the cable run, paint lifting at
 // the seams. Low in contrast, so the walls stay quieter than the props and people (rule 10).
 const ROOM_WEAR = { ship: 0.6, 'Lagos Ring': 0.3, 'Ceres Station': 0.6, 'Eros Old Town': 1 };
+// The most the grime darkens the back wall where it stacks, in its lower corners over the low band (#1460, rule 12: never black); and how wide the
+// floor's dark is along the side walls' foot.
+const ROOM_GRIME_MAX = 0.65, ROOM_FLOOR_EDGE = 14;
 // How cold each room's walls are (#1449, look.md rule 16), 0 to 1, by room id on the ship (ship: the rest) and by place in the ports (closed:
 // Eros's closed half). And how strongly steam rises in each place's gravity (AIR_UP), 1 on the ship in cruise and the Ring's spin, near 0
-// where there is almost none. Approved over the mockup, 2026-12-06.
+// where there is almost none. Approved over the mockup, 2026-12-06. Its keys are of three kinds (ship room ids, port places, and 'ship' and
+// 'closed'), kept apart because no room or place takes another kind's name (tests/air.test.js, #1465).
 const ROOM_COLD = { ship: 0.2, hold: 0.7, airlock: 0.7, engine: 0.3, 'Lagos Ring': 0.1, 'Ceres Station': 0.4, 'Eros Old Town': 0.4, closed: 1 };
 const AIR_UP = { ship: 1, 'Lagos Ring': 1, 'Ceres Station': 0.15, 'Eros Old Town': 0.1 };
 function roomRandom(seed) {  // a small seeded random (mulberry32), 0 to 1
@@ -402,29 +406,43 @@ function roomWear(ctx, bay, e, bx0, by0, bx1, by1, half, wear, seed) {
     if (R() < 0.3) { const y = wallTop + 8 + R() * (by1 - wallTop - 24); ctx.fillStyle = 'rgba(30,52,76,0.8)'; ctx.fillRect(a, y, b - a, 0.7); }
   }
   // rivets along the seams
-  ctx.fillStyle = 'rgba(110,140,170,0.55)';
-  for (const sx of seams) for (let y = wallTop + 4; y < by1 - 2; y += 7) { ctx.beginPath(); ctx.arc(sx + 1.6, y, 0.55, 0, Math.PI * 2); ctx.fill(); }
-  for (const y of [wallTop, F - 46]) for (let x = bx0 + 4; x < bx1 - 2; x += 7) { ctx.beginPath(); ctx.arc(x, y + 1.6, 0.55, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = 'rgba(110,140,170,0.55)'; ctx.beginPath();  // one path for them all (#1460), none past the wall's edge in a narrow bay
+  const rivet = (x, y) => { ctx.moveTo(x + 0.55, y); ctx.arc(x, y, 0.55, 0, Math.PI * 2); };
+  for (const sx of seams) if (sx + 2.15 <= bx1) for (let y = wallTop + 4; y < by1 - 2; y += 7) rivet(sx + 1.6, y);
+  for (const y of [wallTop, F - 46]) for (let x = bx0 + 4; x < bx1 - 2; x += 7) rivet(x, y + 1.6);
+  ctx.fill();
   if (wear <= 0) return;
   // grime: low on the back wall, in its corners
   let g = ctx.createLinearGradient(0, by1, 0, by1 - 40); g.addColorStop(0, `rgba(0,0,0,${0.6 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(bx0, by1 - 40, W, 40);
-  for (const [cx, cy] of [[bx0, by1], [bx1, by1], [bx0, wallTop], [bx1, wallTop]]) { g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 30); g.addColorStop(0, `rgba(0,0,0,${0.5 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.save(); ctx.beginPath(); ctx.rect(bx0, by0, W, by1 - by0); ctx.clip(); ctx.fillRect(cx - 30, cy - 30, 60, 60); ctx.restore(); }
-  // the side walls' foot
-  for (const [fx, bx] of [[x0, bx0], [x1, bx1]]) { ctx.save(); ctx.beginPath(); ctx.moveTo(fx, top); ctx.lineTo(bx, by0); ctx.lineTo(bx, by1); ctx.lineTo(fx, F); ctx.closePath(); ctx.clip(); g = ctx.createLinearGradient(0, F, 0, F - 40); g.addColorStop(0, `rgba(0,0,0,${0.4 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(Math.min(fx, bx), F - 40, Math.abs(bx - fx), 40); ctx.restore(); }
-  // the floor: dark along the wall's foot, scuffs worn light in the lane
+  const low = Math.min(0.5 * wear, 1 - (1 - ROOM_GRIME_MAX) / (1 - 0.6 * wear));  // the lower corners, over the band, no darker than ROOM_GRIME_MAX (#1460)
+  for (const [cx, cy] of [[bx0, by1], [bx1, by1], [bx0, wallTop], [bx1, wallTop]]) { g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 30); g.addColorStop(0, `rgba(0,0,0,${cy === by1 ? low : 0.5 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.save(); ctx.beginPath(); ctx.rect(bx0, by0, W, by1 - by0); ctx.clip(); ctx.fillRect(cx - 30, cy - 30, 60, 60); ctx.restore(); }
+  // the side walls' foot, along its slope to the back wall (#1460): the band drawn under a shear that lays its bottom on the foot
+  for (const [fx, bx] of [[x0, bx0], [x1, bx1]]) {
+    const k = (by1 - F) / (bx - fx);
+    ctx.save(); ctx.beginPath(); ctx.moveTo(fx, top); ctx.lineTo(bx, by0); ctx.lineTo(bx, by1); ctx.lineTo(fx, F); ctx.closePath(); ctx.clip();
+    ctx.transform(1, k, 0, 1, 0, -k * fx); g = ctx.createLinearGradient(0, F, 0, F - 40); g.addColorStop(0, `rgba(0,0,0,${0.4 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(Math.min(fx, bx), F - 40, Math.abs(bx - fx), 40); ctx.restore();
+  }
+  // the floor: dark along the walls' foot, scuffs worn light in a lane across it (#1460)
   ctx.save(); ctx.beginPath(); ctx.moveTo(x0, F); ctx.lineTo(x1, F); ctx.lineTo(bx1, by1); ctx.lineTo(bx0, by1); ctx.closePath(); ctx.clip();
   g = ctx.createLinearGradient(0, by1, 0, by1 + (F - by1) * 0.5); g.addColorStop(0, `rgba(0,0,0,${0.45 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x0, by1, x1 - x0, F - by1);
+  for (const [fx, bx, dir] of [[x0, bx0, 1], [x1, bx1, -1]]) {  // and along the side walls' foot (#1460): a band the width of ROOM_FLOOR_EDGE, square to the edge
+    const ex = bx - fx, ey = by1 - F, n = Math.hypot(ex, ey), nx = (dir * -ey) / n, ny = (dir * ex) / n;
+    g = ctx.createLinearGradient(fx, F, fx + nx * ROOM_FLOOR_EDGE, F + ny * ROOM_FLOOR_EDGE); g.addColorStop(0, `rgba(0,0,0,${0.45 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(x0, by1, x1 - x0, F - by1);
+  }
   const nS = Math.round(3 + 9 * wear);
-  for (let k = 0; k < nS; k++) { const y = by1 + (F - by1) * (0.35 + 0.55 * R()), x = x0 + (x1 - x0) * (0.15 + 0.7 * R()), w = 8 + R() * 26; ctx.fillStyle = `rgba(170,190,210,${0.08 + 0.08 * R()})`; ctx.beginPath(); ctx.ellipse(x, y, w, 0.6 + R() * 0.8, (R() - 0.5) * 0.1, 0, Math.PI * 2); ctx.fill(); }
+  for (let k = 0; k < nS; k++) { const y = by1 + (F - by1) * (0.5 + 0.13 * (R() + R())), x = x0 + (x1 - x0) * (0.12 + 0.76 * R()), w = 8 + R() * 26; ctx.fillStyle = `rgba(170,190,210,${0.08 + 0.08 * R()})`; ctx.beginPath(); ctx.ellipse(x, y, w, 0.6 + R() * 0.8, (R() - 0.5) * 0.1, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
   // boot-height scuffs on the back wall
   for (let k = 0; k < Math.round(5 * wear); k++) { const x = bx0 + W * (0.1 + 0.8 * R()), y = by1 - 3 - R() * 8; ctx.fillStyle = `rgba(0,0,0,${0.2 + 0.15 * R()})`; ctx.fillRect(x, y, 3 + R() * 6, 0.7); }
-  // stains down from the cable run
+  // stains down from the seam under the top of the wall, where it leaks (#1460: the ports have no cable run)
   const nT = R() < wear ? 1 + (R() < wear * 0.6 ? 1 : 0) : 0;
-  for (let k = 0; k < nT; k++) { const x = bx0 + W * (0.1 + 0.8 * R()), y = by0 + 9, l = 16 + R() * 30, w = 2 + R() * 4; g = ctx.createLinearGradient(0, y, 0, y + l); g.addColorStop(0, `rgba(80,56,30,${0.7 * wear})`); g.addColorStop(1, 'rgba(70,50,28,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w * 0.7, y + l); ctx.lineTo(x + w * 0.4, y + l); ctx.closePath(); ctx.fill(); }
+  for (let k = 0; k < nT; k++) { const x = bx0 + W * (0.1 + 0.8 * R()), y = wallTop, l = 16 + R() * 30, w = 2 + R() * 4; g = ctx.createLinearGradient(0, y, 0, y + l); g.addColorStop(0, `rgba(80,56,30,${0.7 * wear})`); g.addColorStop(1, 'rgba(70,50,28,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w * 0.7, y + l); ctx.lineTo(x + w * 0.4, y + l); ctx.closePath(); ctx.fill(); }
   // peeling paint at the seams
   for (let k = 0; k < Math.round(5 * wear); k++) {
-    const sx = seams[1 + Math.floor(R() * (seams.length - 2))] + (R() < 0.5 ? -1 : 1) * (1 + R() * 3), y = wallTop + 6 + R() * (by1 - wallTop - 14), s = 1.5 + R() * 3;
+    const at = seams[1 + Math.floor(R() * (seams.length - 2))] + (R() < 0.5 ? -1 : 1) * (1 + R() * 3), y = wallTop + 6 + R() * (by1 - wallTop - 14), s = 1.5 + R() * 3;
+    const sx = Math.max(bx0 + 0.2 * s, Math.min(bx1 - s, at));  // on the wall, in a narrow bay too (#1460)
     ctx.fillStyle = 'rgba(120,132,144,0.5)'; ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx + s, y + s * 0.3); ctx.lineTo(sx + s * 0.8, y + s); ctx.lineTo(sx - s * 0.2, y + s * 0.8); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(sx - s * 0.2, y + s * 0.8, s, 0.5);
   }
@@ -463,14 +481,14 @@ function roomMotes(ctx, x, top, floor, time, seed, col, k) {
   }
 }
 // Steam off a hot source at x, y (#1449): n puffs, each rising, swelling and fading over a few seconds. up is how strong "up" is where it is
-// (AIR_UP): at 1 it rises, near 0 it creeps up and spreads in a slow ball.
-function roomSteam(ctx, x, y, time, seed, up, n = 4, size = 1) {
+// (AIR_UP): at 1 it rises, near 0 it creeps up and spreads in a slow ball. k: how strong it is, 0 to 1 (the galley's with the cruise, #1465).
+function roomSteam(ctx, x, y, time, seed, up, n = 4, size = 1, k = 1) {
   const R = roomRandom(seed * 104729 + 7);
   for (let i = 0; i < n; i++) {
     const per = 2.6 + R() * 1.2, ang = R() * Math.PI * 2, p = (((time + i * per / n + seed) / per) % 1 + 1) % 1;
     const rise = (6 + 34 * up) * p * size, spread = (1 - up) * 14 * p * size;
     const px = x + Math.sin(time * 0.9 + i * 1.7) * 3 * p * size + Math.cos(ang) * spread, py = y - rise + Math.sin(ang) * spread * 0.6;
-    const rad = (2 + 7 * p) * size * (1 + (1 - up) * 0.6), a = 0.42 * (1 - p) * Math.min(1, p * 6);
+    const rad = (2 + 7 * p) * size * (1 + (1 - up) * 0.6), a = 0.42 * k * (1 - p) * Math.min(1, p * 6);
     const g = ctx.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, `rgba(225,232,240,${a})`); g.addColorStop(1, 'rgba(225,232,240,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
   }
@@ -1086,6 +1104,8 @@ function roomMessTableIn(ctx, r, s) {
   for (const f of [0.3, 0.45]) roomPart(ctx, roomRound(tx + tw * f - 1, F - 34.4, 10, 2.4, 1.1), '#aaa395', { top: 0 });
   roomDot(ctx, tx + tw * 0.45 + 3.5, F - 35, 1.6, '#8e4a3c');
   roomMug(ctx, tx + tw * 0.75, F - 34, w);
+  const mug = galleyAirAt(r, s).mug;  // its steam with it, in front of whoever sits behind it (#1465), fading with the cruise
+  if (mug && w.cruise > 0.05) roomSteam(ctx, mug[0], mug[1], s.still ? 0 : s.time, 2, AIR_UP.ship, 3, 0.6, w.cruise);
   for (const c of galleyClutter(s.age)) if (c.where === 'table') roomAtDepth(ctx, X(c.x), F - 32, 0.2, () => galleyThing(ctx, X(c.x), F - 32, c.kind));  // and on the table, between the places (#935)
   if (w.burn > 0.5) { ctx.strokeStyle = 'rgba(140,170,200,0.5)'; ctx.lineWidth = 0.8; for (const x of rings) roomSeg(ctx, [[x, F - 23], [x + 5, F]]); }
 }
@@ -2245,7 +2265,7 @@ function roomAirlock(ctx, r, s = {}) {
     for (const gx of [x - 4.3, x + 4.3]) roomGauge(ctx, gx, y - 6, 2.8, 0.62);
     roomPart(ctx, roomRound(x - 3.5, y - 23, 7, 7, 2), '#263a50', { top: 0.5, under: 0.8 });  // the cycle lamp, its lens dark while the lock is idle
     roomDot(ctx, x, y - 19.5, 2, s.lock && s.lock.lit ? LOCK_LIT : LOCK_LAMP);
-    if (!(s.lock && s.lock.lit)) roomLive(ctx, s, (ctx, s) => roomBlink(ctx, x + 6, y - 16, 0.8, '#4f8ab0', s.time, 3, '#1e2e3c'));  // the panel's standby light, while the lock is idle (#1446)
+    if (!(s.lock && s.lock.lit)) roomLive(ctx, s, (ctx, s) => roomBlink(ctx, x, y - 10.3, 0.8, '#4f8ab0', s.time, 3, '#1e2e3c'));  // the panel's standby light, while the lock is idle (#1446), on the newer unit between its gauges (#1458)
     ctx.strokeStyle = roomTint('#56626e'); ctx.lineWidth = 0.5; roomSeg(ctx, [[x - 2, y - 19.5], [x + 2, y - 19.5]]);
     roomFlat(ctx, x - 1, y + 3, 2, 10, '#141c24');  // the lever's slot, the lever, its printed guard with its layers and its tag
     roomPart(ctx, roomRound(x - 3, y + 3, 6, 3.5, 1), '#5e666e', { top: 0.5 });
@@ -2535,7 +2555,7 @@ const SHIP_ALARM = { pool: [255, 46, 36], dark: [26, 3, 4], lamp: [255, 50, 40] 
 // The ship reacts to what is happening to it (#1450, look.md rule 17), as approved over the mockup 2026-12-07: the alarm rises over RISE real
 // seconds from the fight's opening, a hit shakes for SHAKE_S and drops dust for DUST_S, and the lights sit as low as DIM_FLOOR of their strength
 // on the most lopsided power split.
-const SHIP_ALERT = { RISE: 1, SHAKE_S: 0.45, DUST_S: 1.4, DIM_FLOOR: 0.5 };
+const SHIP_ALERT = { RISE: 1, SHAKE_S: 0.45, DUST_S: 1.4, DIM_FLOOR: 0.5, FRAME: 1 / 60 };  // FRAME: hits closer than this are one frame's (shipHitAdd)
 // What the burn view shows of the fight and the last hit at the real time now (seconds): { alarm (0 to 1), dim (0 to 1), shake (world units),
 // dust (the seconds since the hit while it falls, else null) }. radar: the open fight's scene ({ s, opened }) or null; hit: G.hullHit
 // ({ at, size }) or null; still: reduced motion (no shake, no dust, the alarm up at once). A scene with no opening kept is fully up.
@@ -2549,6 +2569,12 @@ function shipAlert(radar, hit, now, still) {
 }
 // A step's hits on our ship (radarTook's events) as the shake's hit (#1450): { at: now, size } or null. Every enemy hit that did damage counts,
 // whatever part she aimed at, and her torpedoes that land; size is the step's damage against our maximum armour, a quarter of it a full shake.
+// A new hit on top of the last (#1467): hits less than a frame apart (several steps run in one frame at speed) add their sizes, capped at 1; else
+// the new one alone, and with none the last kept.
+function shipHitAdd(last, hit) {
+  if (!hit) return last;
+  return last && hit.at - last.at < SHIP_ALERT.FRAME ? { at: hit.at, size: Math.min(1, last.size + hit.size) } : hit;
+}
 function shipHitOf(took, maxArmor, now) {
   const dmg = took.filter(e => e.who === 'foe' && e.dmg > 0).reduce((a, e) => a + e.dmg, 0);
   return dmg > 0 ? { at: now, size: Math.min(1, dmg / Math.max(1, maxArmor) * 4) } : null;
@@ -2630,25 +2656,32 @@ function roomLightGrid(r, L, casters) {
 const ROOM_LIGHT_LOOK = { dark: 1.35, soft: 0.9, core: 0.25, cap: 0.88 };
 // The dark's alpha as drawn from the map's (roomLightAt) dark d at the night (0 to 1): deepened by ROOM_LIGHT_LOOK.dark, held under its cap (a
 // little lower by day, so the night is still the darker, #932), and no lighter than floor.
+// The night a light was made at, recovered from the depth of its ends (roomLight), held to 0..1: the fight's dim deepens the ends too, and must
+// not lift the dark past its cap (#1467).
+const roomNightOf = L => Math.max(0, Math.min(1, (L.ends - 0.38) / 0.24));
 const roomDarkAlpha = (d, floor, night) => Math.max(floor, Math.min(ROOM_LIGHT_LOOK.cap - 0.08 * (1 - night), d * ROOM_LIGHT_LOOK.dark));
 // The light map drawn once per room, light (roomLight) and scale into an offscreen canvas at the screen's pixels, and then as an image a frame
 // (#932, #1445): four layers, the dark, the lamps' light, its core and the lit air under each lamp (#1449), so the flip's pulse dims the light
 // and not the dark. The light's
 // inputs are rounded (roomLightStep), so a fade or a ramp reuses a few images rather than making one a frame. The grid (roomLightGrid) is kept
 // too, shared by the three. floor: the least the dark goes to (a port's closed quarter).
-const ROOM_LIGHTS = new Map(), ROOM_GRIDS = new Map();
+// The light layers kept (#1456): a frame draws one view, the ports' or the burn view's, and the most it builds is Eros by night, 41 (four a lit room,
+// one a dark one); the cache is cleared only on a miss past this, so a frame never rebuilds what it drew (lightview.test.js).
+const ROOM_LIGHTS = new Map(), ROOM_GRIDS = new Map(), ROOM_LIGHTS_MAX = 64;
+// Each layer runs a pixel past the room's edges (#1456): copied on whole pixels under the room's exact clip, its edge pixels stay lit.
+const ROOM_LIGHT_BLEED = 1;
 const roomLightStep = v => Math.round(v * 32) / 32;
 // The fight's alert (#1450) rounded as the light's other inputs, so the alarm's rise reuses a few images: { alarm, dim }.
 const roomAlertStep = (a = {}) => ({ alarm: roomLightStep(a.alarm || 0), dim: roomLightStep(a.dim || 0) });
 function roomLightLayer(r, L, px, part, casters = [], floor = 0) {
   const box = [r.x0, r.x1, r.top, r.floor].join(' '), cast = casters.map(c => [c.x0, c.x1, c.h].join(' ')).join(';'), gk = [box, L.at.join(' '), L.spread, L.ends, L.ceiling, cast].join('|');
-  const key = [part, gk, px, floor, part === 'dark' ? L.dark : [L.pool, L.k]].join('|');
+  const key = part === 'haze' ? ['haze', box, L.at.join(' '), px, L.pool, L.k].join('|') : [part, gk, px, floor, part === 'dark' ? L.dark : [L.pool, L.k]].join('|');  // the haze by what it reads alone (#1465)
   let c = ROOM_LIGHTS.get(key);
-  if (!c && ROOM_LIGHTS.size > 64) ROOM_LIGHTS.clear();  // four layers a room, for the rooms in view
+  if (!c && ROOM_LIGHTS.size >= ROOM_LIGHTS_MAX) ROOM_LIGHTS.clear();
   if (!c && part === 'haze') {  // the lit air under each lamp (#1449): a soft veil with no edge, in the light's colour at its strength
-    c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * px); c.height = Math.ceil((r.floor - r.top) * px);
+    c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * px) + 2 * ROOM_LIGHT_BLEED; c.height = Math.ceil((r.floor - r.top) * px) + 2 * ROOM_LIGHT_BLEED;
     const g = c.getContext('2d'), h = r.floor - r.top, ry = h * 0.55, rx = Math.min(80, h * 0.85), col = L.pool.join(','), k = Math.min(1, L.k);
-    g.scale(px, px);
+    g.translate(ROOM_LIGHT_BLEED, ROOM_LIGHT_BLEED); g.scale(px, px);
     for (const x of L.at) {
       g.save(); g.translate(x - r.x0, h * 0.38); g.scale(rx / ry, 1);
       const v = g.createRadialGradient(0, -ry * 0.25, 0, 0, 0, ry);
@@ -2662,15 +2695,17 @@ function roomLightLayer(r, L, px, part, casters = [], floor = 0) {
     let grid = ROOM_GRIDS.get(gk);
     if (!grid) { grid = roomLightGrid(r, L, casters); ROOM_GRIDS.set(gk, grid); }
     const k = ROOM_LIGHT_LOOK, col = part === 'dark' ? L.dark : L.pool, n = grid.cols * grid.rows;
-    const night = (L.ends - 0.38) / 0.24, a = part === 'dark' ? i => roomDarkAlpha(grid.dark[i], floor, night) :  // the night, from the depth of the ends (roomLight)
+    const night = roomNightOf(L), a = part === 'dark' ? i => roomDarkAlpha(grid.dark[i], floor, night) :  // the night, from the depth of the ends (roomLight)
       part === 'soft' ? i => grid.lit[i] * L.k * k.soft : i => grid.lit[i] ** 2 * L.k * k.core;
     const small = document.createElement('canvas'); small.width = grid.cols; small.height = grid.rows;
     const sg = small.getContext('2d'), im = sg.createImageData(grid.cols, grid.rows);
     for (let i = 0; i < n; i++) { im.data[i * 4] = col[0]; im.data[i * 4 + 1] = col[1]; im.data[i * 4 + 2] = col[2]; im.data[i * 4 + 3] = Math.round(255 * Math.max(0, Math.min(1, a(i)))); }
     sg.putImageData(im, 0, 0);
-    c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * px); c.height = Math.ceil((r.floor - r.top) * px);
+    const b = ROOM_LIGHT_BLEED, gw = grid.cols * ROOM_MAP_CELL * px, gh = grid.rows * ROOM_MAP_CELL * px;
+    c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * px) + 2 * b; c.height = Math.ceil((r.floor - r.top) * px) + 2 * b;
     const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.drawImage(small, 0, 0, grid.cols * ROOM_MAP_CELL * px, grid.rows * ROOM_MAP_CELL * px);
+    g.drawImage(small, 0, 0, gw + 2 * b, gh + 2 * b); g.clearRect(b, b, gw, gh);  // the bleed: the map stretched past the edge, under the map itself
+    g.drawImage(small, b, b, gw, gh);
     ROOM_LIGHTS.set(key, c);
   }
   return c;
@@ -2707,11 +2742,11 @@ function drawPhaseLight(ctx, r, w, time, night, keepsLights, fitted = null, at =
     const parts = [['dark', 'source-over', 1], ...(L.k > 0 ? [['soft', 'soft-light', pulse], ['core', 'screen', pulse], ['haze', 'source-over', pulse]] : [])];
     if (o.resample) {  // under the room's turn: drawn at the screen's scale, then under the turn
       const px = Math.round(Math.hypot(m.a, m.b) * 1e4) / 1e4;
-      for (const [part, op, a] of parts) { ctx.globalCompositeOperation = op; ctx.globalAlpha = a; ctx.drawImage(roomLightLayer(r, L, px, part, cs, fl), r.x0, r.top, W, H); }
+      for (const [part, op, a] of parts) { ctx.globalCompositeOperation = op; ctx.globalAlpha = a; const b = ROOM_LIGHT_BLEED / px; ctx.drawImage(roomLightLayer(r, L, px, part, cs, fl), r.x0 - b, r.top - b, W + 2 * b, H + 2 * b); }
     } else {
       const px = Math.round(m.a * 1e4) / 1e4, ox = Math.round(m.a * r.x0 + m.e), oy = Math.round(m.d * r.top + m.f);  // drawn on whole pixels, unscaled: a copy, not a resample
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-      for (const [part, op, a] of parts) { ctx.globalCompositeOperation = op; ctx.globalAlpha = a; ctx.drawImage(roomLightLayer(r, L, px, part, cs, fl), ox, oy); }
+      for (const [part, op, a] of parts) { ctx.globalCompositeOperation = op; ctx.globalAlpha = a; ctx.drawImage(roomLightLayer(r, L, px, part, cs, fl), ox - ROOM_LIGHT_BLEED, oy - ROOM_LIGHT_BLEED); }
       ctx.restore();
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -2923,8 +2958,9 @@ function drawRoom(ctx, id, r, s) {
 // The galley's hot things (#1449), where roomGalley and roomMessTableIn put them: the kettle's spout on the worktop (a galley 240 wide or
 // more) and the mug's rim on the mess table (200 or more), lifted in cruise; null where the room has no such thing.
 function galleyAirAt(r, s) {
-  const W = r.x1 - r.x0, X = sh => r.x0 + W * sh, F = r.floor, tx = X(0.25), tw = X(0.73) - tx;
-  return { kettle: W >= 240 ? [X(0.74) + 31, F - 52] : null, mug: W >= 200 ? [tx + tw * 0.75, F - 46 - 3 * s.w.cruise] : null };
+  const W = r.x1 - r.x0, X = sh => r.x0 + W * sh, F = r.floor, tx = X(0.25), tw = X(0.73) - tx, kx = X(0.74) + 18;
+  const [dx, dy] = roomIn(roomBays(r, s.well), () => { const e = roomEyeAt(kx); if (!e) return [0, 0]; const [px, py] = roomInto(e, kx, F - 41, 0.25); return [px - kx, py - (F - 41)]; });  // the kettle's depth, as roomGalley draws it (#1465)
+  return { kettle: W >= 240 ? [X(0.74) + 31 + dx, F - 52 + dy] : null, mug: W >= 200 ? [tx + tw * 0.75, F - 46 - 3 * s.w.cruise] : null };
 }
 // Where the galley's hob is (#1451): its middle as a share of a galley W wide, where roomGalley draws the stove (at X(0.74), its burners over
 // the first 0.55 of it). The cook stands at it (shiplife.js routineTarget).
@@ -2969,15 +3005,14 @@ function workProp(ctx, kind, at, beat, time) {
   ctx.restore();
 }
 // A room's air (#1449), after its light and before its people: a few motes under each lit lamp, in the light's colour, none with the lamps
-// out; and in the galley in cruise, steam off the kettle and the mug. On the held clock under reduced motion.
+// out; and in the galley in cruise, steam off the kettle, fading with it (the mug's is drawn with the mug, roomMessTableIn). On the held clock under reduced motion.
 function roomAir(ctx, id, r, s) {
   const time = s.still ? 0 : s.time, marked = !!(s.damage && s.damage.marks.has(id)), off = marked && s.damage.severe && Math.floor(time * 11) % 4 === 0;
   const L = roomLightOf(id, r, s), k = off ? 0 : Math.min(1, L.k);
   roomLamps(id, r).forEach((x, i) => roomMotes(ctx, x, r.top, r.floor, time, hash(id) + i, L.pool, k));
-  if (id !== 'galley' || s.w.cruise <= 0.5) return;
+  if (id !== 'galley' || s.w.cruise <= 0.05) return;  // the kettle's steam fades in and out with the cruise, as its burner's ring (#1465)
   const at = galleyAirAt(r, s);
-  if (at.kettle) roomSteam(ctx, at.kettle[0], at.kettle[1], time, 1, AIR_UP.ship, 4, 1);
-  if (at.mug) roomSteam(ctx, at.mug[0], at.mug[1], time, 2, AIR_UP.ship, 3, 0.6);
+  if (at.kettle) roomSteam(ctx, at.kettle[0], at.kettle[1], time, 1, AIR_UP.ship, 4, 1, s.w.cruise);
 }
 // The rooms that keep their lights at night, and a room's glow (ROOM_GLOW; the galley's warmer with the crew in good spirits).
 const roomKeepsLights = id => id === 'bridge' || id === 'engine';

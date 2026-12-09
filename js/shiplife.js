@@ -1144,6 +1144,7 @@ function drawCutaway(box, clear = box, dock = null) {
   const speed = 0.05 + Math.sin(Math.PI * pr) * 0.6, shake = !still && !t.event && speed > 0.2 ? speed * 0.9 : 0;
   const seen = (a, b) => b >= camY - half && a <= camY + half;  // a span of world y in view
 
+  if (!dock) radarOpened(clock);
   const alert = shipAlert(!dock && radarShowing() ? G.radar : null, dock ? null : G.hullHit, clock, still);  // the fight's alarm, the power's dim and a hit's shake (#1450)
   ctx.save();
   ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();

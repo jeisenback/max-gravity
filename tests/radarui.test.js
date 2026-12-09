@@ -191,7 +191,7 @@ test('the fight keeps its opening and the last hit on our ship, through the hit 
   const { ev, errors, done } = await open();
   await ev(helpers);
   const r = await ev(() => {
-    radarGame(); radarBattle();
+    radarGame(); radarBattle(); render();  // its page shown: the opening is stamped on the first frame (#1467)
     const g = G.radar, opened = g.opened, hitUs = () => [{ at: g.s.state.t, kind: 'hitUs', side: 'them', foe: 0, part: 'drive', dmg: 4 }];
     G.hullHit = null; radarAfter(g, g.s.state, hitUs());
     const first = G.hullHit && { at: G.hullHit.at, size: G.hullHit.size, now: performance.now() / 1000 };
@@ -204,6 +204,47 @@ test('the fight keeps its opening and the last hit on our ship, through the hit 
   assert.equal(r.closed, true, 'the second step ended the fight');
   assert.equal(r.last, true, 'and its hit is still kept, so it shakes');
   assert.deepEqual(errors, []);
+  await done();
+});
+
+test("a new game's first fight: the alarm rises once the fight's page shows, after the first officer's word is read (#1467)", async () => {
+  const { ev, errors, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    radarGame(); hired().raidTold = false;
+    let fake = 1e6; const real = performance.now; performance.now = () => fake;
+    try {
+      startDuel({ kind: 'pirate' }, false); const e = G.nextEvent; G.nextEvent = null; openEvent(e);
+      const told = !radarShowing(); render(); fake += 5000;  // the word read for five seconds
+      for (let k = 0; k < 10 && G.dialog && !radarShowing(); k++) { G.dialog.event.choices[0].run(); finishEvent(); }  // its choice read on, into the fight's page
+      render(); const first = shipAlert(G.radar, null, fake / 1000, false).alarm;
+      fake += 500; render(); const half = shipAlert(G.radar, null, fake / 1000, false).alarm;
+      return { told, showing: radarShowing(), first, half };
+    } finally { performance.now = real; }
+  });
+  assert.equal(r.told, true, 'the explanation shows first');
+  assert.equal(r.showing, true, 'then the fight\'s page');
+  assert.equal(r.first, 0, 'the alarm starts as the page shows');
+  assert.ok(r.half > 0.3 && r.half < 0.7, `and rises over SHIP_ALERT.RISE: ${r.half}`);
+  assert.deepEqual(errors, []);
+  await done();
+});
+
+test('two damaging steps in one frame shake as their two hits together, capped at 1 (#1467)', async () => {
+  const { ev, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => {
+    radarGame(); radarBattle();
+    const g = G.radar, hitUs = dmg => [{ at: g.s.state.t, kind: 'hitUs', side: 'them', foe: 0, part: 'hull', dmg }];
+    let fake = 1e6; const real = performance.now; performance.now = () => fake;
+    try {
+      G.hullHit = null; radarAfter(g, g.s.state, hitUs(2)); const one = G.hullHit.size;
+      G.hullHit = null; radarAfter(g, g.s.state, hitUs(2)); radarAfter(g, g.s.state, hitUs(2)); const two = G.hullHit.size;
+      return { one, two };
+    } finally { performance.now = real; }
+  });
+  assert.ok(r.one > 0 && r.one < 0.5, `one hit: ${r.one}`);
+  assert.ok(Math.abs(r.two - Math.min(1, 2 * r.one)) < 1e-9, `two in a frame: ${r.two} for ${2 * r.one}`);
   await done();
 });
 

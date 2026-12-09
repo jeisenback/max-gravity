@@ -49,7 +49,7 @@ function startShipFight(spec, flee, o = {}) {
     const r = radarHeadStart(s.state, s.edge, bandIndex(met));
     s.state = r.state;
     s.state.log.push(fightSay(s.edge > 0 ? 'first.ours' : 'first.hers', { hits: fightHits(r.events) }));
-    fightTook(s, r.events);
+    fightTook(s, r.events);  // no shake (G.hullHit) for her head start: it lands before the fight's page shows (the owner's ruling, #1467)
     if (s.handDied) return text;  // the hand is dead: the ending is queued (boarders.js)
   }
   const told = raidExplanation();  // the first fight of a new game is explained once, before the panel (captains.js)

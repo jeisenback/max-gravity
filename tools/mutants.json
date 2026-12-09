@@ -243,6 +243,15 @@
     ]
   },
   {
+    "name": "alarm-misses-the-people",
+    "file": "js/rooms.js",
+    "find": "roomGlowOf(id, s), roomAlertStep(s.alert));",
+    "replace": "roomGlowOf(id, s), roomAlertStep());",
+    "by": [
+      "the people's light goes red with the room's under the alarm (roomLightOf reads the alert, #1467)"
+    ]
+  },
+  {
     "name": "alarm-misses-the-light",
     "file": "js/rooms.js",
     "find": "const al = roomAlertStep(o.alert),",
@@ -267,6 +276,24 @@
     "replace": "const job = false && WORK_RUN[want.work]",
     "by": [
       "the five kinds have keys of their own, none the generic loop"
+    ]
+  },
+  {
+    "name": "report-promises-a-clip",
+    "file": "js/menu.js",
+    "find": "clip = !!clipBlob();",
+    "replace": "clip = clipCan();",
+    "by": [
+      "before any of the game is recorded, the report has no tick box, promises no clip and saves none (#1469, #1470)"
+    ]
+  },
+  {
+    "name": "glow-off-the-bible-night",
+    "file": "js/portview.js",
+    "find": "const night = portDark(hour);",
+    "replace": "const night = hour >= 18 || hour < 7;",
+    "by": [
+      "the closed half's doors glow brightest in the bible's night, 21 to 6 (#1441)"
     ]
   }
 ]
