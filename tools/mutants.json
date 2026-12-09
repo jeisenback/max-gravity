@@ -286,5 +286,14 @@
     "by": [
       "before any of the game is recorded, the report has no tick box, promises no clip and saves none (#1469, #1470)"
     ]
+  },
+  {
+    "name": "glow-off-the-bible-night",
+    "file": "js/portview.js",
+    "find": "const night = portDark(hour);",
+    "replace": "const night = hour >= 18 || hour < 7;",
+    "by": [
+      "the closed half's doors glow brightest in the bible's night, 21 to 6 (#1441)"
+    ]
   }
 ]

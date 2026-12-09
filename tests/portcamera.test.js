@@ -83,3 +83,29 @@ test('a drag with the right button, or one let go outside the view, swallows no 
   assert.deepEqual(errors, []);
   await done();
 });
+
+test('widening the window keeps the pan within the new far end, so the next press moves the view (#1441)', async () => {
+  const { page, ev, errors, done } = await open({ viewport: { width: 1100, height: 900 } });
+  await ev(landed, true);
+  await frames(page, 2);
+  await ev(() => portPanTo(1e9));
+  await page.setViewportSize({ width: 1700, height: 900 });
+  await frames(page, 2);
+  const r = await ev(() => { const v = document.getElementById('vs'); return { to: G.portPan.to, max: portCamera(portLayout(currentPlanet(), G.state), v.clientWidth, v.clientHeight, 0).max }; });
+  assert.ok(r.to <= r.max, `the pan ${r.to} past the far end ${r.max}`);
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await ev(() => G.portPan.to), r.max - (await ev(() => PORT_PAN_STEP)), 'one press, one step back from the end');
+  assert.deepEqual(errors, []);
+  await done();
+});
+
+test('landing at a site after a wide port leaves no pan behind, so the keys are not swallowed there (#1441)', async () => {
+  const { page, ev, errors, done } = await open({ viewport: { width: 1440, height: 900 } });
+  await ev(landed, true);
+  await frames(page, 2);
+  const r = await ev(() => { const had = !!G.portPan; const site = Object.values(sites(G.state))[0]; G.player = null; landAtSite(site); return { had, pan: G.portPan }; });
+  assert.ok(r.had, 'the wide port had a pan');
+  assert.equal(r.pan, null, 'none at the site');
+  assert.deepEqual(errors, []);
+  await done();
+});

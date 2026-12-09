@@ -308,7 +308,7 @@ const PORT_WORDS = {
   ],
   // Eros Old Town's own people (#1424, ports.md, Eros Old Town, Its people); Hob's are about the plant, never about where the air at Eros arc stands
   'e-keeper': [
-    '"Nobody gets drunk on Eros," {first} says. "You\'d float off the stool. They sit here until they\'re sad enough to go home."',
+    '"The stools have straps," {first} says. "Most nights somebody\'s asleep in one by close."',
     '{first} is polishing a holo frame with a sleeve. In it a crowd from the boom is cheering at something off the edge of the picture. "My grandmother is the one in the hat," {first} says.',
     '{first} sets the glasses down with their lids on, the way Eros does. "The Last Strike was the seam\'s name," {first} says. "The last one. You can see where it ran from the air plant, if you know where to look."',
   ],
@@ -334,7 +334,7 @@ const PORT_WORDS = {
   ],
   'e-doctor': [
     '"I take what you have," {first} says, "and I mean that. Last week it was a tin of coffee and a pair of good boots."',
-    '{first} is setting a mechanic\'s finger in a splint made from a cable tie. "Bones heal slow out here," {first} says. "They don\'t know which way is down."',
+    '{first} is setting a mechanic\'s finger in a splint made from a cable tie. "Bones heal slow out here," {first} says. "Six weeks in that, and then you do the exercises, or you don\'t."',
     '{first} keeps the clinic\'s lamp on after hours, for the closed half. "They come in late," {first} says. "Nobody asks where from."',
   ],
   'e-repairer': [
@@ -343,7 +343,7 @@ const PORT_WORDS = {
     '{first} has a board of parts on the wall, every one labelled in a different hand. "Most of these were somebody\'s," {first} says.',
   ],
   'e-resident': [
-    '{first} is carrying a heater coil wrapped in a coat, the way you would carry a sleeping child. "It\'s warmer behind the doors than it looks," {first} says.',
+    '{first} is carrying a heater coil wrapped in a coat. "It\'s warmer behind the doors than it looks," {first} says.',
     '"The trust counts the lit half," {first} says. "We count ourselves. It comes out about the same."',
     '{first} is chalking a line on a shutter, the last of a long row. "One for every winter," {first} says. "My mother started it."',
   ],
@@ -582,7 +582,7 @@ function portForeBands(layout, cam, w, h) {
 // The closed half's glowing doors (#1424): every third door has a heater behind it, from taps the trust hasn't found, brightest at night.
 const portClosedDoors = r => { const out = []; for (let k = 1; k * 130 + 20 < r.x1 - r.x0 - 60; k++) out.push({ x: r.x0 + 40 + k * 130, lit: k % 3 === 1 }); return out; };
 function portGlow(g, r, F, hour) {
-  const night = hour >= 18 || hour < 7;
+  const night = portDark(hour);  // the bible's night at Eros, 21 to 6 (#1441)
   for (const d of portClosedDoors(r)) if (d.lit) portLamp(g, d.x + 13, F - 6, 36, night ? 0.5 : 0.3);
 }
 function portCrater(g, w, h, layout, X, oy, zoom) {
@@ -966,7 +966,7 @@ const PORT_BAR = 30;
 const PORT_FIT_MAX = 1000, PORT_ZOOM_MIN = 1.4, PORT_PAN_STEP = 120;  // 1.4: about the Ring's own scale in a 1280 px view
 const PORT_PAN_KEYS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 function portCamera(layout, w, h, pan = 0) {
-  const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, high = (h - PORT_BAR - 40) / (bottom - top + 40);
+  const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, high = Math.max(40, h - PORT_BAR - 40) / (bottom - top + 40);  // 40: a hidden or short canvas keeps a zoom above 0 (#1441)
   const fit = Math.min(w / layout.width, high);
   if (layout.width <= PORT_FIT_MAX) return { zoom: fit, ox: (w - layout.width * fit) / 2, wide: false, min: 0, max: 0 };
   const zoom = Math.min(high, Math.max(fit, PORT_ZOOM_MIN));
@@ -1099,7 +1099,8 @@ function portAshore(st, patrons) {
 }
 // The scene's people as the view knows them: one of the port's own by their key, a patron of the bar, or one of the crew by id.
 function portSceneWho(planet, people) {
-  const folk = Object.fromEntries(Object.entries(((G.state.portFolk || {})[planet.name]) || {}).map(([k, id]) => [id, k]));
+  const folk = Object.fromEntries(Object.entries(((G.state.portFolk || {})[planet.name]) || {}).map(([k, id]) => [id, k])), arcs = G.state.arcPeople || {};
+  for (const f of (PORT_LAYOUTS[planet.name] || { folk: [] }).folk) if (f.arc && arcs[f.arc]) folk[arcs[f.arc]] = f.key;  // an arc's person who lives here, by the arc's record (Hob Strand, #1441)
   return people.flatMap(p => { const pat = (G.patrons || []).find(x => x.p === p || (p.id && x.p.id === p.id)); return [folk[p.id], p.id, pat ? patronKey(pat) : `patron:${p.id || p.first}`]; }).filter(Boolean);
 }
 function portViewNow(planet, layout) {
@@ -1207,6 +1208,8 @@ Mods.register({
   id: 'portview', name: 'The port view', builtin: true,
   init(M) {
     M.on('landed', planet => { G.portHour = portLayout(planet) ? arrivalHour(planet, G.state.day) : null; G.portWalkers = null; G.portPan = null; G.state.portArrived = G.state.day; if (G.portHour !== null) G.speed = G.speedBefore = 1; });  // each landing's clock starts at normal speed, as a burn does  // everyone in place as the view opens; the day of the visit, for what is once a visit
+    M.on('onStation', () => { G.portPan = null; });  // a site fires no 'landed': no wide port's pan left to take its keys (#1441)
+    if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (G.portPan) portPanTo(G.portPan.to); });  // a wider window, a nearer far end (#1441)
     M.on('newDay', () => { if (G.portHour !== null) G.portHour = PORT_MORNING; G.portWalkers = null; portOffersLapse(); });  // a night passed in port; the day's offers lapse (#1192)
     // A click on a room with a page opens it, as its entry on the rail does, and only when the rail would (a shut entry stays shut); the pointer shows where.
     // A click on one of the port's own people opens their word for the day (#1103), before the room they stand in.
