@@ -4,6 +4,7 @@
 // last half minute of the game's main canvas, to drag into the GitHub issue. A recording cannot be cut from its front without encoding it again,
 // so two run half a minute apart and each restarts after a minute of play: the older always holds the last 30 to 60 seconds. Times here are
 // recorded time, which stands still while the game is paused. Loaded before report.js and menu.js.
+// The webm a MediaRecorder writes carries no duration, so a player shows no length and seeks poorly until the file has loaded; left as is (the owner, #1470).
 
 const CLIP = { SPAN: 30, FPS: 30, BPS: 1e6, TYPE: 'video/webm', WIDTH: 960, CAP: 4.5e6 };  // SPAN: seconds between the two recordings' starts; BPS keeps a minute under 8 MB;
 // WIDTH: the clip's width, a small copy of the canvas (two encoders at the screen's pixels cost a frame a player feels, review of #1469); CAP: the

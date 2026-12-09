@@ -174,7 +174,7 @@ function loadSlot(n) {
 
 // ---------- screens ----------
 const Menu = {
-  view: 'main', pausedFrom: null, note: '', confirm: null, form: { background: 'earth', tutorial: true, home: 'earth', before: 'none', known: 'none' },  // home, before, known: the hand's papers (spec 2026-11-14)
+  view: 'main', pausedFrom: null, note: '', confirm: null, clip: true,  /* clip: the report's tick box, kept across a redraw (#1470) */ form: { background: 'earth', tutorial: true, home: 'earth', before: 'none', known: 'none' },  // home, before, known: the hand's papers (spec 2026-11-14)
 
   showTitle() {
     G.mode = 'title';
@@ -336,12 +336,12 @@ const Menu = {
         <div class="menu-buttons row"><button data-action="menuBack">Back</button></div>`;
     },
     report() {  // a note and where the game was, to a new GitHub issue (report.js)
-      const lines = reportSnapshot(G.state, G, BUILD);
-      return `<h2>Report a problem</h2>
-        <p class="desc">Say what went wrong. The game adds where it was, below, and opens a new issue on GitHub with both filled in, for you to read and submit. You need a GitHub account.${clipCan() ? ' A clip of the last half minute of the game\'s picture, without its panels, is saved to your downloads to drag in.' : ''}</p>
+      const lines = reportSnapshot(G.state, G, BUILD), clip = !!clipBlob();  // the clip offered only once some of the game is recorded (#1470)
+      return h`<h2>Report a problem</h2>
+        <p class="desc">Say what went wrong. The game adds where it was, below, and opens a new issue on GitHub with both filled in, for you to read and submit. You need a GitHub account.${clip ? ' A clip of the last half minute of the game\'s picture, without its panels, is saved to your downloads to drag in.' : ''}</p>
         <textarea data-report-note rows="4" style="width:100%" placeholder="What happened, and what you expected"></textarea>
-        <pre class="report-snapshot hint" style="white-space:pre-wrap">${esc(lines.join('\n'))}</pre>
-        ${clipCan() ? '<label class="check"><input type="checkbox" data-report-clip checked> Save a clip of the last half minute</label>' : ''}
+        <pre class="report-snapshot hint" style="white-space:pre-wrap">${lines.join('\n')}</pre>
+        ${clip ? h`<label class="check"><input type="checkbox" data-report-clip ${this.clip ? raw('checked') : ''}> Save a clip of the last half minute</label>` : ''}
         <div class="menu-buttons row"><button class="primary" data-action="menuReport">Open on GitHub</button><button data-action="menuBack">Back</button></div>`;
     },
     pause() {
@@ -440,6 +440,7 @@ Mods.register({
     act('menuTopic', id => { Menu.topic = id || null; });
     act('menuReport', () => {  // all in the click: the clip saved (clip.js, #1469), then the issue opened naming it
       const el = document.querySelector('textarea[data-report-note]'), box = document.querySelector('input[data-report-clip]');
+      if (box) Menu.clip = box.checked;
       const name = box && box.checked ? clipName(new Date()) : null, saved = !!name && clipSave(name);
       window.open(reportUrl(el ? el.value : '', reportSnapshot(G.state, G, BUILD), saved ? name : null), '_blank');
     });

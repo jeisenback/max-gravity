@@ -277,5 +277,14 @@
     "by": [
       "the five kinds have keys of their own, none the generic loop"
     ]
+  },
+  {
+    "name": "report-promises-a-clip",
+    "file": "js/menu.js",
+    "find": "clip = !!clipBlob();",
+    "replace": "clip = clipCan();",
+    "by": [
+      "before any of the game is recorded, the report has no tick box, promises no clip and saves none (#1469, #1470)"
+    ]
   }
 ]

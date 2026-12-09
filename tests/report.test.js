@@ -125,11 +125,15 @@ test('Open on GitHub saves the clip of the last half minute and the issue names 
   await done();
 });
 
-test('before any of the game is recorded, the report opens with no clip and says nothing of one (#1469)', async () => {
+test('before any of the game is recorded, the report has no tick box, promises no clip and saves none (#1469, #1470)', async () => {
   const { page, ev, errors, done } = await open();  // the browser can record, but this run has not (clip.js clipWanted): no recording yet
   await ev(catching);
+  await page.keyboard.press('F8');
+  const desc = await page.textContent('.menu .desc');
+  await page.keyboard.press('Escape');
   const r = await report(page, ev);
-  assert.equal(r.box, true, 'the tick box is there');
+  assert.equal(r.box, false, 'no tick box with nothing recorded');
+  assert.doesNotMatch(desc, /clip/, 'the panel promises no clip');
   assert.equal(r.saved.length, 0); assert.doesNotMatch(r.body, /clip/);
   assert.deepEqual(errors, []);
   await done();
@@ -140,6 +144,20 @@ test('where the browser cannot record there is no tick box, and the report works
   await ev(catching);
   const r = await report(page, ev);
   assert.equal(r.box, false); assert.equal(r.saved.length, 0); assert.doesNotMatch(r.body, /clip/);
+  assert.deepEqual(errors, []);
+  await done();
+});
+
+test('the tick box has the menu\'s check style, and keeps its state when the report view is drawn again (#1470)', async () => {
+  const { page, ev, errors, done } = await open({ init: recording });
+  await ev(catching);
+  await page.waitForFunction(() => clipSeconds() >= 2, null, { timeout: 20000, polling: 100 });
+  await page.keyboard.press('F8');
+  const style = await page.$eval('label.check', el => { const c = getComputedStyle(el); return { display: c.display, row: c.flexDirection, gap: c.columnGap }; });
+  assert.deepEqual(style, { display: 'flex', row: 'row', gap: '8px' }, 'styled as the menu form\'s tick boxes');
+  await page.uncheck('input[data-report-clip]');
+  await page.click('[data-action="menuReport"]');  // the view is drawn again after the click
+  assert.equal(await page.isChecked('input[data-report-clip]'), false, 'still unticked after the redraw');
   assert.deepEqual(errors, []);
   await done();
 });
