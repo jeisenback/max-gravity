@@ -2555,7 +2555,7 @@ const SHIP_ALARM = { pool: [255, 46, 36], dark: [26, 3, 4], lamp: [255, 50, 40] 
 // The ship reacts to what is happening to it (#1450, look.md rule 17), as approved over the mockup 2026-12-07: the alarm rises over RISE real
 // seconds from the fight's opening, a hit shakes for SHAKE_S and drops dust for DUST_S, and the lights sit as low as DIM_FLOOR of their strength
 // on the most lopsided power split.
-const SHIP_ALERT = { RISE: 1, SHAKE_S: 0.45, DUST_S: 1.4, DIM_FLOOR: 0.5 };
+const SHIP_ALERT = { RISE: 1, SHAKE_S: 0.45, DUST_S: 1.4, DIM_FLOOR: 0.5, FRAME: 1 / 60 };  // FRAME: hits closer than this are one frame's (shipHitAdd)
 // What the burn view shows of the fight and the last hit at the real time now (seconds): { alarm (0 to 1), dim (0 to 1), shake (world units),
 // dust (the seconds since the hit while it falls, else null) }. radar: the open fight's scene ({ s, opened }) or null; hit: G.hullHit
 // ({ at, size }) or null; still: reduced motion (no shake, no dust, the alarm up at once). A scene with no opening kept is fully up.
@@ -2569,6 +2569,12 @@ function shipAlert(radar, hit, now, still) {
 }
 // A step's hits on our ship (radarTook's events) as the shake's hit (#1450): { at: now, size } or null. Every enemy hit that did damage counts,
 // whatever part she aimed at, and her torpedoes that land; size is the step's damage against our maximum armour, a quarter of it a full shake.
+// A new hit on top of the last (#1467): hits less than a frame apart (several steps run in one frame at speed) add their sizes, capped at 1; else
+// the new one alone, and with none the last kept.
+function shipHitAdd(last, hit) {
+  if (!hit) return last;
+  return last && hit.at - last.at < SHIP_ALERT.FRAME ? { at: hit.at, size: Math.min(1, last.size + hit.size) } : hit;
+}
 function shipHitOf(took, maxArmor, now) {
   const dmg = took.filter(e => e.who === 'foe' && e.dmg > 0).reduce((a, e) => a + e.dmg, 0);
   return dmg > 0 ? { at: now, size: Math.min(1, dmg / Math.max(1, maxArmor) * 4) } : null;
@@ -2650,6 +2656,9 @@ function roomLightGrid(r, L, casters) {
 const ROOM_LIGHT_LOOK = { dark: 1.35, soft: 0.9, core: 0.25, cap: 0.88 };
 // The dark's alpha as drawn from the map's (roomLightAt) dark d at the night (0 to 1): deepened by ROOM_LIGHT_LOOK.dark, held under its cap (a
 // little lower by day, so the night is still the darker, #932), and no lighter than floor.
+// The night a light was made at, recovered from the depth of its ends (roomLight), held to 0..1: the fight's dim deepens the ends too, and must
+// not lift the dark past its cap (#1467).
+const roomNightOf = L => Math.max(0, Math.min(1, (L.ends - 0.38) / 0.24));
 const roomDarkAlpha = (d, floor, night) => Math.max(floor, Math.min(ROOM_LIGHT_LOOK.cap - 0.08 * (1 - night), d * ROOM_LIGHT_LOOK.dark));
 // The light map drawn once per room, light (roomLight) and scale into an offscreen canvas at the screen's pixels, and then as an image a frame
 // (#932, #1445): four layers, the dark, the lamps' light, its core and the lit air under each lamp (#1449), so the flip's pulse dims the light
@@ -2686,7 +2695,7 @@ function roomLightLayer(r, L, px, part, casters = [], floor = 0) {
     let grid = ROOM_GRIDS.get(gk);
     if (!grid) { grid = roomLightGrid(r, L, casters); ROOM_GRIDS.set(gk, grid); }
     const k = ROOM_LIGHT_LOOK, col = part === 'dark' ? L.dark : L.pool, n = grid.cols * grid.rows;
-    const night = (L.ends - 0.38) / 0.24, a = part === 'dark' ? i => roomDarkAlpha(grid.dark[i], floor, night) :  // the night, from the depth of the ends (roomLight)
+    const night = roomNightOf(L), a = part === 'dark' ? i => roomDarkAlpha(grid.dark[i], floor, night) :  // the night, from the depth of the ends (roomLight)
       part === 'soft' ? i => grid.lit[i] * L.k * k.soft : i => grid.lit[i] ** 2 * L.k * k.core;
     const small = document.createElement('canvas'); small.width = grid.cols; small.height = grid.rows;
     const sg = small.getContext('2d'), im = sg.createImageData(grid.cols, grid.rows);

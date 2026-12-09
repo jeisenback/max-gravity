@@ -24,7 +24,7 @@ function radarHeadStart(state, edge, band) {
 // The scene. The view's state (G.radar) is made with the fight and kept across redraws of the same fight; it opens paused, at the fastest speed.
 function radarFightEvent(s) {
   if (!G.radar || G.radar.s !== s) {
-    G.radar = { s, orders: {}, crew: {}, call: null, seen: [], cost: null, running: false, speed: RADAR.SPEEDS[RADAR.SPEEDS.length - 1], why: [], lastPause: null, zoom: null, feed: [], hover: null, ring: null, shown: {}, opened: performance.now() / 1000,
+    G.radar = { s, orders: {}, crew: {}, call: null, seen: [], cost: null, running: false, speed: RADAR.SPEEDS[RADAR.SPEEDS.length - 1], why: [], lastPause: null, zoom: null, feed: [], hover: null, ring: null, shown: {}, opened: null,
       post: radarPost(), hand: { aim: { foe: 0, part: 'hull' }, fc: 'gun', fire: true, torp: false, arc: null, coast: 'turn', plot: null, burn: null }, wedge: null, drag: null };
     radarPlan(G.radar);
   }
@@ -65,6 +65,9 @@ const radarSeenNow = r => r.s.state.foes.map((f, i) => { const ship = r.s.state.
 // ---------- real time ----------
 
 const radarShowing = () => !!(G.radar && G.dialog && G.dialog.event.fight === G.radar.s);
+// The fight's opening (the alarm's rise, shipAlert) is the first frame its page shows, not when it was made: in a new game's first fight the first
+// officer's word comes before it (#1467). now: real seconds.
+const radarOpened = now => { if (radarShowing() && G.radar.opened === null) G.radar.opened = now; };
 function radarTick(dt) {
   if (!radarShowing()) return;
   const r = G.radar;
@@ -91,7 +94,7 @@ function radarAfter(r, was, events) {
   for (const e of events) { const text = radarEventText(s, e); if (text) r.feed.push({ at: e.at, cycle: was.cycle, kind: e.kind, side: e.side, text, p: radarSpot(was, s.state, e) }); }
   s.state.log.push('');
   const took = radarTook(events);
-  G.hullHit = shipHitOf(took, s.state.me.maxArmor, performance.now() / 1000) || G.hullHit;  // the last hit on us, kept past the fight's close so it shakes (#1450)
+  G.hullHit = shipHitAdd(G.hullHit, shipHitOf(took, s.state.me.maxArmor, performance.now() / 1000));  // the last hit on us, kept past the fight's close so it shakes (#1450); a frame's hits together (#1467)
   fightTook(s, took);
   const said = s.state.log.pop().trim();
   if (said) r.feed.push({ at: events[0].at, cycle: was.cycle, kind: 'hurt', text: said, p: { ...s.state.ships[0].p } });

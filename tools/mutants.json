@@ -243,6 +243,15 @@
     ]
   },
   {
+    "name": "alarm-misses-the-people",
+    "file": "js/rooms.js",
+    "find": "roomGlowOf(id, s), roomAlertStep(s.alert));",
+    "replace": "roomGlowOf(id, s), roomAlertStep());",
+    "by": [
+      "the people's light goes red with the room's under the alarm (roomLightOf reads the alert, #1467)"
+    ]
+  },
+  {
     "name": "alarm-misses-the-light",
     "file": "js/rooms.js",
     "find": "const al = roomAlertStep(o.alert),",
