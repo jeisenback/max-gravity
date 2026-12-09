@@ -60,6 +60,32 @@ test("the dock view's stars move with the camera", async () => {
   await done();
 });
 
+test('a frame that opens with no camera shows its stars where the next frame does: no jump as a burn starts or a dock scene opens (#1463)', async () => {
+  const { ev, done } = await open({ scope: 'full', viewport: { width: 1280, height: 800 } });
+  await ev(burn);
+  const r = await ev(() => {
+    const shown = () => {  // the streaks of the last pass drawn in a frame (one starts at each drawTransit)
+      const real = CanvasRenderingContext2D.prototype.fillRect, dt = window.drawTransit; let fs = [];
+      window.drawTransit = (...q) => { fs = []; return dt(...q); };
+      CanvasRenderingContext2D.prototype.fillRect = function (x, y, ...q) { if (this === ctx && x === 0 && y === 0 && q[0] < 3) fs.push(this.getTransform().f); return real.call(this, x, y, ...q); };
+      try { G.time = 50; render(); } finally { CanvasRenderingContext2D.prototype.fillRect = real; window.drawTransit = dt; }
+      return fs.slice(0, G.transitStars.length);
+    };
+    G.cam = null; const burnA = shown(), burnB = shown(), y = G.cam.y;
+    return { burnA, burnB, y };
+  });
+  assert.ok(r.y > 0, 'the camera is down the ship');
+  assert.deepEqual(r.burnA, r.burnB, 'the burn\'s first frame shows its stars where the second does');
+  const d = await ev(() => {
+    G.mode = 'landed'; G.transit = null; G.dock = { page: 'open', t: 0, choice: null }; G.dialog = { event: { stage: 'dock' } };
+    const real = window.drawStars, seen = []; window.drawStars = (cam, ...q) => { seen.push(cam.y); return real(cam, ...q); };
+    try { G.cam = null; render(); const a = seen.pop(); render(); return { shown: dockShown(), a, b: seen.pop() }; } finally { window.drawStars = real; }
+  });
+  assert.equal(d.shown, true, 'the dock view is drawn');
+  assert.equal(d.a, d.b, 'the dock\'s first frame shows its stars where the second does');
+  await done();
+});
+
 // The ports: the stars far, Eros's rock in the middle, the near frame above and below the rooms.
 const ports = () => {
   startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
@@ -101,7 +127,7 @@ test("the ports' stars move a tenth as far", async () => {
   await done();
 });
 
-test('the near frame never crosses a room or a head', async () => {
+test('the near frame never crosses a room (nor a head: each is inside its room, #1463)', async () => {
   const { ev, done } = await open({ scope: 'full' });
   await ev(ports);
   for (const [w, h] of [[1280, 800], [1000, 700]]) for (const [pl, sy] of [['Earth', 'earth'], ['Ceres Station', 'ceres'], EROS]) {
@@ -111,7 +137,6 @@ test('the near frame never crosses a room or a head', async () => {
       for (const band of r.bands) {
         assert.ok(band.y1 - band.y0 >= 24, `${pl} ${w}: a band at least 24 px`);
         for (const b of r.boxes.filter(q => q.id)) assert.ok(b.y + b.h <= band.y0 || b.y >= band.y1, `${pl} ${w} pan ${pan}: ${b.id} (${b.y} to ${b.y + b.h}) clear of ${band.y0} to ${band.y1}`);
-        for (const q of r.boxes.filter(x => x.head)) assert.ok(q.head.y < band.y0 || q.head.y > band.y1 || q.head.x < 0 || q.head.x > w, `${pl}: ${q.head.id}'s head clear`);
       }
     }
   }
@@ -127,5 +152,40 @@ test('the near frame is held by something: none over the open space under the ri
     assert.equal(r[0].seen.fore.length, 0, `${w}: none drawn at Lagos`);
     assert.ok(r[1].bands.length >= 1 && r[2].bands.length >= 1, `${w}: Ceres and Eros keep theirs, against the rock`);
   }
+  await done();
+});
+
+test('under reduced motion the same camera position gives the same picture whether it was reached by a cut or a slide (#1463)', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(ports);
+  const r = await ev(([pl, sy]) => {
+    Settings.reduceMotion = true;
+    const st = G.state; st.systemId = sy; st.planet = pl; UI.planet = currentPlanet(); G.mode = 'landed';
+    const p = currentPlanet(), layout = portLayout(p, st), now = portViewNow(p, layout), c = document.createElement('canvas'); c.width = 1280; c.height = 800; const g = c.getContext('2d');
+    const at = pan => { drawPortView(g, 1280, 800, layout, 1000, 14, now.cast, now.look, portCamera(layout, 1280, 800, pan)); return c.toDataURL(); };
+    const max = portCamera(layout, 1280, 800, 1e9).max, to = max * 0.6;
+    const cut = at(to);
+    for (let k = 0; k <= 10; k++) at(max * 0.1 * k);  // a slide's frames there from the far end, and back
+    for (let k = 10; k >= 6; k--) at(max * 0.1 * k);
+    return { max, same: at(to) === cut };
+  }, EROS);
+  assert.ok(r.max > 0, 'Eros pans');
+  assert.ok(r.same, 'the picture at the slide\'s end is the cut\'s');
+  await done();
+});
+
+test('the dock view draws nothing new in its margins: no near frame (#1463, the spec: its margins already hold the pad and the gangway)', async () => {
+  const { ev, done } = await open({ scope: 'full', viewport: { width: 1280, height: 800 } });
+  const r = await ev(() => {
+    startGame({ slot: 1, background: 'earth', captain: 'Sam Rowe', mode: 'hired', post: 'gunner', captainKey: 'hester' }); while (G.dialog) finishEvent();
+    G.state.story.next = 1e9; G.state.tutorial = null;
+    G.dock = { page: 'open', t: 0, choice: null }; G.dialog = { event: { stage: 'dock' } };
+    const fore = window.portForeRun, rock = window.portRock; let n = 0;
+    window.portForeRun = (...a) => { n++; return fore(...a); }; window.portRock = (...a) => { n++; return rock(...a); };
+    try { G.cam = null; render(); render(); } finally { window.portForeRun = fore; window.portRock = rock; }
+    return { shown: dockShown(), n };
+  });
+  assert.equal(r.shown, true);
+  assert.equal(r.n, 0, 'no near frame and no rock drawn at the dock');
   await done();
 });

@@ -9,7 +9,7 @@ const CAM_RUN = { above: 45, plume: 150 };  // world units: how far over the fli
 // the stars far, a port's rock in the middle, the port's near frame of conduit and struts nearer than the rooms.
 const DEPTH = { far: 0.1, mid: 0.5, near: 1.3 };
 // The far layer's offset in px from the burn view's camera ({ y, zoom }, G.cam), 0 with none yet (a burn's start, a dock scene opening). The burn
-// view and the dock draw their stars before the cutaway sets the camera, so they read the last frame's.
+// view and the dock draw their stars before the cutaway sets the camera, so they read the last frame's; a frame that sets it is drawn again (render, #1463).
 function farShift(cam) { return cam ? cam.y * cam.zoom * DEPTH.far : 0; }
 
 // The camera's run down the tower in world y: top, from the nose's cap, and len, down past the drive deck's floor plate, the skin and the

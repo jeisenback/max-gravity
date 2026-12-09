@@ -574,10 +574,8 @@ function portForeRun(g, x0, x1, y0, y1, phase, seed, s = 1) {
 // would be held by nothing (look.md rule 15).
 function portForeBands(layout, cam, w, h) {
   if (!layout.backdrop) return [];
-  const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, zoom = cam.zoom;
-  const oy = cam.wide ? PORT_BAR + (h - PORT_BAR - (bottom - top) * zoom) / 2 - top * zoom : PORT_BAR + 30 * zoom - top * zoom;  // as drawPortView
-  const R = layout.radius, cx0 = layout.width / 2, curve = lv => (layout.curves ? layout.curves[Math.max(0, Math.min(layout.curves.length - 1, Math.round(lv)))] : layout.curve);
-  const lift = Math.max(0, ...layout.rooms.map(rm => curve(rm.level) * ((rm.x0 + rm.x1) / 2 - cx0) ** 2 / (2 * R)));
+  const { top, bottom, oy, sag } = portFrame(layout, cam, h), zoom = cam.zoom;
+  const lift = Math.max(0, ...layout.rooms.map(rm => sag((rm.x0 + rm.x1) / 2, rm.level)));
   const bands = [{ y0: PORT_BAR, y1: oy + (top - 6 - lift) * zoom, flip: false }, { y0: oy + (bottom + 10) * zoom, y1: h, flip: true }];
   return bands.filter(b => b.y1 - b.y0 >= 24);
 }
@@ -978,11 +976,18 @@ function portCamera(layout, w, h, pan = 0) {
 }
 // The clock what moves in a port's rooms runs on, in seconds, as the burn view's: held under reduced motion (#1446, #1458).
 const portClock = time => (Settings.reduceMotion ? 0 : time / 1000);
+// A port's frame drawn by cam at height h: its top and bottom in world units, where its world y 0 is on screen (oy; a wide port centred in the
+// frame, #1424), and how far a level sags at x (sag; `curves`: each level's own, a ring's against a flat floor, #1256). drawPortView's and the
+// near frame's (portForeBands), so the two cannot drift apart (#1463).
+function portFrame(layout, cam, h) {
+  const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, zoom = cam.zoom, R = layout.radius, cx0 = layout.width / 2;
+  const oy = cam.wide ? PORT_BAR + (h - PORT_BAR - (bottom - top) * zoom) / 2 - top * zoom : PORT_BAR + 30 * zoom - top * zoom;
+  const curveAt = lv => (layout.curves ? layout.curves[Math.max(0, Math.min(layout.curves.length - 1, Math.round(lv)))] : layout.curve);
+  return { top, bottom, oy, sag: (x, lv = 0) => curveAt(lv) * (x - cx0) * (x - cx0) / (2 * R) };
+}
 function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => ({}), cam = portCamera(layout, w, h, 0)) {
-  const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, R = layout.radius, cx0 = layout.width / 2;
-  const zoom = cam.zoom, ox = cam.ox, oy = cam.wide ? PORT_BAR + (h - PORT_BAR - (bottom - top) * zoom) / 2 - top * zoom : PORT_BAR + 30 * zoom - top * zoom;  // a wide port centred in the frame (#1424)
-  const curveAt = lv => (layout.curves ? layout.curves[Math.max(0, Math.min(layout.curves.length - 1, Math.round(lv)))] : layout.curve);  // `curves`: each level's own, a ring's against a flat floor (#1256)
-  const sag = (x, lv = 0) => curveAt(lv) * (x - cx0) * (x - cx0) / (2 * R), X = x => ox + x * zoom, turn = Settings.reduceMotion ? 0.5 : (time / 40000) % 1;
+  const { top, bottom, oy, sag } = portFrame(layout, cam, h), zoom = cam.zoom, ox = cam.ox;
+  const X = x => ox + x * zoom, turn = Settings.reduceMotion ? 0.5 : (time / 40000) % 1;
   g.fillStyle = '#02050b'; g.fillRect(0, 0, w, h);
   for (let k = 0; k < 90; k++) { const x = (((Math.sin(k * 12.9898) * 0.5 + 0.5) * w + ox * DEPTH.far) % w + w) % w, y = PORT_BAR + (Math.sin(k * 78.233) * 0.5 + 0.5) * (h - PORT_BAR); g.fillStyle = `rgba(220,230,240,${0.25 + (k % 3) * 0.2})`; g.fillRect(x, y, 1.4, 1.4); }
   if (layout.backdrop === 'rock') portRock(g, w, h, ox * DEPTH.mid);  // Eros: the town dug into the rock, no sky (#1424)

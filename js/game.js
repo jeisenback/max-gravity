@@ -1272,9 +1272,11 @@ function render() {
   if (G.mode === 'title') return drawTitle(W, H);  // menu.js
   if (G.mode === 'map') drawMap(W, H);
   else {
+    const fresh = !G.cam;
     if (G.mode === 'transit') drawTransit(W, H);
     else if (dockShown()) drawDockView(W, H);  // the inspection at the dock (dock.js, #940)
     else drawWorld(W, H);
+    if (fresh && G.cam && (G.mode === 'transit' || dockShown())) return render();  // the stars are drawn before the cutaway sets the camera: a frame that set it is drawn again with it, so they do not jump on the next (#1463)
     drawHud(W, H);
   }
   Mods.emit('drawOverlay', G.mode === 'map' ? W : W - G.hudW);
