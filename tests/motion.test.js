@@ -197,3 +197,11 @@ test('facing you, the idle layer shows: the glance turns the head and the fidget
   const a = drawPerson(ctx, pose, 0, 0, look), b = drawPerson(ctx, { ...pose, q: { ...pose.q, vglance: 0.2 } }, 0, 0, look);
   assert.ok(b.head.x !== a.head.x, 'the glance moves the head');
 });
+
+test('facing you, an arm\'s side and length come through the rounding whole; only its two angles are rounded (#1453)', () => {
+  for (const name of ['sit', 'work']) {
+    const pose = F.motionApply(`va:${name}`, { name, view: 'front', face: 1, frame: 0 }, 50, 0.3, false), raw = motionViewAt(name, 50, 0.3);
+    assert.ok(pose.va, `${name}: front arms`);
+    pose.va.forEach((arm, i) => { assert.equal(arm[0], raw[i][0], `${name} arm ${i}: side`); assert.equal(arm[3], raw[i][3], `${name} arm ${i}: length`); });
+  }
+});

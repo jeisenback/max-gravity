@@ -550,7 +550,7 @@ function motionApply(id, pose, now, seed, reduce) {
   if (!r.q) { MOTION_STATE.delete(id); return pose; }
   MOTION_STATE.set(id, r.state);
   const { phase, ...rest } = pose;
-  return { ...rest, frame: pose.name === 'climb' ? pose.frame : 0, face: r.face, view: r.view, q: motionRound(r.q), ...(r.va ? { va: motionRound(r.va) } : {}) };  // on the ladder the frame still steps the feet (figView)
+  return { ...rest, frame: pose.name === 'climb' ? pose.frame : 0, face: r.face, view: r.view, q: motionRound(r.q), ...(r.va ? { va: r.va.map(([side, up, fore, len]) => [side, ...motionRound([up, fore]), len]) } : {}) };  // facing you, only an arm's two angles rounded: its side and length kept whole (#1453)  // on the ladder the frame still steps the feet (figView)
 }
 
 // The burn view's figures kept as images (#1130): while drawCutaway draws its people (figSprites a Map), a figure in a pose and a look seen before is
@@ -637,7 +637,7 @@ function figDraw(ctx, pose, x, y, look) {
     const k = FIG_SCALE; ctx.scale(k, k); ({ tap, head, foot } = figView(ctx, pose, look, frames));
     for (const p of [tap, head, foot]) { p.x *= k; p.y *= k; }
   } else {
-    const k = FIG_SCALE, low = figLowHip(pose), q0 = pose.q || figPose(pose.name, pose.frame, frames, +look.floating || 0, pose.press || 0), q = pose.q || low === null ? q0 : figSitLow(q0, low), j = figJoints(q), col = look.color, st = figStyle(look), b = st.build;
+    const k = FIG_SCALE, low = figLowHip(pose), q0 = pose.q || figPose(pose.name, pose.frame, frames, +look.floating || 0, pose.press || 0), q = (pose.q || low === null) ? q0 : figSitLow(q0, low), j = figJoints(q), col = look.color, st = figStyle(look), b = st.build;
     ctx.scale(k, k); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const boot = '#262b33', glove = '#2c3139';
     if (!look.floating && !figNoShadow && FIG_GROUNDED.includes(pose.name)) { const o = figCast(look.light, pose); ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.beginPath(); ctx.ellipse(2 + o.dx, 0, 15 + o.dw, 2.8, 0, Math.PI, Math.PI * 2); ctx.fill(); }  // a shadow on the floor's strip, behind the feet (#1024), away from the lamp (#1445)

@@ -70,11 +70,12 @@ test('a burn frame with the whole crew idling at night, standing and sitting in 
     G.camView.follow = null; G.camView.y = camTarget(LAYOUTS.freighter, mess.deck);
     const left = t.left; for (let i = 0; i < 30; i++) { step(); t.left = left; crowd(); } render();
     MOTION_STATE.clear(); let n = 0; for (let i = 0; i < 60; i++) { step(); t.left = left; crowd(); n += count(); }
-    const out = { dark: isDark(), calls: Math.round(n / 60), moving: MOTION_STATE.size, crew: shipPeople().filter(p => p.role !== 'cat').length };
+    const crew = shipPeople().filter(p => p.role !== 'cat'), drawn = crew.filter(p => G.cutHits.some(h => h.id === p.id)), moving = drawn.filter(p => MOTION_STATE.has(p.id || p.name));  // the people actually drawn (#1453), not all the motion layer has seen
+    const out = { dark: isDark(), calls: Math.round(n / 60), drawn: drawn.length, moving: moving.length, crew: crew.length };
     performance.now = realNow; return out;
   });
   await done();
   assert.equal(r.dark, true);
-  assert.ok(r.moving >= r.crew, `every one of the crew is drawn through the motion layer: ${r.moving} of ${r.crew}`);
+  assert.equal(r.drawn, r.crew, `every one of the crew drawn in the mess: ${r.drawn} of ${r.crew}`); assert.equal(r.moving, r.drawn, `every one drawn through the motion layer: ${r.moving} of ${r.drawn}`);
   assert.ok(r.calls <= CROWD_CEILING, `${r.calls} canvas calls a frame, over its ceiling of ${CROWD_CEILING}`);
 });
