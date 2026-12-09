@@ -417,7 +417,7 @@ function figView(ctx, pose, look, frames) {
   const sway = !seated && !climb && pose.q ? pose.q.sway || 0 : 0;  // the weight over one foot: the hips and all above them move over, the feet stay
   const hx = pose.q ? Math.sin(pose.q.vglance || 0) * 3 : 0, hy = headY - (pose.q ? pose.q.vlift || 0 : 0);  // the idle layer's glance and breath (motionStep)
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  if (!climb && !figNoShadow) { const o = figCast(look.light, pose); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(o.dx, 0, 12 + o.dw, 2.4, 0, 0, Math.PI * 2); ctx.fill(); }  // a shadow on the deck (none on the ladder), away from the lamp (#1445)
+  if (!climb && !look.floating && !figNoShadow) { const o = figCast(look.light, pose); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(o.dx, 0, 12 + o.dw, 2.4, 0, 0, Math.PI * 2); ctx.fill(); }  // a shadow on the deck (none on the ladder or afloat, as figShadowOnly, #1456), away from the lamp (#1445)
   figViewLegs(ctx, hipH, figShade(col, 0.92), '#262b33', b, seated, low !== null, climb ? figClimbLift(s) : null, sway);
   ctx.save(); ctx.translate(sway, 0);
   if (back) figViewArms(ctx, hipH, col, '#2c3139', b, arms, true, wave);  // from behind, the hands at the panel, or on the rungs, are on the far side of the body

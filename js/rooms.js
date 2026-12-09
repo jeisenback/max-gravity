@@ -2636,7 +2636,11 @@ const roomDarkAlpha = (d, floor, night) => Math.max(floor, Math.min(ROOM_LIGHT_L
 // and not the dark. The light's
 // inputs are rounded (roomLightStep), so a fade or a ramp reuses a few images rather than making one a frame. The grid (roomLightGrid) is kept
 // too, shared by the three. floor: the least the dark goes to (a port's closed quarter).
-const ROOM_LIGHTS = new Map(), ROOM_GRIDS = new Map();
+// The light layers kept (#1456): a frame draws one view, the ports' or the burn view's, and the most it builds is Eros by night, 41 (four a lit room,
+// one a dark one); the cache is cleared only on a miss past this, so a frame never rebuilds what it drew (lightview.test.js).
+const ROOM_LIGHTS = new Map(), ROOM_GRIDS = new Map(), ROOM_LIGHTS_MAX = 64;
+// Each layer runs a pixel past the room's edges (#1456): copied on whole pixels under the room's exact clip, its edge pixels stay lit.
+const ROOM_LIGHT_BLEED = 1;
 const roomLightStep = v => Math.round(v * 32) / 32;
 // The fight's alert (#1450) rounded as the light's other inputs, so the alarm's rise reuses a few images: { alarm, dim }.
 const roomAlertStep = (a = {}) => ({ alarm: roomLightStep(a.alarm || 0), dim: roomLightStep(a.dim || 0) });
@@ -2644,11 +2648,11 @@ function roomLightLayer(r, L, px, part, casters = [], floor = 0) {
   const box = [r.x0, r.x1, r.top, r.floor].join(' '), cast = casters.map(c => [c.x0, c.x1, c.h].join(' ')).join(';'), gk = [box, L.at.join(' '), L.spread, L.ends, L.ceiling, cast].join('|');
   const key = [part, gk, px, floor, part === 'dark' ? L.dark : [L.pool, L.k]].join('|');
   let c = ROOM_LIGHTS.get(key);
-  if (!c && ROOM_LIGHTS.size > 64) ROOM_LIGHTS.clear();  // four layers a room, for the rooms in view
+  if (!c && ROOM_LIGHTS.size >= ROOM_LIGHTS_MAX) ROOM_LIGHTS.clear();
   if (!c && part === 'haze') {  // the lit air under each lamp (#1449): a soft veil with no edge, in the light's colour at its strength
-    c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * px); c.height = Math.ceil((r.floor - r.top) * px);
+    c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * px) + 2 * ROOM_LIGHT_BLEED; c.height = Math.ceil((r.floor - r.top) * px) + 2 * ROOM_LIGHT_BLEED;
     const g = c.getContext('2d'), h = r.floor - r.top, ry = h * 0.55, rx = Math.min(80, h * 0.85), col = L.pool.join(','), k = Math.min(1, L.k);
-    g.scale(px, px);
+    g.translate(ROOM_LIGHT_BLEED, ROOM_LIGHT_BLEED); g.scale(px, px);
     for (const x of L.at) {
       g.save(); g.translate(x - r.x0, h * 0.38); g.scale(rx / ry, 1);
       const v = g.createRadialGradient(0, -ry * 0.25, 0, 0, 0, ry);
@@ -2668,9 +2672,11 @@ function roomLightLayer(r, L, px, part, casters = [], floor = 0) {
     const sg = small.getContext('2d'), im = sg.createImageData(grid.cols, grid.rows);
     for (let i = 0; i < n; i++) { im.data[i * 4] = col[0]; im.data[i * 4 + 1] = col[1]; im.data[i * 4 + 2] = col[2]; im.data[i * 4 + 3] = Math.round(255 * Math.max(0, Math.min(1, a(i)))); }
     sg.putImageData(im, 0, 0);
-    c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * px); c.height = Math.ceil((r.floor - r.top) * px);
+    const b = ROOM_LIGHT_BLEED, gw = grid.cols * ROOM_MAP_CELL * px, gh = grid.rows * ROOM_MAP_CELL * px;
+    c = document.createElement('canvas'); c.width = Math.ceil((r.x1 - r.x0) * px) + 2 * b; c.height = Math.ceil((r.floor - r.top) * px) + 2 * b;
     const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.drawImage(small, 0, 0, grid.cols * ROOM_MAP_CELL * px, grid.rows * ROOM_MAP_CELL * px);
+    g.drawImage(small, 0, 0, gw + 2 * b, gh + 2 * b); g.clearRect(b, b, gw, gh);  // the bleed: the map stretched past the edge, under the map itself
+    g.drawImage(small, b, b, gw, gh);
     ROOM_LIGHTS.set(key, c);
   }
   return c;
@@ -2707,11 +2713,11 @@ function drawPhaseLight(ctx, r, w, time, night, keepsLights, fitted = null, at =
     const parts = [['dark', 'source-over', 1], ...(L.k > 0 ? [['soft', 'soft-light', pulse], ['core', 'screen', pulse], ['haze', 'source-over', pulse]] : [])];
     if (o.resample) {  // under the room's turn: drawn at the screen's scale, then under the turn
       const px = Math.round(Math.hypot(m.a, m.b) * 1e4) / 1e4;
-      for (const [part, op, a] of parts) { ctx.globalCompositeOperation = op; ctx.globalAlpha = a; ctx.drawImage(roomLightLayer(r, L, px, part, cs, fl), r.x0, r.top, W, H); }
+      for (const [part, op, a] of parts) { ctx.globalCompositeOperation = op; ctx.globalAlpha = a; const b = ROOM_LIGHT_BLEED / px; ctx.drawImage(roomLightLayer(r, L, px, part, cs, fl), r.x0 - b, r.top - b, W + 2 * b, H + 2 * b); }
     } else {
       const px = Math.round(m.a * 1e4) / 1e4, ox = Math.round(m.a * r.x0 + m.e), oy = Math.round(m.d * r.top + m.f);  // drawn on whole pixels, unscaled: a copy, not a resample
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-      for (const [part, op, a] of parts) { ctx.globalCompositeOperation = op; ctx.globalAlpha = a; ctx.drawImage(roomLightLayer(r, L, px, part, cs, fl), ox, oy); }
+      for (const [part, op, a] of parts) { ctx.globalCompositeOperation = op; ctx.globalAlpha = a; ctx.drawImage(roomLightLayer(r, L, px, part, cs, fl), ox - ROOM_LIGHT_BLEED, oy - ROOM_LIGHT_BLEED); }
       ctx.restore();
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
