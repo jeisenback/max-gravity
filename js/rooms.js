@@ -384,6 +384,9 @@ function roomCut(ctx, x0, x1, F) {
 // grime low and in the corners, the floor worn where feet go, boot scuffs at the wall's foot, stains down from the cable run, paint lifting at
 // the seams. Low in contrast, so the walls stay quieter than the props and people (rule 10).
 const ROOM_WEAR = { ship: 0.6, 'Lagos Ring': 0.3, 'Ceres Station': 0.6, 'Eros Old Town': 1 };
+// The most the grime darkens the back wall where it stacks, in its lower corners over the low band (#1460, rule 12: never black); and how wide the
+// floor's dark is along the side walls' foot.
+const ROOM_GRIME_MAX = 0.65, ROOM_FLOOR_EDGE = 14;
 // How cold each room's walls are (#1449, look.md rule 16), 0 to 1, by room id on the ship (ship: the rest) and by place in the ports (closed:
 // Eros's closed half). And how strongly steam rises in each place's gravity (AIR_UP), 1 on the ship in cruise and the Ring's spin, near 0
 // where there is almost none. Approved over the mockup, 2026-12-06.
@@ -402,29 +405,43 @@ function roomWear(ctx, bay, e, bx0, by0, bx1, by1, half, wear, seed) {
     if (R() < 0.3) { const y = wallTop + 8 + R() * (by1 - wallTop - 24); ctx.fillStyle = 'rgba(30,52,76,0.8)'; ctx.fillRect(a, y, b - a, 0.7); }
   }
   // rivets along the seams
-  ctx.fillStyle = 'rgba(110,140,170,0.55)';
-  for (const sx of seams) for (let y = wallTop + 4; y < by1 - 2; y += 7) { ctx.beginPath(); ctx.arc(sx + 1.6, y, 0.55, 0, Math.PI * 2); ctx.fill(); }
-  for (const y of [wallTop, F - 46]) for (let x = bx0 + 4; x < bx1 - 2; x += 7) { ctx.beginPath(); ctx.arc(x, y + 1.6, 0.55, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = 'rgba(110,140,170,0.55)'; ctx.beginPath();  // one path for them all (#1460), none past the wall's edge in a narrow bay
+  const rivet = (x, y) => { ctx.moveTo(x + 0.55, y); ctx.arc(x, y, 0.55, 0, Math.PI * 2); };
+  for (const sx of seams) if (sx + 2.15 <= bx1) for (let y = wallTop + 4; y < by1 - 2; y += 7) rivet(sx + 1.6, y);
+  for (const y of [wallTop, F - 46]) for (let x = bx0 + 4; x < bx1 - 2; x += 7) rivet(x, y + 1.6);
+  ctx.fill();
   if (wear <= 0) return;
   // grime: low on the back wall, in its corners
   let g = ctx.createLinearGradient(0, by1, 0, by1 - 40); g.addColorStop(0, `rgba(0,0,0,${0.6 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(bx0, by1 - 40, W, 40);
-  for (const [cx, cy] of [[bx0, by1], [bx1, by1], [bx0, wallTop], [bx1, wallTop]]) { g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 30); g.addColorStop(0, `rgba(0,0,0,${0.5 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.save(); ctx.beginPath(); ctx.rect(bx0, by0, W, by1 - by0); ctx.clip(); ctx.fillRect(cx - 30, cy - 30, 60, 60); ctx.restore(); }
-  // the side walls' foot
-  for (const [fx, bx] of [[x0, bx0], [x1, bx1]]) { ctx.save(); ctx.beginPath(); ctx.moveTo(fx, top); ctx.lineTo(bx, by0); ctx.lineTo(bx, by1); ctx.lineTo(fx, F); ctx.closePath(); ctx.clip(); g = ctx.createLinearGradient(0, F, 0, F - 40); g.addColorStop(0, `rgba(0,0,0,${0.4 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(Math.min(fx, bx), F - 40, Math.abs(bx - fx), 40); ctx.restore(); }
-  // the floor: dark along the wall's foot, scuffs worn light in the lane
+  const low = Math.min(0.5 * wear, 1 - (1 - ROOM_GRIME_MAX) / (1 - 0.6 * wear));  // the lower corners, over the band, no darker than ROOM_GRIME_MAX (#1460)
+  for (const [cx, cy] of [[bx0, by1], [bx1, by1], [bx0, wallTop], [bx1, wallTop]]) { g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 30); g.addColorStop(0, `rgba(0,0,0,${cy === by1 ? low : 0.5 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.save(); ctx.beginPath(); ctx.rect(bx0, by0, W, by1 - by0); ctx.clip(); ctx.fillRect(cx - 30, cy - 30, 60, 60); ctx.restore(); }
+  // the side walls' foot, along its slope to the back wall (#1460): the band drawn under a shear that lays its bottom on the foot
+  for (const [fx, bx] of [[x0, bx0], [x1, bx1]]) {
+    const k = (by1 - F) / (bx - fx);
+    ctx.save(); ctx.beginPath(); ctx.moveTo(fx, top); ctx.lineTo(bx, by0); ctx.lineTo(bx, by1); ctx.lineTo(fx, F); ctx.closePath(); ctx.clip();
+    ctx.transform(1, k, 0, 1, 0, -k * fx); g = ctx.createLinearGradient(0, F, 0, F - 40); g.addColorStop(0, `rgba(0,0,0,${0.4 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(Math.min(fx, bx), F - 40, Math.abs(bx - fx), 40); ctx.restore();
+  }
+  // the floor: dark along the walls' foot, scuffs worn light in a lane across it (#1460)
   ctx.save(); ctx.beginPath(); ctx.moveTo(x0, F); ctx.lineTo(x1, F); ctx.lineTo(bx1, by1); ctx.lineTo(bx0, by1); ctx.closePath(); ctx.clip();
   g = ctx.createLinearGradient(0, by1, 0, by1 + (F - by1) * 0.5); g.addColorStop(0, `rgba(0,0,0,${0.45 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x0, by1, x1 - x0, F - by1);
+  for (const [fx, bx, dir] of [[x0, bx0, 1], [x1, bx1, -1]]) {  // and along the side walls' foot (#1460): a band the width of ROOM_FLOOR_EDGE, square to the edge
+    const ex = bx - fx, ey = by1 - F, n = Math.hypot(ex, ey), nx = (dir * -ey) / n, ny = (dir * ex) / n;
+    g = ctx.createLinearGradient(fx, F, fx + nx * ROOM_FLOOR_EDGE, F + ny * ROOM_FLOOR_EDGE); g.addColorStop(0, `rgba(0,0,0,${0.45 * wear})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(x0, by1, x1 - x0, F - by1);
+  }
   const nS = Math.round(3 + 9 * wear);
-  for (let k = 0; k < nS; k++) { const y = by1 + (F - by1) * (0.35 + 0.55 * R()), x = x0 + (x1 - x0) * (0.15 + 0.7 * R()), w = 8 + R() * 26; ctx.fillStyle = `rgba(170,190,210,${0.08 + 0.08 * R()})`; ctx.beginPath(); ctx.ellipse(x, y, w, 0.6 + R() * 0.8, (R() - 0.5) * 0.1, 0, Math.PI * 2); ctx.fill(); }
+  for (let k = 0; k < nS; k++) { const y = by1 + (F - by1) * (0.5 + 0.13 * (R() + R())), x = x0 + (x1 - x0) * (0.12 + 0.76 * R()), w = 8 + R() * 26; ctx.fillStyle = `rgba(170,190,210,${0.08 + 0.08 * R()})`; ctx.beginPath(); ctx.ellipse(x, y, w, 0.6 + R() * 0.8, (R() - 0.5) * 0.1, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
   // boot-height scuffs on the back wall
   for (let k = 0; k < Math.round(5 * wear); k++) { const x = bx0 + W * (0.1 + 0.8 * R()), y = by1 - 3 - R() * 8; ctx.fillStyle = `rgba(0,0,0,${0.2 + 0.15 * R()})`; ctx.fillRect(x, y, 3 + R() * 6, 0.7); }
-  // stains down from the cable run
+  // stains down from the seam under the top of the wall, where it leaks (#1460: the ports have no cable run)
   const nT = R() < wear ? 1 + (R() < wear * 0.6 ? 1 : 0) : 0;
-  for (let k = 0; k < nT; k++) { const x = bx0 + W * (0.1 + 0.8 * R()), y = by0 + 9, l = 16 + R() * 30, w = 2 + R() * 4; g = ctx.createLinearGradient(0, y, 0, y + l); g.addColorStop(0, `rgba(80,56,30,${0.7 * wear})`); g.addColorStop(1, 'rgba(70,50,28,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w * 0.7, y + l); ctx.lineTo(x + w * 0.4, y + l); ctx.closePath(); ctx.fill(); }
+  for (let k = 0; k < nT; k++) { const x = bx0 + W * (0.1 + 0.8 * R()), y = wallTop, l = 16 + R() * 30, w = 2 + R() * 4; g = ctx.createLinearGradient(0, y, 0, y + l); g.addColorStop(0, `rgba(80,56,30,${0.7 * wear})`); g.addColorStop(1, 'rgba(70,50,28,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w * 0.7, y + l); ctx.lineTo(x + w * 0.4, y + l); ctx.closePath(); ctx.fill(); }
   // peeling paint at the seams
   for (let k = 0; k < Math.round(5 * wear); k++) {
-    const sx = seams[1 + Math.floor(R() * (seams.length - 2))] + (R() < 0.5 ? -1 : 1) * (1 + R() * 3), y = wallTop + 6 + R() * (by1 - wallTop - 14), s = 1.5 + R() * 3;
+    const at = seams[1 + Math.floor(R() * (seams.length - 2))] + (R() < 0.5 ? -1 : 1) * (1 + R() * 3), y = wallTop + 6 + R() * (by1 - wallTop - 14), s = 1.5 + R() * 3;
+    const sx = Math.max(bx0 + 0.2 * s, Math.min(bx1 - s, at));  // on the wall, in a narrow bay too (#1460)
     ctx.fillStyle = 'rgba(120,132,144,0.5)'; ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx + s, y + s * 0.3); ctx.lineTo(sx + s * 0.8, y + s); ctx.lineTo(sx - s * 0.2, y + s * 0.8); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(sx - s * 0.2, y + s * 0.8, s, 0.5);
   }

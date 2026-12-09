@@ -57,3 +57,37 @@ test("each port's walls wear at its own level (ROOM_WEAR, #1447)", async () => {
   for (const place of ['Lagos Ring', 'Ceres Station', 'Eros Old Town']) assert.deepEqual(seen[place], [{ 'Lagos Ring': 0.3, 'Ceres Station': 0.6, 'Eros Old Town': 1 }[place]], `${place}: ${JSON.stringify(seen)}`);
   await done();
 });
+
+// A room's shell alone (roomShell, no cold) at four pixels a unit, at wear w and wear 0: how much of the wear-0 brightness is left at a point.
+const shellKit = () => {
+  window.wearLeft = (bay, seed, w, pts) => {
+    const K = 4, shot = wear => { const c = document.createElement('canvas'); c.width = (bay.x1 - bay.x0) * K; c.height = (bay.floor - bay.top) * K; const g = c.getContext('2d'); g.setTransform(K, 0, 0, K, -bay.x0 * K, -bay.top * K); roomShell(g, bay, wear, seed, 0); return g; };
+    const a = shot(w), b = shot(0), lum = (g, [x, y]) => { const d = g.getImageData(Math.round((x - bay.x0) * K), Math.round((y - bay.top) * K), 1, 1).data; return d[0] + d[1] + d[2]; };
+    return pts.map(p => lum(a, p) / lum(b, p));
+  };
+  window.shellBox = bay => { const e = roomEye(bay), [bx0, by0] = roomInto(e, bay.x0, bay.top), [bx1, by1] = roomInto(e, bay.x1, bay.floor); return { bx0, by0, bx1, by1 }; };
+};
+const WIDE = { x0: 0, x1: 360, top: 0, floor: 100 };
+
+test("at the most wear the back wall's lower corners keep some of their light: the grime stacks to no more than ROOM_GRIME_MAX (#1460)", async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(shellKit);
+  const r = await ev(bay => { const { bx0, bx1, by1 } = shellBox(bay); return { left: wearLeft(bay, 'Eros Old Town', 1, [[bx0 + 1, by1 - 1.5], [bx1 - 1, by1 - 1.5]]), max: ROOM_GRIME_MAX }; }, WIDE);
+  for (const k of r.left) assert.ok(k >= 1 - r.max - 0.04, `a corner keeps ${k.toFixed(2)} of its light, not under ${(1 - r.max).toFixed(2)}`);
+  await done();
+});
+
+test('the side walls are grimed along their sloped foot, to the back as at the front; the floor darkens along the side walls too (#1460)', async () => {
+  const { ev, done } = await open({ scope: 'full' });
+  await ev(shellKit);
+  const r = await ev(bay => {
+    const { bx0, by1 } = shellBox(bay), F = bay.floor, along = u => [bay.x0 + (bx0 - bay.x0) * u, F + (by1 - F) * u];
+    const wall = wearLeft(bay, 'ship', 1, [0.15, 0.5, 0.85].map(u => { const [x, y] = along(u); return [x + 0.6, y - 3]; }));  // just over the foot, on the side wall
+    const y = F - (F - by1) * 0.5, [ex] = along(0.5), floor = wearLeft(bay, 'ship', 1, [[ex + 2, y], [(bay.x0 + bay.x1) / 2, y]]);  // the floor at its side edge and in its middle
+    return { wall, floor };
+  }, WIDE);
+  for (const [i, k] of r.wall.entries()) assert.ok(k < 0.8, `the side wall's foot, ${['front', 'middle', 'back'][i]}: ${k.toFixed(2)} of its light`);
+  assert.ok(Math.max(...r.wall) - Math.min(...r.wall) < 0.06, `as dark at the back as at the front: ${r.wall.map(k => k.toFixed(2))}`);
+  assert.ok(r.floor[0] < r.floor[1] - 0.15, `the floor darker at its side edge than in its middle: ${r.floor.map(k => k.toFixed(2))}`);
+  await done();
+});
