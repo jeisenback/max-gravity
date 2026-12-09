@@ -129,6 +129,19 @@ test('the light reaches a room\'s edge pixels: copied on whole pixels under an e
   await done();
 });
 
+test("a room's haze is kept by what draws it alone: the props' shadows and the dark's floor do not build it again (#1465)", async () => {
+  const { ev, done } = await open({ scope: 'earth-hired' });
+  const r = await ev(() => {
+    const lay = LAYOUTS.freighter, r = layoutBox(lay, 'galley'), L = roomLight(r, { burn: 0, cruise: 1, flip: 0 }, 0, false, roomLamps('galley', r));
+    const a = roomLightLayer(r, L, 2, 'haze', [], 0), b = roomLightLayer(r, L, 2, 'haze', [{ x0: r.x0 + 20, x1: r.x0 + 60, h: 30 }], 0.4);
+    const c = roomLightLayer(r, { ...L, k: L.k / 2 }, 2, 'haze', [], 0);
+    return { same: a === b, other: a !== c };
+  });
+  assert.ok(r.same, 'the same image with other casters and floor');
+  assert.ok(r.other, 'and another at another strength');
+  await done();
+});
+
 test('the damage flicker puts a room\'s lamps out but not the light on the people in it (#1445)', async () => {
   const { ev, done } = await open({ scope: 'earth-hired' });
   await ev(kit);

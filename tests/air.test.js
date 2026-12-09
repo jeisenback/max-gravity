@@ -90,3 +90,35 @@ test('the air holds still on a held clock', () => {
     assert.ok(at(0.7).length > 2, `${id} draws its air`);
   }
 });
+
+// The steam's puffs over a point, from a canvas whose gradients keep their stops: each puff's alpha at its centre.
+const puffs = (f, near) => {
+  const out = []; let last = null;
+  const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : String(k).startsWith('create') ? (...a) => { const g = { a, stops: [], addColorStop(o, c) { g.stops.push(c); } }; last = g; return g; } : String(k) === 'measureText' ? () => ({ width: 10 }) : String(k) === 'getTransform' ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, inverse() { return this; }, multiply() { return this; } }) : () => {}),
+    set: (t, k, v) => { t[k] = v; if (k === 'fillStyle' && v && v.stops && v.a.length === 6 && /225,232,240/.test(v.stops[0] || '')) out.push({ x: v.a[0], y: v.a[1], alpha: +v.stops[0].match(/,([\d.e-]+)\)$/)[1] }); return true; } });
+  f(ctx); return out.filter(p => Math.abs(p.x - near[0]) < 30 && p.y <= near[1] + 1 && p.y > near[1] - 60);
+};
+const air2 = load(FILES, { G: {}, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['roomAir', 'galleyAirAt', 'layoutBox', 'LAYOUTS', 'roomMessTable']);
+
+test("the galley's steam fades in and out with the cruise, as the burner's ring does: none under 0.05, fainter at 0.3 than at 1 (#1465)", () => {
+  const r = air2.layoutBox(air2.LAYOUTS.freighter, 'galley'), at = cruise => { const s = shipS({ burn: 1 - cruise, cruise, flip: 0 }, { time: 2.2 }); return puffs(ctx => air2.roomAir(ctx, 'galley', r, s), air2.galleyAirAt(r, s).kettle); };
+  const sum = q => q.reduce((t, p) => t + p.alpha, 0);
+  assert.equal(at(0.04).length, 0, 'none at 0.04');
+  assert.ok(at(0.3).length > 0, 'some at 0.3');
+  assert.ok(Math.abs(sum(at(0.3)) - 0.3 * sum(at(1))) < 1e-6, `at 0.3 its alpha is 0.3 of the full: ${sum(at(0.3))} against ${sum(at(1))}`);
+});
+
+test("the mug's steam is drawn with the mug, in front of whoever sits behind it, and not with the room's air (#1465)", () => {
+  const r = air2.layoutBox(air2.LAYOUTS.freighter, 'galley'), s = shipS({ burn: 0, cruise: 1, flip: 0 }, { time: 2.2 }), mug = air2.galleyAirAt(r, s).mug;
+  assert.equal(puffs(ctx => air2.roomAir(ctx, 'galley', r, s), mug).length, 0, 'none in the air pass, under the people');
+  assert.ok(puffs(ctx => air2.roomMessTable(ctx, r, s), mug).length > 0, 'over the mug, drawn after the people');
+});
+
+test("ROOM_COLD's three kinds of key cannot collide: no ship room or port place is called 'ship' or 'closed', and none shares a name with the other kind (#1465)", () => {
+  const P = load([...FILES, 'js/portview.js'], { G: {}, Settings: { reduceMotion: false }, Mods: { filter: (n, v) => v, emit() {}, register() {} } }, ['PORT_LAYOUTS', 'LAYOUTS', 'ROOM_WEAR', 'layoutRooms']);
+  const rooms = new Set(Object.values(P.LAYOUTS).flatMap(l => P.layoutRooms(l).map(r => r.id))), places = new Set([...Object.values(P.PORT_LAYOUTS).map(l => l.place), ...Object.keys(P.ROOM_WEAR).filter(k => k !== 'ship')]);
+  assert.ok(rooms.size > 5 && places.size >= 3, `${rooms.size} rooms, ${places.size} places`);
+  for (const k of ['ship', 'closed']) assert.ok(!rooms.has(k) && !places.has(k), `nothing named ${k}`);
+  for (const p of places) assert.ok(!rooms.has(p), `${p} is a place, not a room`);
+  for (const k of Object.keys(ROOM_COLD)) assert.ok(k === 'ship' || k === 'closed' || rooms.has(k) || places.has(k), `${k} is a room, a place, 'ship' or 'closed'`);
+});
