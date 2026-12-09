@@ -615,6 +615,8 @@ function portCrater(g, w, h, layout, X, oy, zoom) {
 }
 
 // ---------- the rooms, by kind: each draws inside its box (r, its floor F), its words its own ----------
+// The closed half's old docks under their own dark (#1458: their stuttering light, off, under it too).
+const PORT_SHUT_DARK = 'rgba(2,4,8,0.55)';
 const PORT_ROOMS = {
   well(ctx, r, F) {  // the spoke lift's well through the three levels (#1124): on each landing the car's doors and the call panel, the stair winding up beside them; the arcology's mark over the lobby's doors
     const { levels: L, well } = r, c = well.car;
@@ -766,7 +768,7 @@ const PORT_ROOMS = {
   },
   shutdocks(ctx, r, F) {  // the boom's berths, capped: a long row of collars with nobody at them, their lights off
     for (let x = r.x0 + 30; x < r.x1 - 60; x += 160) { roomPart(ctx, roomRound(x, F - 80, 70, 80, 30), '#2a2e34', { top: 0, side: 2 }); roomFlat(ctx, x + 10, F - 50, 50, 6, '#3a3e44'); erosSign(ctx, x, F - 96, `BERTH ${12 + Math.round((x - r.x0) / 160)}`, '#24262a', '#6a6a64'); }
-    roomFlat(ctx, r.x0, r.top, r.x1 - r.x0, F - r.top, 'rgba(2,4,8,0.55)');
+    roomFlat(ctx, r.x0, r.top, r.x1 - r.x0, F - r.top, PORT_SHUT_DARK);
   },
   tradestalls(ctx, r, F) {  // salvage and repair on cloths and racks at the foot of the drop
     for (const lx of [r.x0 + 60, r.x0 + 200]) portCeiling(ctx, lx, F, 0.3);
@@ -877,7 +879,10 @@ const PORT_LIVE = {
     (r.bays || []).forEach((k, i) => { if (open[k]) roomBlink(ctx, x + 14 + i * (w + 6) + w - 18, F - 46, 1.1, '#6fd08a', time, 8 + i); });
     roomCable(ctx, x + 20, F - 99, r.x1 - 20, F - 99, 7, time, 9);
   },
-  kaur(ctx, r, F, time) { const x = r.x0, n = 412 + [0, 1, 0, -1, -2, -1][Math.floor(time / 6) % 6]; roomFlat(ctx, x + 44, F - 80, 92, 12, '#101820'); portBoardText(ctx, x + 46, F - 71, `ICE /T  ${n}`, '#e0a040'); },
+  kaur(ctx, r, F, time) {  // the board's top line, on the wall as the still board is (#1458)
+    const x = r.x0, n = 412 + [0, 1, 0, -1, -2, -1][Math.floor(time / 6) % 6];
+    roomOnWall(ctx, x + 80, F - 70, () => { roomFlat(ctx, x + 44, F - 80, 92, 12, '#101820'); portBoardText(ctx, x + 46, F - 71, `ICE /T  ${n}`, '#e0a040'); });
+  },
   guild(ctx, r, F, time) { roomScreen(ctx, r.x0 + 118, F - 46, 20, 12, 'status', time); },
   warren(ctx, r, F, time) {
     const sh = r.x1 - 80, cx = r.x0 + 160;
@@ -888,7 +893,9 @@ const PORT_LIVE = {
   trust(ctx, r, F, time) { roomScreen(ctx, r.x0 + 184, F - 52, 22, 13, 'plot', time); },
   shutdocks(ctx, r, F, time) {  // dead: one berth's light stutters, two short flickers in a long dark
     const p = roomPhase(time, 13, 7), on = (p > 0.77 && p < 0.85) || p > 0.925;  // each spell over half a second
-    roomDot(ctx, r.x0 + 30 + 160 * 3 + 35, F - 86, 2, on ? 'rgba(232,200,120,0.9)' : '#2a2a26');
+    const lx = r.x0 + 30 + 160 * 3 + 35;
+    roomDot(ctx, lx, F - 86, 2, on ? 'rgba(232,200,120,0.9)' : '#2a2a26');
+    if (!on) roomDot(ctx, lx, F - 86, 2, PORT_SHUT_DARK);  // off, under the room's dark as the rest of it (#1458)
   },
   tradestalls(ctx, r, F, time) {  // a work lamp on its cable, swaying
     const a = Math.sin(time * 2 * Math.PI / 6.5) * 0.08, px = r.x0 + 150, ex = px + Math.sin(a) * 28, ey = F - 100 + Math.cos(a) * 28;
@@ -969,6 +976,8 @@ function portCamera(layout, w, h, pan = 0) {
   const max = layout.width - w / zoom, at = Math.max(0, Math.min(max, pan));
   return { zoom, ox: (0 - at) * zoom, wide: true, min: 0, max };  // 0 - at: no -0 at the near end
 }
+// The clock what moves in a port's rooms runs on, in seconds, as the burn view's: held under reduced motion (#1446, #1458).
+const portClock = time => (Settings.reduceMotion ? 0 : time / 1000);
 function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => ({}), cam = portCamera(layout, w, h, 0)) {
   const top = Math.min(...layout.levels) - 100, bottom = Math.max(...layout.levels) + HULL.plate, R = layout.radius, cx0 = layout.width / 2;
   const zoom = cam.zoom, ox = cam.ox, oy = cam.wide ? PORT_BAR + (h - PORT_BAR - (bottom - top) * zoom) / 2 - top * zoom : PORT_BAR + 30 * zoom - top * zoom;  // a wide port centred in the frame (#1424)
@@ -1009,9 +1018,9 @@ function drawPortView(g, w, h, layout, time, hour = 12, cast = [], look = () => 
     roomIn([r], () => {
       if (still) g.drawImage(still, r.x0, r.top, r.x1 - r.x0, F - r.top + HULL.plate);  // its still picture (portRoomImage), under its turn
       else { portCeilingInto = []; roomShell(g, r, ROOM_WEAR[layout.place], layout.place, portCold(rm, layout.place)); PORT_ROOMS[rm.kind](g, r, F, time / 1000, open); lamps = portCeilingInto; portCeilingInto = null; }
-      if (PORT_LIVE[rm.kind]) PORT_LIVE[rm.kind](g, r, F, Settings.reduceMotion ? 0 : time / 1000, open);  // and what moves in it, on the rooms' own clock in seconds, as the burn view's; held under reduced motion (#1446)
+      if (PORT_LIVE[rm.kind]) PORT_LIVE[rm.kind](g, r, F, portClock(time), open);  // and what moves in it, on the rooms' own clock (portClock)
       const L = portRoomLight(g, rm, r, F, hour, still ? still.lamps : lamps, time / 1000);  // its ceiling lamps light it (#1445)
-      const air = Settings.reduceMotion ? 0 : time / 1000, up = AIR_UP[layout.place] !== undefined ? AIR_UP[layout.place] : 1;  // its air (#1449), on the held clock
+      const air = portClock(time), up = AIR_UP[layout.place] !== undefined ? AIR_UP[layout.place] : 1;  // its air (#1449), on the held clock
       if (L && !rm.dark) (still ? still.lamps : lamps).forEach(([x], i) => roomMotes(g, x, F - 100, F, air, hash(rm.id) + i, L.pool, Math.min(1, L.k)));
       if (PORT_AIR[rm.kind]) PORT_AIR[rm.kind](g, r, F, air, up);
       const here = cast.filter(c => portRoomAt(layout, c) === rm.id);

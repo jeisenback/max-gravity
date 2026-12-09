@@ -2245,7 +2245,7 @@ function roomAirlock(ctx, r, s = {}) {
     for (const gx of [x - 4.3, x + 4.3]) roomGauge(ctx, gx, y - 6, 2.8, 0.62);
     roomPart(ctx, roomRound(x - 3.5, y - 23, 7, 7, 2), '#263a50', { top: 0.5, under: 0.8 });  // the cycle lamp, its lens dark while the lock is idle
     roomDot(ctx, x, y - 19.5, 2, s.lock && s.lock.lit ? LOCK_LIT : LOCK_LAMP);
-    if (!(s.lock && s.lock.lit)) roomLive(ctx, s, (ctx, s) => roomBlink(ctx, x + 6, y - 16, 0.8, '#4f8ab0', s.time, 3, '#1e2e3c'));  // the panel's standby light, while the lock is idle (#1446)
+    if (!(s.lock && s.lock.lit)) roomLive(ctx, s, (ctx, s) => roomBlink(ctx, x, y - 10.3, 0.8, '#4f8ab0', s.time, 3, '#1e2e3c'));  // the panel's standby light, while the lock is idle (#1446), on the newer unit between its gauges (#1458)
     ctx.strokeStyle = roomTint('#56626e'); ctx.lineWidth = 0.5; roomSeg(ctx, [[x - 2, y - 19.5], [x + 2, y - 19.5]]);
     roomFlat(ctx, x - 1, y + 3, 2, 10, '#141c24');  // the lever's slot, the lever, its printed guard with its layers and its tag
     roomPart(ctx, roomRound(x - 3, y + 3, 6, 3.5, 1), '#5e666e', { top: 0.5 });
