@@ -345,3 +345,58 @@ test('on their own bridge the hand may give the order, from the next cycle, or l
   assert.equal(back.call, null); assert.equal(back.order, back.steady, 'back to the crew\'s steady call');
   await done();
 });
+
+// ---------- the gunner's urge to run (docs/superpowers/specs/2026-12-31-radar-legibility-design.md) ----------
+
+test('the gunner urges the captain to run: asked once a cycle, rolled at its end, and taken it stands as break off', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); radarTick(0); });
+  assert.match(await page.textContent('[data-action="radarUrge"]'), /about \d+% she will/);
+  await page.click('[data-action="radarUrge"]');
+  assert.equal(await page.locator('[data-action="radarUrge"]').count(), 0, 'once a cycle');
+  assert.match(await page.textContent('.radar-post'), /Put to the captain/);
+  const r = await ev(() => { const g = G.radar, c = g.s.state.cycle, real = Math.random; Math.random = () => 0; try { runQuiet(g, RADAR.SUB * radarDt()); } finally { Math.random = real; } return { took: g.urge.took, standing: g.standing, order: g.crew.order, rolled: g.urge.cycle === c, said: g.feed.some(e => e.kind === 'urge') }; });
+  assert.deepEqual(r, { took: true, standing: 'break', order: 'break', rolled: true, said: true });
+  await done();
+});
+
+test('refused, the order stands, the fight does not pause for it, and the button is there again beside her answer', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); radarTick(0); });
+  await page.click('[data-action="radarUrge"]');
+  const r = await ev(() => { const g = G.radar, real = Math.random, order = g.crew.order; Math.random = () => 0.999; try { g.running = true; radarRun(g, RADAR.SUB * radarDt()); } finally { Math.random = real; } const out = { took: g.urge.took, standing: g.standing, running: g.running, same: g.crew.order === order }; g.running = false; radarTick(0); return out; });
+  assert.deepEqual(r, { took: false, standing: null, running: true, same: true });
+  assert.match(await page.textContent('.radar-post'), /She said no\./);
+  assert.equal(await page.locator('[data-action="radarUrge"]').count(), 1, 'she may be asked again this cycle, the one her answer came in');
+  await ev(() => { runQuiet(G.radar, RADAR.SUB * radarDt()); radarTick(0); });
+  assert.doesNotMatch(await page.textContent('.radar-post'), /She said no/, 'her answer shows for the one cycle');
+  await done();
+});
+
+test('asked while paused, the urge is rolled once, at the end of that cycle', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); radarTick(0); });
+  assert.equal(await ev(() => G.radar.running), false);
+  await page.click('[data-action="radarUrge"]');
+  const r = await ev(() => {
+    const g = G.radar, real = Math.random, asked = g.urge.cycle, before = g.urge.took;
+    Math.random = () => 0.999; try { runQuiet(g, RADAR.SUB * radarDt()); } finally { Math.random = real; }
+    const first = g.urge.took;
+    Math.random = () => 0; try { runQuiet(g, RADAR.SUB * radarDt()); } finally { Math.random = real; }
+    return { before, first, after: g.urge.took, cycle: g.urge.cycle === asked, standing: g.standing, said: g.feed.filter(e => e.kind === 'urge').length };
+  });
+  assert.deepEqual(r, { before: null, first: false, after: false, cycle: true, standing: null, said: 1 });
+  await done();
+});
+
+test('on their own bridge the hand gives the order and has no urge to make', async () => {
+  const { ev, done } = await open();
+  await ev(helpers); await ev(require('./coop').helpers); await ev(require('./coop').started);
+  const r = await ev(() => { radarGame(); coopAt(); uatBurn('Ceres Station', 'pallas'); G.transit.times = []; G.transit.event = null; G.dialog = null; window.makeEnemy = window.realMakeEnemy; radarBattle(); radarTick(0);
+    const before = !!G.radar.urge; radarUrgeAsk(G.radar); return { role: role().captain, urge: document.querySelectorAll('[data-action="radarUrge"]').length, calls: document.querySelectorAll('[data-action="radarCall"]').length, asked: !!G.radar.urge || before }; });
+  assert.deepEqual(r, { role: 'you', urge: 0, calls: 6, asked: false });
+  await done();
+});

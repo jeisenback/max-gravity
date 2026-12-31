@@ -24,7 +24,7 @@ function radarHeadStart(state, edge, band) {
 // The scene. The view's state (G.radar) is made with the fight and kept across redraws of the same fight; it opens paused, at the fastest speed.
 function radarFightEvent(s) {
   if (!G.radar || G.radar.s !== s) {
-    G.radar = { s, orders: {}, crew: {}, call: null, seen: [], cost: null, running: false, speed: RADAR.SPEEDS[RADAR.SPEEDS.length - 1], why: [], lastPause: null, zoom: null, feed: [], hover: null, ring: null, shown: {}, opened: null,
+    G.radar = { s, orders: {}, crew: {}, call: null, seen: [], cost: null, running: false, speed: RADAR.SPEEDS[RADAR.SPEEDS.length - 1], why: [], lastPause: null, zoom: null, feed: [], hover: null, ring: null, shown: {}, opened: null, urge: null, standing: null,
       post: radarPost(), hand: { aim: { foe: 0, part: 'hull' }, fc: 'gun', fire: true, torp: false, arc: null, coast: 'turn', plot: null, burn: null }, wedge: null, drag: null };
     radarPlan(G.radar);
   }
@@ -35,7 +35,7 @@ function radarFightEvent(s) {
 // contact moves with her), and what the captain's order costs the gun.
 function radarPlan(r) {
   const st = r.s.state, h = r.hand;
-  r.crew = radarAuto(st, radarLevels(), Math.random, r.call);  // the hand's own call on their own bridge, else the captain's (#1376)
+  r.crew = radarAuto(st, radarLevels(), Math.random, r.call, r.standing);  // the hand's own call on their own bridge, else the captain's (#1376)
   r.seen = radarSeen(st, Math.random).map((c, i) => (c ? { x: c.p.x - st.ships[i + 1].p.x, y: c.p.y - st.ships[i + 1].p.y } : null));
   r.cost = radarCost(st, r.crew.order);
   // the hand's post: a torpedo is ordered a cycle at a time; the aim moves off one of hers who is out; the pilot's burn is the order's plot, landing by the hand's scatter, until it is dragged; the aim moves to her hull once its part is gone
@@ -105,12 +105,37 @@ function radarAfter(r, was, events) {
     radarStop(); shipFightEnd(s, end); finishEvent();
     return true;
   }
-  if (s.state.step % RADAR.SUB === 0) radarPlan(r);  // a new cycle's plan, before any pause, so the cycle after it runs on its own orders
+  if (s.state.step % RADAR.SUB === 0) { radarUrgeRoll(r, was); radarPlan(r); }  // a new cycle's plan, before any pause, so the cycle after it runs on its own orders
   const why = radarQuiet(radarPauses(was, s.state, events), r.lastPause, s.state.t);  // none close after the last (radar.js)
   if (why.length) { r.running = false; r.why = why; r.lastPause = s.state.t; radarPaintBar(r); return true; }
   return false;
 }
 const radarStop = () => { G.radar = null; };
+
+// The gunner's urge to run (docs/superpowers/specs/2026-12-31-radar-legibility-design.md): put to the captain once a cycle, never on the hand's own bridge
+// (they give the order there, radarCallHtml) and not once she has taken it; rolled once at the end of the cycle it was asked in. Taken, break off stands for
+// the rest of the fight (radarAuto's `standing`), and the order change that follows pauses by the usual rule; refused, nothing pauses.
+const radarOpinion = () => { const cap = raidCap(); return cap ? Math.max(-1, Math.min(1, cap.opinion / OPINION.TRUSTED)) : 0; };
+const radarUrgeOdd = r => radarUrgeOdds(r.s.state, radarLevels().gunner || 0, radarOpinion());
+function radarUrgeAsk(r) {
+  if (r.post !== 'gunner' || role().captain === 'you' || r.standing || (r.urge && r.urge.cycle === r.s.state.cycle)) return;
+  r.urge = { cycle: r.s.state.cycle, odds: radarUrgeOdd(r), took: null };
+  radarPaint(r);
+}
+function radarUrgeRoll(r, was) {
+  if (!r.urge || r.urge.took !== null) return;
+  r.urge.took = Math.random() < r.urge.odds;
+  if (r.urge.took) r.standing = 'break';
+  r.feed.push({ at: r.s.state.t, cycle: was.cycle, kind: 'urge', text: radarSay(r.urge.took ? 'urge.yes' : 'urge.no'), p: { ...r.s.state.ships[0].p } });
+}
+// The urge's place on the gunner's console: the button with its odds, or what became of it this cycle.
+function radarUrgeHtml(r) {
+  if (role().captain === 'you' || r.standing) return '';
+  const u = r.urge, now = r.s.state.cycle;
+  if (u && u.took === null) return h`<p class="hint radar-urge">${radarSay('urge.asked')}</p>`;
+  const no = u && u.took === false && u.cycle === now - 1 ? h` <span class="hint">${radarSay('urge.said.no')}</span>` : '';  // her answer came at this cycle's start: it shows beside the button for this cycle
+  return h`<p class="radar-urge"><button data-action="radarUrge">${radarSay('urge')}, ${radarSay('urge.odds', { pct: Math.round(100 * radarUrgeOdd(r)) })}</button>${no}</p>`;
+}
 
 // The events in today's shape for fightTook: our shots (a miss wears fire control as a shot does) and hers, a torpedo's hit as a hit on the hull.
 const radarTook = events => events.flatMap(e => (e.kind === 'hit' ? [{ who: 'me', foe: e.foe, part: e.part, dmg: e.dmg }] : e.kind === 'miss' ? [{ who: 'me', foe: e.foe, part: 'hull', dmg: 0 }]
@@ -211,6 +236,7 @@ function radarPostHtml(r) {
     return h`${head}${aims}
       ${row(radarSay('fc'), ['gun', 'pdc'].map(k => h`<button data-action="radarFc" data-arg="${k}" ${on(hd.fc === k)}>${radarSay(`fc.${k}`)}</button>`))}
       ${row(radarSay('fire'), ['fire', 'hold'].map(k => h`<button data-action="radarFire" data-arg="${k}" ${on(hd.fire === (k === 'fire'))}>${radarSay(`fire.${k}`)}</button>`))}
+      ${radarUrgeHtml(r)}
       ${torp}
       ${read([radarSay('read.solution', { lo: Math.round(100 * sol[0]), hi: Math.round(100 * sol[1]) }), radarSay('read.spread', { km: st.ships[foe] ? radarSpread(st, level, foe).toFixed(1) : '-' }), radarSay('read.heat', { heat: Math.round(st.heat * 10) / 10, cap: RADAR.HEAT_CAP })])}
       <p class="hint">${radarSay('drag.gunner')}</p>`;
@@ -404,6 +430,7 @@ Mods.register({
     M.action('radarFc', k => { if (G.radar) radarHandSet(G.radar, { fc: k === 'pdc' ? 'pdc' : 'gun' }); });
     M.action('radarFire', k => { if (G.radar) radarHandSet(G.radar, { fire: k === 'fire' }); });
     M.action('radarCall', k => { if (G.radar && role().captain === 'you') { G.radar.call = RADAR_ORDERS[k] ? k : null; radarPaint(G.radar); } });  // from the next cycle (radarPlan)
+    M.action('radarUrge', () => { if (G.radar) radarUrgeAsk(G.radar); });
     M.action('radarTorp', () => { if (G.radar) radarHandSet(G.radar, { torp: !G.radar.hand.torp }); });
     M.action('radarCoast', k => { if (G.radar) radarHandSet(G.radar, { coast: k === 'hold' ? 'hold' : 'turn' }); });
   },

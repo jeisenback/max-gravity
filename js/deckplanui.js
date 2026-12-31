@@ -129,7 +129,7 @@ function planOrdersHtml(s, c, on) {
 // The captain's standing order, and a suggestion of another, once a turn, with the odds she takes it. With no captain aboard (an owner who kept a post,
 // the co-op) the order is the crew's own, picked at a steady nerve (planNerve), and there is nobody to suggest to (the owner, #1355).
 function planCaptainHtml(s, on) {
-  const cap = raidCap(), name = radarCapName(), level = skillLevel(lockPost()), opinion = cap ? Math.max(-1, Math.min(1, cap.opinion / OPINION.TRUSTED)) : 0;
+  const cap = raidCap(), name = radarCapName(), level = skillLevel(lockPost()), opinion = radarOpinion();
   const said = s.suggested ? h`<p class="hint">${s.suggested}</p>` : '';
   const others = ['hold', 'push', 'fall'].filter(k => k !== s.intent);
   const buttons = s.suggested || role().captain !== 'npc' ? '' : others.map(k => h`<button data-action="planSuggest" data-arg="${k}" ${on(false)}>${planSay('suggest', { order: planSay(`order.${k}`), pct: planPct(planSuggestOdds(s.state, level, opinion, k, planNerve())) })}</button>`);
@@ -171,8 +171,7 @@ function planSetOrder(s, arg) {
 // A suggestion to the captain: taken at its odds, for this turn; either way the hand has made it.
 function planSuggest(s, intent) {
   if (s.suggested || role().captain !== 'npc') return;
-  const cap = raidCap(), opinion = cap ? Math.max(-1, Math.min(1, cap.opinion / OPINION.TRUSTED)) : 0;
-  const took = Math.random() < planSuggestOdds(s.state, skillLevel(lockPost()), opinion, intent, planNerve());
+  const took = Math.random() < planSuggestOdds(s.state, skillLevel(lockPost()), radarOpinion(), intent, planNerve());
   if (took) s.intent = intent;
   s.suggested = planSay(took ? 'suggest.yes' : 'suggest.no', { order: planSay(`order.${intent}`) });
 }

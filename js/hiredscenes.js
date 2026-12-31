@@ -848,6 +848,8 @@ const SCENE_LINES = {
     'radar.log': 'The whole log',
     // the hand's post on the radar (Task 10): {post} the post's name, {part} a part's word, {hp} of {max} what is left of it, {lo} to {hi} a chance, {km} the spread, {dir} a heading, {pct} a throttle, {deg} the scatter, {v} a speed
     'radar.console': 'Your post: {post}', 'radar.fc': 'Fire control', 'radar.fc.gun': 'Gun', 'radar.fc.pdc': 'Point defence', 'radar.fire': 'The gun', 'radar.fire.fire': 'Fire when she bears', 'radar.fire.hold': 'Hold fire',
+    'radar.urge': 'Urge the captain to run', 'radar.urge.odds': 'about {pct}% she will', 'radar.urge.asked': 'Put to the captain. She answers at the end of the cycle.',
+    'radar.urge.yes': 'The captain: "Right. We\'re leaving." Break off.', 'radar.urge.no': 'The captain: "Not yet."', 'radar.urge.said.no': 'She said no.',
     'radar.torp': 'Torpedo', 'radar.torp.fire': 'Fire one ({n} left)', 'radar.torp.ordered': 'Going this cycle',
     'radar.read.solution': 'Solution {lo} to {hi}%', 'radar.read.spread': 'Spread {km} km', 'radar.read.heat': 'Heat {heat} of {cap}',
     'radar.mark': 'Her {part}, {hp} of {max}', 'radar.mark.hull': '{ship}: hull, {hp} of {max}', 'radar.arc.edge': 'The point defence\'s arc: drag to set it',
