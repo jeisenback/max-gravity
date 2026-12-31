@@ -833,15 +833,17 @@ const SCENE_LINES = {
     // the fight on the radar (radarui.js, #1345): {n} a speed or a count, {km} a range, {ship} her name, {part} a part's word, {dmg} what a hit did, {lo} to {hi} a range of cycles or km, {order} the captain's order, {cap} the captain
     'radar.controls': 'Fight controls', 'radar.radar': 'The radar: our ship at the centre, her contact, the projected tracks and the torpedoes.',
     'radar.play': 'Play', 'radar.pause': 'Pause', 'radar.speed': '{n}x', 'radar.zoom': '{km} km', 'radar.zoom.auto': 'Auto zoom', 'radar.reach': '{km} km to the edge',
-    'radar.clock': 'Cycle {cycle}, {s} s', 'radar.running': 'Running at {n}x', 'radar.paused': 'Paused',
+    'radar.clock': 'Cycle {cycle}, {s} s.', 'radar.running': 'Running at {n}x.', 'radar.paused': 'Paused.',
     'radar.why.launched': 'She\'s launched.', 'radar.why.pdcSoon': 'A torpedo reaches the point defence this cycle.', 'radar.why.hit': 'We\'re hit.',
     'radar.why.call': 'Someone\'s calling you.', 'radar.why.gunRange': 'She\'s in gun range.', 'radar.why.plan': 'The captain\'s changed the plan.',
-    'radar.range': 'Her range {km} km, {way}', 'radar.closing': 'closing', 'radar.opening': 'opening', 'radar.arming': 'She\'s arming',
+    'radar.now': 'She\'s {km} km out and {way}.', 'radar.closing': 'closing', 'radar.opening': 'opening', 'radar.arming': 'She\'s arming.',
+    'radar.now.inbound': '{n} coming at us, the first in {lo} to {hi} cycles.', 'radar.now.clear': 'Nothing is coming at us.',
+    'radar.now.bears': 'The gun bears on her.', 'radar.now.bearsSoon': 'The gun bears on her by the cycle\'s end.', 'radar.now.nobear': 'The gun doesn\'t bear on her.',
     'radar.threat': '{n} inbound, first in {lo} to {hi} cycles', 'radar.threat.none': 'Nothing inbound',
     'radar.trim.low': 'The mounts are out of true. The first rounds go wide of where the board puts her.',  // the guns let go (guns.js), said once at the start
     'radar.call': 'Your call, from the next cycle', 'radar.call.auto': 'Leave it to the crew',  // the hand's own bridge (#1376): the order, if they give it
-    'radar.order': 'Order: {order}', 'radar.order.engage': 'close and engage', 'radar.order.hold': 'hold at 20 km', 'radar.order.open': 'open the range', 'radar.order.break': 'break off', 'radar.order.evade': 'evade',
-    'radar.hulls': 'Hull {me}%, hers {her}%, heat {heat} of {cap}',
+    'radar.order': 'The captain\'s order: {order}.', 'radar.order.engage': 'close and engage', 'radar.order.hold': 'hold at 20 km', 'radar.order.open': 'open the range', 'radar.order.break': 'break off', 'radar.order.evade': 'evade',
+    'radar.hulls': 'Ours {me}%   Hers {her}%   Heat {heat} of {cap}',
     'radar.cost.bears': 'To {order}, the gun still bears on her at the end of the cycle.', 'radar.cost.driveAway': 'To {order}, the drive points away from her, and the gun won\'t bear at the end of the cycle.',
     'radar.closest': 'Closest {lo} to {hi} km in about {at} cycles', 'radar.closest.now': 'Closest {lo} to {hi} km now, and opening', 'radar.her': '{ship}, {km} km', 'radar.you': 'Us, heading {facing}, {v} km/s', 'radar.ghost': 'Us at the end of the cycle',
     'radar.track.us': 'Us in {n}', 'radar.track.her': 'Her in {n}', 'radar.cycle': '{n} cycle', 'radar.cycles': '{n} cycles', 'radar.torp.her': 'Torpedo, {lo} to {hi} cycles out', 'radar.torp.us': 'Ours, {lo} to {hi} cycles to her',

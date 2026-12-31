@@ -471,3 +471,29 @@ test('with two ships the line names the one aimed at and offers the other; one o
   assert.equal(await page.locator('[data-action="radarAimPart"][data-arg^="0:"]').count(), 0, 'none for the one that is out');
   await done();
 });
+
+// ---------- the page says what is happening (the same spec) ----------
+
+test('the page says in a sentence what is happening: her range and way, what is inbound, when the gun bears; then running or paused and the order', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); radarTick(0); });
+  const [now, state] = await page.$$eval('.radar-sit p', l => l.map(p => p.textContent.replace(/\s+/g, ' ').trim()));
+  assert.match(now, /^She's \d+ km out and (closing|opening)\. (Nothing is coming at us|\d+ coming at us, the first in [\d.]+ to [\d.]+ cycles)\. The gun (bears on her|bears on her by the cycle's end|doesn't bear on her)\.$/);
+  assert.match(state, /^Cycle \d+, \d+ s\. Paused\..* The captain's order: hold at 20 km\.$/);
+  assert.match(await page.textContent('.radar-hulls'), /^Ours \d+%\s+Hers \d+%\s+Heat [\d.]+ of 5$/);
+  await done();
+});
+
+test('nothing on the page overlaps: the scene-continues cue does not show over a scene with no choices', async () => {
+  const { page, ev, done } = await open({ viewport: { width: 1280, height: 800 } });
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(28); radarTick(0); UI.moreCue(); });
+  assert.equal(await ev(() => document.getElementById('panel').classList.contains('more')), false, 'the radar fight has no choices for a cue to sit above');
+  const boxes = await page.$$eval('.radar-post button, .radar-hulls', l => l.map(e => { const b = e.getBoundingClientRect(); return { t: e.textContent.trim(), x: b.x, y: b.y, r: b.right, b: b.bottom }; }));
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i], c = boxes[j];
+    assert.ok(a.r <= c.x || c.r <= a.x || a.b <= c.y || c.b <= a.y, `${a.t} overlaps ${c.t}`);
+  }
+  await done();
+});

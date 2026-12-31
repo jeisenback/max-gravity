@@ -180,6 +180,7 @@ function radarPanelHtml(r) {
     <div class="radar-top" role="toolbar" aria-label="${radarSay('controls')}">${radarBarHtml(r)}</div>
     <div class="radar-sit" aria-live="polite">${radarSitHtml(r)}</div>
     <canvas class="radar" role="img" aria-label="${radarSay('radar')}"></canvas>
+    <p class="radar-hulls">${radarHullsText(r)}</p>
     <p class="radar-cost hint">${radarCostText(r)}</p>
     <div class="radar-post">${radarCallHtml(r)}${radarPostHtml(r)}</div>
     <div class="radar-line">${radarLineHtml(r)}</div>
@@ -193,20 +194,31 @@ function radarBarHtml(r) {
     <span class="radar-group">${[null, ...RADAR.ZOOM].map(km => h`<button data-action="radarZoom" data-arg="${km || 'auto'}" ${on(r.zoom === km)}>${km ? radarSay('zoom', { km }) : radarSay('zoom.auto')}</button>`)}</span>`;
 }
 
-// What is happening now: the clock and whether it runs (or why it stopped), her range and its way, her arming, what is inbound, the order, the hulls and the heat.
-function radarSitHtml(r) {
+// What is happening, in a sentence (docs/superpowers/specs/2026-12-31-radar-legibility-design.md): her range and its way, what is coming at us, and whether the
+// gun bears on her; then, smaller, the clock, whether it runs or why it stopped, and the captain's order. `bad`: a torpedo inside two cycles.
+function radarSentence(r) {
   const st = r.s.state, i = radarNearest(st), proj = radarProject(st, r.orders, 4, radarSeenNow(r));
   const inbound = proj.impacts.filter(t => t.side === 'her'), first = inbound.reduce((b, t) => (!b || t.at[0] < b.at[0] ? t : b), null);
-  const state = r.running ? radarSay('running', { n: r.speed }) : r.why.length ? `${radarSay('paused')}: ${r.why.map(w => radarSay(`why.${w}`)).join(' ')}` : radarSay('paused');
-  const her = i >= 0 ? (() => { const ship = st.ships[i + 1], me = st.ships[0], u = radarUnit(radarDir(me.p, ship.p)), way = (ship.v.x - me.v.x) * u.x + (ship.v.y - me.v.y) * u.y <= 0 ? 'closing' : 'opening';
-    return radarSay('range', { km: Math.round(radarRange(st, i + 1)), way: radarSay(way) }); })() : '';
-  const hers = i >= 0 ? Math.round(100 * radarHull(st.foes[i])) : 0;
-  return h`<span class="radar-clock">${radarSay('clock', { cycle: st.cycle + 1, s: Math.floor(st.t - st.cycle * RADAR.TURN_S) })}</span>
-    <span class="radar-state ${r.running ? '' : 'stopped'}">${state}</span>
-    <span>${her}</span>${st.armed.some(Boolean) ? h`<span class="warn">${radarSay('arming')}</span>` : ''}
-    <span class="radar-threat ${first && first.at[0] < 2 ? 'bad' : ''}">${first ? radarSay('threat', { n: inbound.length, lo: first.at[0].toFixed(1), hi: first.at[1].toFixed(1) }) : radarSay('threat.none')}</span>
-    <span>${radarSay('order', { order: radarSay(`order.${r.orders.order || st.order}`) })}</span>
-    <span>${radarSay('hulls', { me: Math.round(100 * radarHull(st.me)), her: hers, heat: Math.round(st.heat * 10) / 10, cap: RADAR.HEAT_CAP })}</span>`;
+  const parts = [];
+  if (i >= 0) {
+    const ship = st.ships[i + 1], me = st.ships[0], u = radarUnit(radarDir(me.p, ship.p)), way = (ship.v.x - me.v.x) * u.x + (ship.v.y - me.v.y) * u.y <= 0 ? 'closing' : 'opening';
+    parts.push(radarSay('now', { km: Math.round(radarRange(st, i + 1)), way: radarSay(way) }));
+  }
+  if (st.armed.some(Boolean)) parts.push(radarSay('arming'));
+  parts.push(first ? radarSay('now.inbound', { n: inbound.length, lo: first.at[0].toFixed(1), hi: first.at[1].toFixed(1) }) : radarSay('now.clear'));
+  if (i >= 0) parts.push(radarSay(radarBears(st, i + 1) ? 'now.bears' : r.cost && r.cost.bears ? 'now.bearsSoon' : 'now.nobear'));
+  const run = r.running ? radarSay('running', { n: r.speed }) : [radarSay('paused'), ...r.why.map(w => radarSay(`why.${w}`))].join(' ');
+  const state = [radarSay('clock', { cycle: st.cycle + 1, s: Math.floor(st.t - st.cycle * RADAR.TURN_S) }), run, radarSay('order', { order: radarSay(`order.${r.orders.order || st.order}`) })].join(' ');
+  return { now: parts.join(' '), state, bad: !!(first && first.at[0] < 2), stopped: !r.running };
+}
+function radarSitHtml(r) {
+  const t = radarSentence(r);
+  return h`<p class="radar-now ${t.bad ? 'bad' : ''}">${t.now}</p><p class="radar-state ${t.stopped ? 'stopped' : ''}">${t.state}</p>`;
+}
+// Our hull, hers (the nearest of hers still up) and the gun's heat, under the radar.
+function radarHullsText(r) {
+  const st = r.s.state, i = radarNearest(st);
+  return radarSay('hulls', { me: Math.round(100 * radarHull(st.me)), her: i >= 0 ? Math.round(100 * radarHull(st.foes[i])) : 0, heat: Math.round(st.heat * 10) / 10, cap: RADAR.HEAT_CAP });
 }
 
 const radarCostText = r => (r.cost ? radarSay(r.cost.bears ? 'cost.bears' : `cost.${r.cost.why}`, { order: radarSay(`order.${r.orders.order}`) }) : '');
@@ -281,6 +293,7 @@ function radarLineHtml(r) {
 function radarPaint(r) {
   const el = UI.el, put = (sel, html) => { const n = el.querySelector(sel); if (n && r.shown[sel] !== html) { n.innerHTML = html; r.shown[sel] = html; } };
   put('.radar-sit', String(radarSitHtml(r)));
+  put('.radar-hulls', radarHullsText(r));
   put('.radar-cost', String(radarCostText(r)));
   put('.radar-post', String(radarCallHtml(r)) + String(radarPostHtml(r)));
   put('.radar-line', String(radarLineHtml(r)));
