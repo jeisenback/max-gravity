@@ -832,7 +832,7 @@ const SCENE_LINES = {
     'plan.mark.cutting': 'CUTTING', 'plan.mark.charge': 'CHARGE', 'plan.mark.storm': 'STORM', 'plan.mark.setter': 'SETTER', 'plan.mark.land': '+{n} LAND THIS TURN', 'plan.mark.wave': '+{n} TO COME',
     // the fight on the radar (radarui.js, #1345): {n} a speed or a count, {km} a range, {ship} her name, {part} a part's word, {dmg} what a hit did, {lo} to {hi} a range of cycles or km, {order} the captain's order, {cap} the captain
     'radar.controls': 'Fight controls', 'radar.radar': 'The radar: our ship at the centre, her contact, the projected tracks and the torpedoes.',
-    'radar.play': 'Play', 'radar.pause': 'Pause', 'radar.speed': '{n}x', 'radar.zoom': '{km} km', 'radar.zoom.auto': 'Auto zoom', 'radar.reach': '{km} km to the edge',
+    'radar.play': 'Play', 'radar.pause': 'Pause', 'radar.speed': '{n}x', 'radar.zoom': '{km} km', 'radar.zoom.auto': 'Auto zoom', 'radar.ring': '{km} km', 'radar.label.gun': 'gun bears', 'radar.label.pdc': 'point defence',
     'radar.clock': 'Cycle {cycle}, {s} s.', 'radar.running': 'Running at {n}x.', 'radar.paused': 'Paused.',
     'radar.why.launched': 'She\'s launched.', 'radar.why.pdcSoon': 'A torpedo reaches the point defence this cycle.', 'radar.why.hit': 'We\'re hit.',
     'radar.why.call': 'Someone\'s calling you.', 'radar.why.gunRange': 'She\'s in gun range.', 'radar.why.plan': 'The captain\'s changed the plan.',

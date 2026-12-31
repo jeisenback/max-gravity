@@ -331,13 +331,19 @@ function radarDraw(c, r) {
   const dir = (d, len) => ({ x: Math.sin(d * Math.PI / 180) * len, y: -Math.cos(d * Math.PI / 180) * len });
   g.fillStyle = RADAR_INK.bg; g.fillRect(0, 0, w, hgt);
   g.strokeStyle = RADAR_INK.ring; g.lineWidth = 1;
-  for (let n = 1; n <= 4; n++) { g.beginPath(); g.arc(cx, cy, reach * k * n / 4, 0, 2 * Math.PI); g.stroke(); }
-  text(radarSay('reach', { km: reach }), 8, hgt - 8, RADAR_INK.dim, 10);
+  // the rings, each with its range behind us (she is most often ahead, where the nose points), kept inside the radar
+  const inside = (str, x, y, size) => { g.font = font(size); return { x: Math.max(4, Math.min(w - g.measureText(str).width - 4, x)), y: Math.max(size + 2, Math.min(hgt - 4, y)) }; };
+  for (let n = 1; n <= 4; n++) {
+    const R = reach * k * n / 4, say = radarSay('ring', { km: Math.round(10 * reach * n / 4) / 10 }), d = dir(me.facing + 165, R), at = inside(say, cx + d.x + 3, cy + d.y + 4, 10);
+    g.beginPath(); g.arc(cx, cy, R, 0, 2 * Math.PI); g.stroke(); text(say, at.x, at.y, RADAR_INK.dim, 10);
+  }
   // the gun's bearing either side of the nose, and the PDC's arc
   g.strokeStyle = 'rgba(207,227,255,0.18)';
   for (const side of [-1, 1]) { const d = dir(me.facing + side * RADAR.BEAR, reach * k); g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + d.x, cy + d.y); g.stroke(); }
+  { const d = dir(me.facing + RADAR.BEAR, reach * k * 0.92), say = radarSay('label.gun'), at = inside(say, cx + d.x + 4, cy + d.y, 10); text(say, at.x, at.y, RADAR_INK.dim, 10); }  // once, at the far end of the right-hand line
   const arc = st.pdcArc, a0 = (arc.dir - arc.width / 2 - 90) * Math.PI / 180, a1 = (arc.dir + arc.width / 2 - 90) * Math.PI / 180;
   g.fillStyle = st.fc === 'pdc' ? 'rgba(74,163,255,0.25)' : 'rgba(74,163,255,0.1)'; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, Math.max(4, radarPdcReach(st) * k), a0, a1); g.closePath(); g.fill();
+  { const ga = (r.post === 'gunner' && (r.hand.arc || r.orders.pdcArc)) || arc, d = dir(ga.dir + ga.width / 2, Math.max(RADAR_UI.ARC, radarPdcReach(st) * k)), say = radarSay('label.pdc'), at = inside(say, cx + d.x + 9, cy + d.y + 4, 10); text(say, at.x, at.y, RADAR_INK.ours, 10); }  // beside the arc's right-hand end
   const handles = [], marks = [];
   if (r.post === 'gunner') {  // the arc's two ends, at a fixed size so they can be taken at any zoom; dashed while the fire control is on the gun (the PDC stowed)
     const ga = r.hand.arc || r.orders.pdcArc || arc;

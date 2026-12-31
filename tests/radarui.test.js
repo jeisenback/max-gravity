@@ -497,3 +497,15 @@ test('nothing on the page overlaps: the scene-continues cue does not show over a
   }
   await done();
 });
+
+test('the radar labels its rings, the gun\'s lines and the point defence, with no note of the reach', async () => {
+  const { ev, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(28); radarTick(0); return { says: G.radar.drawn.says, reach: G.radar.drawn.reach }; });
+  const rings = r.says.filter(s => /^\d+(\.\d)? km$/.test(s));
+  assert.deepEqual(rings.map(s => parseFloat(s)), [1, 2, 3, 4].map(n => Math.round(10 * r.reach * n / 4) / 10), 'each ring carries its range');
+  assert.ok(r.says.includes('gun bears'), r.says.join(' | '));
+  assert.ok(r.says.includes('point defence'), r.says.join(' | '));
+  assert.ok(!r.says.some(s => /to the edge/.test(s)));
+  await done();
+});
