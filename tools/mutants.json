@@ -295,5 +295,14 @@
     "by": [
       "the closed half's doors glow brightest in the bible's night, 21 to 6 (#1441)"
     ]
+  },
+  {
+    "name": "urge-ignores-the-board",
+    "file": "js/radar.js",
+    "find": "(mine < hers ? 0.15 : -0.15)",
+    "replace": "0",
+    "by": [
+      "the urge to run: odds rise with level, opinion and a board that supports it, fall with a bold captain, held in 5..95%"
+    ]
   }
 ]
