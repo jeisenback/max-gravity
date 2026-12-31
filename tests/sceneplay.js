@@ -571,6 +571,17 @@ const playScenes = () => {
           const post = () => { const d = document.createElement('div'); d.innerHTML = String(radarPostHtml(r)); radarDraw(document.createElement('canvas'), r); rec.plays.push({ post: r.post, console: d.textContent.replace(/\s+/g, ' ').trim(), drawn: r.drawn.says }); };
           r.zoom = null; st.ships[1].p = { x: 0, y: 12 }; st.me.launcher = true; st.me.parts.launcher = st.me.parts.launcher || { hp: 10, max: 10 }; st.me.torps = 2;
           r.post = 'gunner'; r.orders = radarCompose(r); post(); r.hand.torp = true; r.orders = radarCompose(r); post();
+          // the gunner's console close in (docs/superpowers/specs/2026-12-31-radar-legibility-design.md): every part offered, with what it stops; the gun not bearing,
+          // by the cycle's end or with the drive away, on the console and in the sentence; the urge asked, refused and taken, and the captain's answers
+          { const sit = () => rec.plays.push({ sit: String(radarSitHtml(r)).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() }), face = st.ships[0].facing;
+            st.ships[1].p = { x: 0, y: 8 }; r.hand.torp = false; r.orders = radarCompose(r); post();
+            st.ships[0].facing = 180; r.cost = { endFacing: 0, bears: true, why: null }; post(); sit();
+            r.cost = { endFacing: 180, bears: false, why: 'driveAway' }; post(); sit(); st.ships[0].facing = face;
+            r.urge = { cycle: st.cycle, odds: 0.4, took: null }; post();
+            r.urge = { cycle: st.cycle - 1, odds: 0.4, took: false }; post();
+            const real = Math.random, said = [];
+            try { for (const roll of [0.99, 0]) { r.urge = { cycle: st.cycle, odds: 0.5, took: null }; r.standing = null; Math.random = () => roll; radarUrgeRoll(r, st); said.push(r.feed[r.feed.length - 1].text); } } finally { Math.random = real; }
+            rec.plays.push({ urge: said }); r.urge = null; r.standing = null; st.ships[1].p = { x: 0, y: 12 }; }
           r.post = 'pilot'; r.wedge = { dir: 0, half: 45, most: 1 }; r.hand.plot = { dir: 0, throttle: 1 }; r.hand.burn = { dir: 5, throttle: 1 }; r.orders = radarCompose(r); post();
           st.ships[1].p = { x: 60, y: 0 }; r.hand.plot = null; r.hand.burn = null; r.orders = radarCompose(r); post();
         } finally { G.radar = null; }

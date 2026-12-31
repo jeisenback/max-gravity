@@ -352,7 +352,7 @@ test('the gunner urges the captain to run: asked once a cycle, rolled at its end
   const { page, ev, done } = await open();
   await ev(helpers);
   await ev(() => { radarGame('raider', 'gunner'); radarBattle(); radarTick(0); });
-  assert.match(await page.textContent('[data-action="radarUrge"]'), /about \d+% she will/);
+  assert.match(await page.textContent('[data-action="radarUrge"]'), /about \d+% the captain agrees/);
   await page.click('[data-action="radarUrge"]');
   assert.equal(await page.locator('[data-action="radarUrge"]').count(), 0, 'once a cycle');
   assert.match(await page.textContent('.radar-post'), /Put to the captain/);
@@ -368,10 +368,10 @@ test('refused, the order stands, the fight does not pause for it, and the button
   await page.click('[data-action="radarUrge"]');
   const r = await ev(() => { const g = G.radar, real = Math.random, order = g.crew.order; Math.random = () => 0.999; try { g.running = true; radarRun(g, RADAR.SUB * radarDt()); } finally { Math.random = real; } const out = { took: g.urge.took, standing: g.standing, running: g.running, same: g.crew.order === order }; g.running = false; radarTick(0); return out; });
   assert.deepEqual(r, { took: false, standing: null, running: true, same: true });
-  assert.match(await page.textContent('.radar-post'), /She said no\./);
+  assert.match(await page.textContent('.radar-post'), /The captain said no\./);
   assert.equal(await page.locator('[data-action="radarUrge"]').count(), 1, 'she may be asked again this cycle, the one her answer came in');
   await ev(() => { runQuiet(G.radar, RADAR.SUB * radarDt()); radarTick(0); });
-  assert.doesNotMatch(await page.textContent('.radar-post'), /She said no/, 'her answer shows for the one cycle');
+  assert.doesNotMatch(await page.textContent('.radar-post'), /The captain said no/, 'her answer shows for the one cycle');
   await done();
 });
 

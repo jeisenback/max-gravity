@@ -24,7 +24,7 @@ test('journey: a ship fight on the radar played to an end', async () => {
   await ev(raider);
   const first = await screen(page);
   assert.match(first, /Battle Stations/); assert.match(first, /Cycle 1, 0 s/);
-  const hers = text => Number((text.match(/\bhers (\d+)%/) || [])[1]);
+  const hers = text => Number((text.match(/\bHers (\d+)%/) || [])[1]);  // under the radar (radarHullsText)
   const seen = await playRadar(page);
   const end = await screen(page);
   assert.doesNotMatch(end, /Cycle \d+, \d+ s/, 'the radar gave way to the fight\'s end');

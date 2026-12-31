@@ -854,8 +854,8 @@ const SCENE_LINES = {
     'radar.gun.hold.why': 'heat {heat} of {cap}, cooling',
     'radar.at': 'Shooting at: {ship}, {part}', 'radar.part.stops.weapons': 'stops her guns', 'radar.part.stops.drive': 'stops her chasing and coming alongside', 'radar.part.stops.lock': 'stops her boarding', 'radar.part.stops.launcher': 'stops her torpedoes',
     'radar.torp.best': 'best inside {km} km',
-    'radar.urge': 'Urge the captain to run', 'radar.urge.odds': 'about {pct}% she will', 'radar.urge.asked': 'Put to the captain. She answers at the end of the cycle.',
-    'radar.urge.yes': 'The captain: "Right. We\'re leaving." Break off.', 'radar.urge.no': 'The captain: "Not yet."', 'radar.urge.said.no': 'She said no.',
+    'radar.urge': 'Urge the captain to run', 'radar.urge.odds': 'about {pct}% the captain agrees', 'radar.urge.asked': 'Put to the captain, who answers at the end of the cycle.',
+    'radar.urge.yes': 'The captain: "Right. We\'re leaving." Break off.', 'radar.urge.no': 'The captain: "Not yet."', 'radar.urge.said.no': 'The captain said no.',
     'radar.torp.fire': 'Fire one ({n} left)', 'radar.torp.ordered': 'Going this cycle',
     
     'radar.mark': 'Her {part}, {hp} of {max}', 'radar.mark.hull': '{ship}: hull, {hp} of {max}', 'radar.arc.edge': 'The point defence\'s arc: drag to set it',
