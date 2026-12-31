@@ -304,5 +304,14 @@
     "by": [
       "the urge to run: odds rise with level, opinion and a board that supports it, fall with a bold captain, held in 5..95%"
     ]
+  },
+  {
+    "name": "part-offered-far-out",
+    "file": "js/radarui.js",
+    "find": "radarAimMult(km, part) >= 1",
+    "replace": "true",
+    "by": [
+      "shooting at her hull by default; a part is offered only once she is close enough for it to count, with what it stops"
+    ]
   }
 ]

@@ -847,11 +847,15 @@ const SCENE_LINES = {
     'radar.track.us': 'Us in {n}', 'radar.track.her': 'Her in {n}', 'radar.cycle': '{n} cycle', 'radar.cycles': '{n} cycles', 'radar.torp.her': 'Torpedo, {lo} to {hi} cycles out', 'radar.torp.us': 'Ours, {lo} to {hi} cycles to her',
     'radar.log': 'The whole log',
     // the hand's post on the radar (Task 10): {post} the post's name, {part} a part's word, {hp} of {max} what is left of it, {lo} to {hi} a chance, {km} the spread, {dir} a heading, {pct} a throttle, {deg} the scatter, {v} a speed
-    'radar.console': 'Your post: {post}', 'radar.fc': 'Fire control', 'radar.fc.gun': 'Gun', 'radar.fc.pdc': 'Point defence', 'radar.fire': 'The gun', 'radar.fire.fire': 'Fire when she bears', 'radar.fire.hold': 'Hold fire',
+    'radar.console': 'Your post: {post}', 'radar.gun.shoot': 'Shoot her', 'radar.gun.down': 'Shoot down what\'s coming', 'radar.gun.hold': 'Hold fire',
+    'radar.gun.shoot.why': '{lo} to {hi}% to hit at {km} km, +{heat} heat a shot', 'radar.gun.shoot.soon': 'the gun bears by the cycle\'s end', 'radar.gun.shoot.away': 'the gun doesn\'t bear: the drive points away from her',
+    'radar.gun.hold.why': 'heat {heat} of {cap}, cooling',
+    'radar.at': 'Shooting at: {ship}, {part}', 'radar.part.stops.weapons': 'stops her guns', 'radar.part.stops.drive': 'stops her chasing and coming alongside', 'radar.part.stops.lock': 'stops her boarding', 'radar.part.stops.launcher': 'stops her torpedoes',
+    'radar.torp.best': 'best inside {km} km',
     'radar.urge': 'Urge the captain to run', 'radar.urge.odds': 'about {pct}% she will', 'radar.urge.asked': 'Put to the captain. She answers at the end of the cycle.',
     'radar.urge.yes': 'The captain: "Right. We\'re leaving." Break off.', 'radar.urge.no': 'The captain: "Not yet."', 'radar.urge.said.no': 'She said no.',
-    'radar.torp': 'Torpedo', 'radar.torp.fire': 'Fire one ({n} left)', 'radar.torp.ordered': 'Going this cycle',
-    'radar.read.solution': 'Solution {lo} to {hi}%', 'radar.read.spread': 'Spread {km} km', 'radar.read.heat': 'Heat {heat} of {cap}',
+    'radar.torp.fire': 'Fire one ({n} left)', 'radar.torp.ordered': 'Going this cycle',
+    
     'radar.mark': 'Her {part}, {hp} of {max}', 'radar.mark.hull': '{ship}: hull, {hp} of {max}', 'radar.arc.edge': 'The point defence\'s arc: drag to set it',
     'radar.drag.gunner': 'Click a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence.',
     'radar.coast': 'When coasting', 'radar.coast.turn': 'Turn to her', 'radar.coast.hold': 'Hold the heading',

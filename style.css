@@ -641,6 +641,13 @@ svg.board { display: block; width: 100%; max-width: 360px; height: auto; margin:
 .radar-sit .radar-threat.bad { color: #ff6a4a; outline: 1px solid #ff6a4a; padding: 0 4px; }
 canvas.radar { display: block; width: 100%; border: 1px solid var(--line); background: #050a11; }
 .radar-cost { margin: 4px 0 8px; }
+.radar-choice { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.radar-choice button { flex: 0 0 15em; margin: 0; text-align: left; white-space: nowrap; }
+.radar-choice button.on, .radar-at button.on, .radar-urge button.on, .radar-torp button.on { background: color-mix(in srgb, var(--accent) 30%, var(--panel-2)); border-color: var(--accent); font-weight: 600; }
+.radar-urge, .radar-torp { margin: 8px 0; }
+.radar-at { margin: 8px 0; padding-left: 10px; border-left: 2px solid var(--line); }
+.radar-at p { margin: 2px 0; } .radar-at ul { list-style: none; margin: 2px 0; padding: 0; } .radar-at li { margin: 2px 0; }
+.radar-at button { margin: 0; padding: 2px 8px; }
 .radar-ticks { position: relative; height: 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 .radar-ticks .tick { position: absolute; top: 1px; width: 2px; height: 8px; background: var(--muted); }
 .radar-ticks .tick.launch { background: #ffcf7f; } .radar-ticks .tick.kill { background: #4aa3ff; } .radar-ticks .tick.given { background: #7fd8a0; }

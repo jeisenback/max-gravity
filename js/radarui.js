@@ -228,19 +228,7 @@ function radarPostHtml(r) {
   const row = (label, buttons) => h`<div class="choice-row" role="group" aria-label="${label}"><span class="row-label">${label}</span><span class="row-picks">${buttons}</span></div>`;
   const read = items => h`<p class="radar-read">${items.map(x => h`<span>${x}</span>`)}</p>`;
   const head = h`<div class="group">${radarSay('console', { post: POSTS[r.post].name })}</div>`;
-  if (r.post === 'gunner') {
-    const aims = st.foes.map((f, i) => (radarOut(f) ? '' : row(i ? fightSay('consort') : theShip(r.s.foe), ['hull', 'weapons', 'drive', 'lock', ...(f.parts.launcher ? ['launcher'] : [])]
-      .map(part => h`<button data-action="radarAimPart" data-arg="${i}:${part}" ${on(hd.aim.foe === i && hd.aim.part === part)}>${fightSay(`aim.${part}`)}</button>`))));
-    const sol = radarProject(st, r.orders, 1, radarSeenNow(r)).solution, foe = hd.aim.foe + 1;
-    const torp = st.me.launcher && st.me.torps > 0 ? row(radarSay('torp'), h`<button data-action="radarTorp" ${on(hd.torp)}>${radarSay(hd.torp ? 'torp.ordered' : 'torp.fire', { n: st.me.torps })}</button>`) : '';
-    return h`${head}${aims}
-      ${row(radarSay('fc'), ['gun', 'pdc'].map(k => h`<button data-action="radarFc" data-arg="${k}" ${on(hd.fc === k)}>${radarSay(`fc.${k}`)}</button>`))}
-      ${row(radarSay('fire'), ['fire', 'hold'].map(k => h`<button data-action="radarFire" data-arg="${k}" ${on(hd.fire === (k === 'fire'))}>${radarSay(`fire.${k}`)}</button>`))}
-      ${radarUrgeHtml(r)}
-      ${torp}
-      ${read([radarSay('read.solution', { lo: Math.round(100 * sol[0]), hi: Math.round(100 * sol[1]) }), radarSay('read.spread', { km: st.ships[foe] ? radarSpread(st, level, foe).toFixed(1) : '-' }), radarSay('read.heat', { heat: Math.round(st.heat * 10) / 10, cap: RADAR.HEAT_CAP })])}
-      <p class="hint">${radarSay('drag.gunner')}</p>`;
-  }
+  if (r.post === 'gunner') return h`${head}${radarGunnerHtml(r, on)}`;
   const me = st.ships[0], i = radarNearest(st), cpa = radarProject(st, r.orders, 4, radarSeenNow(r)).cpa, deg = d => String(Math.round(d)).padStart(3, '0');
   return h`${head}
     ${row(radarSay('coast'), ['turn', 'hold'].map(k => h`<button data-action="radarCoast" data-arg="${k}" ${on(hd.coast === k)}>${radarSay(`coast.${k}`)}</button>`))}
@@ -248,6 +236,35 @@ function radarPostHtml(r) {
       i >= 0 && radarBears(st, i + 1) ? radarSay('read.bears') : radarSay('read.nobear'), cpa ? radarSay('closest', { lo: Math.round(cpa.min), hi: Math.round(cpa.max), at: cpa.at.toFixed(1) }) : '',
       radarSay('read.scatter', { deg: Math.round(radarScatterOf(level)) }), radarSay('read.speed', { v: Math.hypot(me.v.x, me.v.y).toFixed(2) })].filter(Boolean))}
     <p class="hint">${radarSay('drag.pilot')}</p>`;
+}
+
+// The gunner's console (docs/superpowers/specs/2026-12-31-radar-legibility-design.md): one choice of three for the gun and the point defence, each with what
+// it costs or what it answers beside it; the urge to the captain; what the gun is shooting at, her hull unless a part is close enough to count; the torpedo.
+const RADAR_GUN = { shoot: { fc: 'gun', fire: true }, down: { fc: 'pdc' }, hold: { fc: 'gun', fire: false } };
+const radarGunOn = hd => (hd.fc === 'pdc' ? 'down' : hd.fire ? 'shoot' : 'hold');
+// A part of hers is offered once it counts: her hull always; her weapons inside her gun range (past it they are not firing at us); her drive, lock and
+// launcher where a shot at them takes full damage (radarAimMult, the close band in). Never one shot away.
+function radarPartOffered(state, foe, part) {
+  const f = state.foes[foe], km = radarRange(state, foe + 1);
+  if (!f || radarOut(f)) return false;
+  if (part === 'hull') return true;
+  if (!f.parts[part] || !(f.parts[part].hp > 0)) return false;
+  return part === 'weapons' ? km < RADAR.GUN_RANGE : radarAimMult(km, part) >= 1;
+}
+function radarGunnerHtml(r, on) {
+  const st = r.s.state, hd = r.hand, aimed = hd.aim.foe, km = Math.round(radarRange(st, aimed + 1)), heat = Math.round(st.heat * 10) / 10, sit = radarProject(st, r.orders, 2, radarSeenNow(r));
+  const sol = sit.solution, mine = sit.impacts.filter(t => t.side === 'her' && t.hits !== 'no'), first = mine.length ? mine.reduce((a, t) => (t.at[0] < a.at[0] ? t : a)) : null;
+  const shoot = radarBears(st, aimed + 1) ? radarSay('gun.shoot.why', { lo: Math.round(100 * sol[0]), hi: Math.round(100 * sol[1]), km, heat: (st.power.guns || 0) / 2 })
+    : radarSay(r.cost && r.cost.bears ? 'gun.shoot.soon' : 'gun.shoot.away');
+  const why = { shoot, down: first ? radarSay('threat', { n: mine.length, lo: first.at[0].toFixed(1), hi: first.at[1].toFixed(1) }) : radarSay('threat.none'), hold: radarSay('gun.hold.why', { heat, cap: RADAR.HEAT_CAP }) };
+  const choices = Object.keys(RADAR_GUN).map(k => h`<div class="radar-choice"><button data-action="radarGun" data-arg="${k}" ${on(radarGunOn(hd) === k)}>${radarSay(`gun.${k}`)}</button><span class="hint">${why[k]}</span></div>`);
+  const ship = i => (i ? fightSay('consort') : theShip(r.s.foe)), parts = ['hull', 'weapons', 'drive', 'lock', 'launcher'].filter(p => radarPartOffered(st, aimed, p));
+  const others = st.foes.map((f, i) => (i !== aimed && !radarOut(f) ? h`<button data-action="radarAimPart" data-arg="${i}:hull">${ship(i)}</button>` : ''));
+  const at = h`<div class="radar-at"><p>${radarSay('at', { ship: ship(aimed), part: fightSay(`part.${hd.aim.part}`) })}</p>
+    ${parts.length > 1 ? h`<ul>${parts.map(p => h`<li><button data-action="radarAimPart" data-arg="${aimed}:${p}" ${on(hd.aim.part === p)}>${fightSay(`aim.${p}`)}</button>${p === 'hull' ? '' : h` <span class="hint">${radarSay(`part.stops.${p}`)}</span>`}</li>`)}</ul>` : ''}
+    ${others.some(Boolean) ? h`<p>${others}</p>` : ''}</div>`;
+  const torp = st.me.launcher && st.me.torps > 0 ? h`<p class="radar-torp"><button data-action="radarTorp" ${on(hd.torp)}>${radarSay(hd.torp ? 'torp.ordered' : 'torp.fire', { n: st.me.torps })}</button> <span class="hint">${radarSay('torp.best', { km: RADAR.JINK })}</span></p>` : '';
+  return h`${choices}${radarUrgeHtml(r)}${at}${torp}<p class="hint">${radarSay('drag.gunner')}</p>`;
 }
 
 // What has happened: a tick for each event along the fight so far, the last few in words with their times, and the whole log folded under them.
@@ -425,10 +442,9 @@ Mods.register({
     M.action('radarPlay', () => radarToggle());
     M.action('radarSpeed', n => { if (G.radar) { G.radar.speed = Number(n); radarPaintBar(G.radar); } });
     M.action('radarZoom', km => { if (G.radar) { G.radar.zoom = km === 'auto' ? null : Number(km); radarPaintBar(G.radar); } });
-    // the hand's post: the gunner's aim, fire control, fire or hold, and torpedo; the pilot's turn or hold when coasting
+    // the hand's post: the gunner's aim, shoot her, shoot down what's coming or hold fire, the urge, and torpedo; the pilot's turn or hold when coasting
     M.action('radarAimPart', arg => { const [foe, part] = String(arg).split(':'); if (G.radar) radarHandSet(G.radar, { aim: { foe: Number(foe), part } }); });
-    M.action('radarFc', k => { if (G.radar) radarHandSet(G.radar, { fc: k === 'pdc' ? 'pdc' : 'gun' }); });
-    M.action('radarFire', k => { if (G.radar) radarHandSet(G.radar, { fire: k === 'fire' }); });
+    M.action('radarGun', k => { if (G.radar && RADAR_GUN[k]) radarHandSet(G.radar, RADAR_GUN[k]); });
     M.action('radarCall', k => { if (G.radar && role().captain === 'you') { G.radar.call = RADAR_ORDERS[k] ? k : null; radarPaint(G.radar); } });  // from the next cycle (radarPlan)
     M.action('radarUrge', () => { if (G.radar) radarUrgeAsk(G.radar); });
     M.action('radarTorp', () => { if (G.radar) radarHandSet(G.radar, { torp: !G.radar.hand.torp }); });
