@@ -852,7 +852,7 @@ const SCENE_LINES = {
     'radar.console': 'Your post: {post}', 'radar.gun.shoot': 'Shoot her', 'radar.gun.down': 'Shoot down what\'s coming', 'radar.gun.hold': 'Hold fire',
     'radar.gun.shoot.why': '{lo} to {hi}% to hit at {km} km, +{heat} heat a shot', 'radar.gun.shoot.soon': 'the gun bears by the cycle\'s end', 'radar.gun.shoot.away': 'the gun doesn\'t bear: the drive points away from her', 'radar.gun.shoot.nopower': 'no power to the guns under this order',
     'radar.gun.hold.why': 'heat {heat} of {cap}, cooling',
-    'radar.at': 'Shooting at: {ship}, {part}', 'radar.part.stops.weapons': 'stops her guns', 'radar.part.stops.drive': 'stops her chasing and coming alongside', 'radar.part.stops.lock': 'stops her boarding', 'radar.part.stops.launcher': 'stops her torpedoes', 'radar.part.far': 'too far to count: a shot there does little',
+    'radar.at': 'Shooting at: {ship}, {part}', 'radar.at.consort': 'her consort', 'radar.part.stops.weapons': 'stops her guns', 'radar.part.stops.drive': 'stops her chasing and coming alongside', 'radar.part.stops.lock': 'stops her boarding', 'radar.part.stops.launcher': 'stops her torpedoes', 'radar.part.far': 'too far to count: a shot there does little',
     'radar.torp.best': 'best inside {km} km',
     'radar.urge': 'Urge the captain to run', 'radar.urge.odds': 'about {pct}% the captain agrees', 'radar.urge.asked': 'Put to the captain, who answers at the end of the cycle.',
     'radar.urge.yes': 'The captain: "Right. We\'re leaving." Break off.', 'radar.urge.no': 'The captain: "Not yet."', 'radar.urge.said.no': 'The captain said no.',

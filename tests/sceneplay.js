@@ -585,7 +585,11 @@ const playScenes = () => {
             // an order that gives the guns no power (break off), and an aim at a part she is too far for
             const was = r.orders; r.orders = { ...was, order: 'break', power: RADAR_ORDERS.break.power }; post(); sit(); r.orders = was;
             st.ships[1].p = { x: 0, y: 60 }; r.hand.aim = { foe: 0, part: 'drive' }; r.orders = radarCompose(r); post(); r.hand.aim = { foe: 0, part: 'hull' };
-            st.ships[1].p = { x: 0, y: 12 }; r.orders = radarCompose(r); }
+            st.ships[1].p = { x: 0, y: 12 }; r.orders = radarCompose(r);
+            // her consort aimed at (#1477): a second ship as a pair is met, then taken away again
+            const n = st.foes.length; st.foes.push(JSON.parse(JSON.stringify(st.foes[0]))); st.types.push(st.types[0]); st.foeOrders.push(st.foeOrders[0] || null); st.ships.push({ ...JSON.parse(JSON.stringify(st.ships[1])), p: { x: 10, y: 20 } });
+            r.hand.aim = { foe: n, part: 'hull' }; r.orders = radarCompose(r); post();
+            st.foes.length = n; st.types.length = n; st.foeOrders.length = n; st.ships.length = n + 1; r.hand.aim = { foe: 0, part: 'hull' }; r.orders = radarCompose(r); }
           r.post = 'pilot'; r.wedge = { dir: 0, half: 45, most: 1 }; r.hand.plot = { dir: 0, throttle: 1 }; r.hand.burn = { dir: 5, throttle: 1 }; r.orders = radarCompose(r); post();
           st.ships[1].p = { x: 60, y: 0 }; r.hand.plot = null; r.hand.burn = null; r.orders = radarCompose(r); post();
         } finally { G.radar = null; }

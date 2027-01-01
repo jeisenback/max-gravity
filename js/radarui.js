@@ -83,6 +83,7 @@ function radarRun(r, seconds) {
     const was = s.state, take = Math.min(left, (was.step + 1) * dt - was.t);
     const res = radarAdvance(was, r.orders, take, Math.random);
     s.state = res.state; left -= take;
+    radarReaim(r);
     if (res.events.length && radarAfter(r, was, res.events)) return;
   }
 }
@@ -269,18 +270,30 @@ function radarPartOffered(state, foe, part) {
   if (!f.parts[part] || !(f.parts[part].hp > 0)) return false;
   return part === 'weapons' ? km < RADAR.GUN_RANGE : radarAimMult(km, part) >= 1;
 }
+// The hand's aim moved the moment the ship it is on is put out, onto her hull on the nearest still up, and the orders with it, so the rest of the cycle's
+// shots go where the console says (#1477, the review of #1480); the plan would otherwise move it only at the next cycle's start.
+function radarReaim(r) {
+  const st = r.s.state, a = r.hand.aim;
+  if (r.post !== 'gunner' || !radarOut(st.foes[a.foe] || { armor: 0 }) || radarNearest(st) < 0) return;
+  r.hand.aim = { foe: radarNearest(st), part: 'hull' }; r.orders = radarCompose(r);
+}
+// The aim as the console reads it: the hand's, or, with the ship aimed at put out since the plan, her hull on the nearest still up, as radarPlan moves it (#1477).
+function radarAimNow(r) {
+  const st = r.s.state, a = r.hand.aim;
+  return radarOut(st.foes[a.foe] || { armor: 0 }) ? { foe: Math.max(0, radarNearest(st)), part: 'hull' } : a;
+}
 function radarGunnerHtml(r, on) {
-  const st = r.s.state, hd = r.hand, aimed = hd.aim.foe, km = Math.round(radarRange(st, aimed + 1)), heat = Math.round(st.heat * 10) / 10, sol = radarProject(st, r.orders, 2, radarSeenNow(r)).solution;
+  const st = r.s.state, hd = r.hand, aim = radarAimNow(r), aimed = aim.foe, km = Math.round(radarRange(st, aimed + 1)), heat = Math.round(st.heat * 10) / 10, sol = radarProject(st, r.orders, 2, radarSeenNow(r)).solution;
   const { inbound: mine, first } = radarInbound(r), guns = (r.orders.power || st.power || {}).guns || 0;
   const shoot = !guns ? radarSay('gun.shoot.nopower') : radarBears(st, aimed + 1) ? radarSay('gun.shoot.why', { lo: Math.round(100 * sol[0]), hi: Math.round(100 * sol[1]), km, heat: guns / 2 })
-    : radarSay(r.cost && r.cost.bears ? 'gun.shoot.soon' : 'gun.shoot.away');
+    : radarSay(r.cost && st.ships[aimed + 1] && Math.abs(radarTurnBy(r.cost.endFacing, radarDir(st.ships[0].p, st.ships[aimed + 1].p))) <= RADAR.BEAR ? 'gun.shoot.soon' : 'gun.shoot.away');  // the nose at the cycle's end, on the ship aimed at (#1477)
   const why = { shoot, down: first ? radarSay('threat', { n: mine.length, lo: first.at[0].toFixed(1), hi: first.at[1].toFixed(1) }) : radarSay('threat.none'), hold: radarSay('gun.hold.why', { heat, cap: RADAR.HEAT_CAP }) };
   const choices = Object.keys(RADAR_GUN).map(k => h`<div class="radar-choice"><button data-action="radarGun" data-arg="${k}" ${on(radarGunOn(hd) === k)}>${radarSay(`gun.${k}`)}</button><span class="hint">${why[k]}</span></div>`);
   // the aimed part stays listed, marked on, when she is too far for it to count, so the hand can see it and go back to her hull
-  const ship = i => (i ? fightSay('consort') : theShip(r.s.foe)), parts = ['hull', 'weapons', 'drive', 'lock', 'launcher'].filter(p => radarPartOffered(st, aimed, p) || p === hd.aim.part);
+  const ship = i => (i ? fightSay('consort') : theShip(r.s.foe)), parts = ['hull', 'weapons', 'drive', 'lock', 'launcher'].filter(p => radarPartOffered(st, aimed, p) || p === aim.part);
   const others = st.foes.map((f, i) => (i !== aimed && !radarOut(f) ? h`<button data-action="radarAimPart" data-arg="${i}:hull">${ship(i)}</button>` : ''));
-  const at = h`<div class="radar-at"><p>${radarSay('at', { ship: ship(aimed), part: fightSay(`part.${hd.aim.part}`) })}</p>
-    ${parts.length > 1 ? h`<ul>${parts.map(p => h`<li><button data-action="radarAimPart" data-arg="${aimed}:${p}" ${on(hd.aim.part === p)}>${fightSay(`aim.${p}`)}</button>${p === 'hull' ? '' : h` <span class="hint">${radarSay(radarPartOffered(st, aimed, p) ? `part.stops.${p}` : 'part.far')}</span>`}</li>`)}</ul>` : ''}
+  const at = h`<div class="radar-at"><p>${radarSay('at', { ship: aimed ? radarSay('at.consort') : theShip(r.s.foe), part: fightSay(`part.${aim.part}`) })}</p>
+    ${parts.length > 1 ? h`<ul>${parts.map(p => h`<li><button data-action="radarAimPart" data-arg="${aimed}:${p}" ${on(aim.part === p)}>${fightSay(`aim.${p}`)}</button>${p === 'hull' ? '' : h` <span class="hint">${radarSay(radarPartOffered(st, aimed, p) ? `part.stops.${p}` : 'part.far')}</span>`}</li>`)}</ul>` : ''}
     ${others.some(Boolean) ? h`<p>${others}</p>` : ''}</div>`;
   const torp = st.me.launcher && st.me.torps > 0 ? h`<p class="radar-torp"><button data-action="radarTorp" ${on(hd.torp)}>${radarSay(hd.torp ? 'torp.ordered' : 'torp.fire', { n: st.me.torps })}</button> <span class="hint">${radarSay('torp.best', { km: RADAR.JINK })}</span></p>` : '';
   return h`${choices}${radarUrgeHtml(r)}${at}${torp}<p class="hint">${radarSay('drag.gunner')}</p>`;
