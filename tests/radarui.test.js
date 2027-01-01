@@ -589,3 +589,17 @@ test('with her consort aimed, the line reads her consort in lower case mid-line 
   assert.match(await page.textContent('.radar-at'), /Shooting at: her consort, hull/);
   await done();
 });
+
+test('the aimed ship put out mid-cycle: the gun\'s order moves to the nearest still up at once, not at the next cycle (#1477, PR #1480 review)', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers); await ev(consort);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(40); addConsort(20); });
+  await page.click('[data-action="radarAimPart"][data-arg="1:hull"]');
+  const r = await ev(() => { const g = G.radar, st = g.s.state, before = g.orders.aim.foe; st.foes[1].armor = 0;
+    runQuiet(g, radarDt()); return { before, early: st.step < RADAR.SUB, order: g.orders.aim, hand: g.hand.aim }; });  // one step into the first cycle: no plan has run since
+  assert.ok(r.early, 'still inside the first cycle');
+  assert.equal(r.before, 1);
+  assert.deepEqual(r.order, { foe: 0, part: 'hull' }, 'the order the step fires on');
+  assert.deepEqual(r.hand, { foe: 0, part: 'hull' }, 'and the aim the console shows');
+  await done();
+});

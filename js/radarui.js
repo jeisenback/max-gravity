@@ -83,6 +83,7 @@ function radarRun(r, seconds) {
     const was = s.state, take = Math.min(left, (was.step + 1) * dt - was.t);
     const res = radarAdvance(was, r.orders, take, Math.random);
     s.state = res.state; left -= take;
+    radarReaim(r);
     if (res.events.length && radarAfter(r, was, res.events)) return;
   }
 }
@@ -268,6 +269,13 @@ function radarPartOffered(state, foe, part) {
   if (part === 'hull') return true;
   if (!f.parts[part] || !(f.parts[part].hp > 0)) return false;
   return part === 'weapons' ? km < RADAR.GUN_RANGE : radarAimMult(km, part) >= 1;
+}
+// The hand's aim moved the moment the ship it is on is put out, onto her hull on the nearest still up, and the orders with it, so the rest of the cycle's
+// shots go where the console says (#1477, the review of #1480); the plan would otherwise move it only at the next cycle's start.
+function radarReaim(r) {
+  const st = r.s.state, a = r.hand.aim;
+  if (r.post !== 'gunner' || !radarOut(st.foes[a.foe] || { armor: 0 }) || radarNearest(st) < 0) return;
+  r.hand.aim = { foe: radarNearest(st), part: 'hull' }; r.orders = radarCompose(r);
 }
 // The aim as the console reads it: the hand's, or, with the ship aimed at put out since the plan, her hull on the nearest still up, as radarPlan moves it (#1477).
 function radarAimNow(r) {
