@@ -402,13 +402,24 @@ const RADAR_ORDERS = {
 // The captain's order for a cycle, after comms has reported (`read.torps`: what is known of her torpedoes, as radarProject's impacts): a torpedo that will
 // hit inside EVADE_SOON sends any captain to evade; then by nerve, as the old fight's captain did: a cautious one (1, 2) badly hurt against a less hurt foe breaks off, and
 // opens the range hurt; a steady one (3) opens badly hurt and closes with a lead of 30 points; a bold one (4, 5) closes on a more hurt foe.
-function radarCaptain(state, nerve, read = { torps: [] }) {
+// `standing`: an order the captain has taken for the rest of the fight (the gunner's urge to run, radarUrgeOdds); a torpedo due still sends her to evade first.
+function radarCaptain(state, nerve, read = { torps: [] }, standing = null) {
   if ((read.torps || []).some(t => t.side === 'her' && t.hits !== 'no' && t.at[0] <= RADAR.EVADE_SOON)) return 'evade';
+  if (RADAR_ORDERS[standing]) return standing;
   const up = state.foes.filter(f => !radarOut(f)), mine = radarHull(state.me), hers = up.length ? up.reduce((a, f) => a + radarHull(f), 0) / up.length : 0;
   if (nerve >= 4) return hers < mine ? 'engage' : 'hold';
   if (nerve >= 1 && nerve <= 2) return mine < 0.4 && hers > mine ? 'break' : mine < 0.6 ? 'open' : 'hold';
   if (nerve === 3) return mine < 0.4 ? 'open' : mine - hers >= 0.3 ? 'engage' : 'hold';
   return 'hold';
+}
+
+// The odds the captain takes the gunner's urge to break off (the parent design's suggestion, its four inputs): the hand's level from SUGGEST's floor to
+// its ceiling, the captain's opinion of the hand (-1..1), the board (our hull below hers supports a run), and her nerve (a bold one is harder to talk
+// round). The deck fight's fall-back suggestion (planSuggestOdds, deckplan.js) by the same formula; held in 5..95%.
+function radarUrgeOdds(state, level, opinion) {
+  const [lo, hi] = RADAR.SUGGEST, up = state.foes.filter(f => !radarOut(f)), mine = radarHull(state.me), hers = up.length ? up.reduce((a, f) => a + radarHull(f), 0) / up.length : 0;
+  const nerve = ((state.nerve || 3) - 1) / 4;
+  return Math.max(0.05, Math.min(0.95, lo + (hi - lo) * Math.min(level, 5) / 5 + 0.1 * opinion + (mine < hers ? 0.15 : -0.15) + (0.5 - nerve) * 0.2));
 }
 
 // The nearest of hers still up, as an index into foes, or -1.
@@ -483,9 +494,9 @@ const radarScatter = (burn, level, rand) => ({ ...burn, dir: radarNorm(burn.dir 
 // A cycle's orders when the crew work every post (the fight tool and the tests; the page puts the hand's own post in place of the crew's): the captain's
 // order on what the board shows, or `call` when the hand gives it on their own bridge (#1376), and each post at its level under it.
 // `levels`: { pilot, gunner, engineer, comms }.
-function radarAuto(state, levels = {}, rand, call = null) {
+function radarAuto(state, levels = {}, rand, call = null, standing = null) {
   const read = { torps: radarProject(state, {}, 2).impacts };
-  const order = RADAR_ORDERS[call] ? call : radarCaptain(state, state.nerve, read), out = { order };
+  const order = RADAR_ORDERS[call] ? call : radarCaptain(state, state.nerve, read, standing), out = { order };
   for (const post of ['engineer', 'comms', 'pilot', 'gunner']) Object.assign(out, radarCrew(state, post, levels[post] || 0, order, rand));
   return out;
 }

@@ -25885,17 +25885,18 @@
     ]
    },
    {
-    "radar": "Play 1x2x16x Auto zoom50 km150 km400 km Cycle 1, 0 s Paused: She's launched. A torpedo reaches the point defence this cycle. We're hit. Someone's calling you. She's in gun range. The captain's changed the plan. Her range 30 km, closingShe's arming 2 inbound, first in 0.5 to 0.5 cycles Order: hold at 20 km Hull 100%, hers 100%, heat 0 of 5 To hold at 20 km, the gun still bears on her at the end of the cycle. Your post: GunnerThe Pirate \"Bitter Grin\"HullWeaponsDriveLockLauncher Fire controlGunPoint defence The gunFire when she bearsHold fire TorpedoFire one (2 left) Solution 0 to 13%Spread 1.4 kmHeat 0 of 5 Click a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence. 0:01 A miss at 31 km.0:02 A miss at 32 km.0:03 A miss at 33 km.0:04 A miss at 34 km.0:05 A miss at 35 km.0:06 A miss at 36 km. The whole log0:00 A miss at 30 km.0:01 A miss at 31 km.0:02 A miss at 32 km.0:03 A miss at 33 km.0:04 A miss at 34 km.0:05 A miss at 35 km.0:06 A miss at 36 km.",
+    "radar": "Play 1x2x16x Auto zoom50 km150 km400 km She's 30 km out and closing. She's arming. 2 coming at us, the first in 0.5 to 0.5 cycles. The gun bears on her.Cycle 1, 0 s. Paused. She's launched. A torpedo reaches the point defence this cycle. We're hit. Someone's calling you. She's in gun range. The captain's changed the plan. The captain's order: hold at 20 km. Ours 100% Hers 100% Heat 0 of 5 To hold at 20 km, the gun still bears on her at the end of the cycle. Your post: GunnerShoot her0 to 13% to hit at 30 km, +1 heat a shotShoot down what's coming2 inbound, first in 0.5 to 0.5 cyclesHold fireheat 0 of 5, coolingUrge the captain to run, about 37% the captain agreesShooting at: The Pirate \"Bitter Grin\", hull HullWeapons stops her guns Fire one (2 left) best inside 60 kmClick a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence. 0:01 A miss at 31 km.0:02 A miss at 32 km.0:03 A miss at 33 km.0:04 A miss at 34 km.0:05 A miss at 35 km.0:06 A miss at 36 km. The whole log0:00 A miss at 30 km.0:01 A miss at 31 km.0:02 A miss at 32 km.0:03 A miss at 33 km.0:04 A miss at 34 km.0:05 A miss at 35 km.0:06 A miss at 36 km.",
     "aria": [
      "Fight controls",
-     "The radar: our ship at the centre, her contact, the projected tracks and the torpedoes.",
-     "The Pirate \"Bitter Grin\"",
-     "Fire control",
-     "The gun",
-     "Torpedo"
+     "The radar: our ship at the centre, her contact, the projected tracks and the torpedoes."
     ],
     "drawn": [
-     "50 km to the edge",
+     "12.5 km",
+     "25 km",
+     "37.5 km",
+     "50 km",
+     "gun bears",
+     "point defence",
      "Torpedo, 0.5 to 0.5 cycles out",
      "The Pirate \"Bitter Grin\", 30 km",
      "Closest 10 to 29 km in about 1.5 cycles",
@@ -25925,17 +25926,18 @@
     "call": "Your call, from the next cycle Leave it to the crew close and engage hold at 20 km open the range break off evade"
    },
    {
-    "radar": "Pause 1x2x16x Auto zoom50 km150 km400 km Cycle 1, 0 s Running at 16x Her range 30 km, opening Nothing inbound Order: hold at 20 km Hull 100%, hers 100%, heat 0 of 5 To hold at 20 km, the gun still bears on her at the end of the cycle. Your post: GunnerThe Pirate \"Bitter Grin\"HullWeaponsDriveLockLauncher Fire controlGunPoint defence The gunFire when she bearsHold fire TorpedoFire one (2 left) Solution 0 to 13%Spread 1.4 kmHeat 0 of 5 Click a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence. 0:01 A miss at 31 km.0:02 A miss at 32 km.0:03 A miss at 33 km.0:04 A miss at 34 km.0:05 A miss at 35 km.0:06 A miss at 36 km. The whole log0:00 A miss at 30 km.0:01 A miss at 31 km.0:02 A miss at 32 km.0:03 A miss at 33 km.0:04 A miss at 34 km.0:05 A miss at 35 km.0:06 A miss at 36 km.",
+    "radar": "Pause 1x2x16x Auto zoom50 km150 km400 km She's 30 km out and opening. Nothing is coming at us. The gun bears on her.Cycle 1, 0 s. Running at 16x. The captain's order: hold at 20 km. Ours 100% Hers 100% Heat 0 of 5 To hold at 20 km, the gun still bears on her at the end of the cycle. Your post: GunnerShoot her0 to 13% to hit at 30 km, +1 heat a shotShoot down what's comingNothing inboundHold fireheat 0 of 5, coolingUrge the captain to run, about 37% the captain agreesShooting at: The Pirate \"Bitter Grin\", hull HullWeapons stops her guns Fire one (2 left) best inside 60 kmClick a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence. 0:01 A miss at 31 km.0:02 A miss at 32 km.0:03 A miss at 33 km.0:04 A miss at 34 km.0:05 A miss at 35 km.0:06 A miss at 36 km. The whole log0:00 A miss at 30 km.0:01 A miss at 31 km.0:02 A miss at 32 km.0:03 A miss at 33 km.0:04 A miss at 34 km.0:05 A miss at 35 km.0:06 A miss at 36 km.",
     "aria": [
      "Fight controls",
-     "The radar: our ship at the centre, her contact, the projected tracks and the torpedoes.",
-     "The Pirate \"Bitter Grin\"",
-     "Fire control",
-     "The gun",
-     "Torpedo"
+     "The radar: our ship at the centre, her contact, the projected tracks and the torpedoes."
     ],
     "drawn": [
-     "50 km to the edge",
+     "12.5 km",
+     "25 km",
+     "37.5 km",
+     "50 km",
+     "gun bears",
+     "point defence",
      "The Pirate \"Bitter Grin\", 30 km",
      "Closest 30 to 31 km now, and opening",
      "The point defence's arc: drag to set it",
@@ -25958,23 +25960,23 @@
     ]
    },
    {
-    "order": "Cycle 1, 0 s Running at 16x Her range 30 km, opening Nothing inbound Order: close and engage Hull 100%, hers 100%, heat 0 of 5",
+    "order": "She's 30 km out and opening. Nothing is coming at us. The gun bears on her. Cycle 1, 0 s. Running at 16x. The captain's order: close and engage.",
     "cost": "To close and engage, the drive points away from her, and the gun won't bear at the end of the cycle."
    },
    {
-    "order": "Cycle 1, 0 s Running at 16x Her range 30 km, opening Nothing inbound Order: hold at 20 km Hull 100%, hers 100%, heat 0 of 5",
+    "order": "She's 30 km out and opening. Nothing is coming at us. The gun bears on her. Cycle 1, 0 s. Running at 16x. The captain's order: hold at 20 km.",
     "cost": "To hold at 20 km, the gun still bears on her at the end of the cycle."
    },
    {
-    "order": "Cycle 1, 0 s Running at 16x Her range 30 km, opening Nothing inbound Order: open the range Hull 100%, hers 100%, heat 0 of 5",
+    "order": "She's 30 km out and opening. Nothing is coming at us. The gun bears on her. Cycle 1, 0 s. Running at 16x. The captain's order: open the range.",
     "cost": "To open the range, the drive points away from her, and the gun won't bear at the end of the cycle."
    },
    {
-    "order": "Cycle 1, 0 s Running at 16x Her range 30 km, opening Nothing inbound Order: break off Hull 100%, hers 100%, heat 0 of 5",
+    "order": "She's 30 km out and opening. Nothing is coming at us. The gun bears on her. Cycle 1, 0 s. Running at 16x. The captain's order: break off.",
     "cost": "To break off, the drive points away from her, and the gun won't bear at the end of the cycle."
    },
    {
-    "order": "Cycle 1, 0 s Running at 16x Her range 30 km, opening Nothing inbound Order: evade Hull 100%, hers 100%, heat 0 of 5",
+    "order": "She's 30 km out and opening. Nothing is coming at us. The gun bears on her. Cycle 1, 0 s. Running at 16x. The captain's order: evade.",
     "cost": "To evade, the drive points away from her, and the gun won't bear at the end of the cycle."
    },
    {
@@ -25999,9 +26001,14 @@
    },
    {
     "post": "gunner",
-    "console": "Your post: GunnerThe Pirate \"Bitter Grin\"HullWeaponsDriveLockLauncher Fire controlGunPoint defence The gunFire when she bearsHold fire TorpedoFire one (2 left) Solution 0 to 21%Spread 1.1 kmHeat 0 of 5 Click a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence.",
+    "console": "Your post: GunnerShoot her0 to 21% to hit at 12 km, +1 heat a shotShoot down what's comingNothing inboundHold fireheat 0 of 5, coolingUrge the captain to run, about 37% the captain agreesShooting at: The Pirate \"Bitter Grin\", hull HullWeapons stops her guns Fire one (2 left) best inside 60 kmClick a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence.",
     "drawn": [
-     "50 km to the edge",
+     "12.5 km",
+     "25 km",
+     "37.5 km",
+     "50 km",
+     "gun bears",
+     "point defence",
      "The Pirate \"Bitter Grin\", 12 km",
      "Closest 12 to 13 km now, and opening",
      "The point defence's arc: drag to set it",
@@ -26025,9 +26032,14 @@
    },
    {
     "post": "gunner",
-    "console": "Your post: GunnerThe Pirate \"Bitter Grin\"HullWeaponsDriveLockLauncher Fire controlGunPoint defence The gunFire when she bearsHold fire TorpedoGoing this cycle Solution 0 to 21%Spread 1.1 kmHeat 0 of 5 Click a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence.",
+    "console": "Your post: GunnerShoot her0 to 21% to hit at 12 km, +1 heat a shotShoot down what's comingNothing inboundHold fireheat 0 of 5, coolingUrge the captain to run, about 37% the captain agreesShooting at: The Pirate \"Bitter Grin\", hull HullWeapons stops her guns Going this cycle best inside 60 kmClick a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence.",
     "drawn": [
-     "50 km to the edge",
+     "12.5 km",
+     "25 km",
+     "37.5 km",
+     "50 km",
+     "gun bears",
+     "point defence",
      "The Pirate \"Bitter Grin\", 12 km",
      "Closest 12 to 13 km now, and opening",
      "The point defence's arc: drag to set it",
@@ -26050,10 +26062,245 @@
     ]
    },
    {
+    "post": "gunner",
+    "console": "Your post: GunnerShoot her0 to 24% to hit at 8 km, +1 heat a shotShoot down what's comingNothing inboundHold fireheat 0 of 5, coolingUrge the captain to run, about 37% the captain agreesShooting at: The Pirate \"Bitter Grin\", hull HullWeapons stops her gunsDrive stops her chasing and coming alongsideLock stops her boardingLauncher stops her torpedoes Fire one (2 left) best inside 60 kmClick a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence.",
+    "drawn": [
+     "12.5 km",
+     "25 km",
+     "37.5 km",
+     "50 km",
+     "gun bears",
+     "point defence",
+     "The Pirate \"Bitter Grin\", 8 km",
+     "Closest 8 to 9 km now, and opening",
+     "The point defence's arc: drag to set it",
+     "The point defence's arc: drag to set it",
+     "Us in 1 cycle",
+     "Us in 2 cycles",
+     "Us in 3 cycles",
+     "Us in 4 cycles",
+     "Her in 1 cycle",
+     "Her in 2 cycles",
+     "Her in 3 cycles",
+     "Her in 4 cycles",
+     "The Pirate \"Bitter Grin\": hull, 117 of 117",
+     "Her weapons, 126 of 126",
+     "Her drive, 34 of 34",
+     "Her lock, 7 of 7",
+     "Her launcher, 10 of 10",
+     "Us at the end of the cycle",
+     "Us, heading 000, 0.50 km/s"
+    ]
+   },
+   {
+    "post": "gunner",
+    "console": "Your post: GunnerShoot herthe gun bears by the cycle's endShoot down what's comingNothing inboundHold fireheat 0 of 5, coolingUrge the captain to run, about 37% the captain agreesShooting at: The Pirate \"Bitter Grin\", hull HullWeapons stops her gunsDrive stops her chasing and coming alongsideLock stops her boardingLauncher stops her torpedoes Fire one (2 left) best inside 60 kmClick a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence.",
+    "drawn": [
+     "12.5 km",
+     "25 km",
+     "37.5 km",
+     "50 km",
+     "gun bears",
+     "point defence",
+     "The Pirate \"Bitter Grin\", 8 km",
+     "Closest 8 to 9 km now, and opening",
+     "The point defence's arc: drag to set it",
+     "The point defence's arc: drag to set it",
+     "Us in 1 cycle",
+     "Us in 2 cycles",
+     "Us in 3 cycles",
+     "Us in 4 cycles",
+     "Her in 1 cycle",
+     "Her in 2 cycles",
+     "Her in 3 cycles",
+     "Her in 4 cycles",
+     "The Pirate \"Bitter Grin\": hull, 117 of 117",
+     "Her weapons, 126 of 126",
+     "Her drive, 34 of 34",
+     "Her lock, 7 of 7",
+     "Her launcher, 10 of 10",
+     "Us at the end of the cycle",
+     "Us, heading 180, 0.50 km/s"
+    ]
+   },
+   {
+    "sit": "She's 8 km out and opening. Nothing is coming at us. The gun bears on her by the cycle's end. Cycle 1, 0 s. Running at 16x. The captain's order: hold at 20 km."
+   },
+   {
+    "post": "gunner",
+    "console": "Your post: GunnerShoot herthe gun doesn't bear: the drive points away from herShoot down what's comingNothing inboundHold fireheat 0 of 5, coolingUrge the captain to run, about 37% the captain agreesShooting at: The Pirate \"Bitter Grin\", hull HullWeapons stops her gunsDrive stops her chasing and coming alongsideLock stops her boardingLauncher stops her torpedoes Fire one (2 left) best inside 60 kmClick a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence.",
+    "drawn": [
+     "12.5 km",
+     "25 km",
+     "37.5 km",
+     "50 km",
+     "gun bears",
+     "point defence",
+     "The Pirate \"Bitter Grin\", 8 km",
+     "Closest 8 to 9 km now, and opening",
+     "The point defence's arc: drag to set it",
+     "The point defence's arc: drag to set it",
+     "Us in 1 cycle",
+     "Us in 2 cycles",
+     "Us in 3 cycles",
+     "Us in 4 cycles",
+     "Her in 1 cycle",
+     "Her in 2 cycles",
+     "Her in 3 cycles",
+     "Her in 4 cycles",
+     "The Pirate \"Bitter Grin\": hull, 117 of 117",
+     "Her weapons, 126 of 126",
+     "Her drive, 34 of 34",
+     "Her lock, 7 of 7",
+     "Her launcher, 10 of 10",
+     "Us at the end of the cycle",
+     "Us, heading 180, 0.50 km/s"
+    ]
+   },
+   {
+    "sit": "She's 8 km out and opening. Nothing is coming at us. The gun doesn't bear on her. Cycle 1, 0 s. Running at 16x. The captain's order: hold at 20 km."
+   },
+   {
+    "post": "gunner",
+    "console": "Your post: GunnerShoot her0 to 24% to hit at 8 km, +1 heat a shotShoot down what's comingNothing inboundHold fireheat 0 of 5, coolingPut to the captain, who answers at the end of the cycle.Shooting at: The Pirate \"Bitter Grin\", hull HullWeapons stops her gunsDrive stops her chasing and coming alongsideLock stops her boardingLauncher stops her torpedoes Fire one (2 left) best inside 60 kmClick a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence.",
+    "drawn": [
+     "12.5 km",
+     "25 km",
+     "37.5 km",
+     "50 km",
+     "gun bears",
+     "point defence",
+     "The Pirate \"Bitter Grin\", 8 km",
+     "Closest 8 to 9 km now, and opening",
+     "The point defence's arc: drag to set it",
+     "The point defence's arc: drag to set it",
+     "Us in 1 cycle",
+     "Us in 2 cycles",
+     "Us in 3 cycles",
+     "Us in 4 cycles",
+     "Her in 1 cycle",
+     "Her in 2 cycles",
+     "Her in 3 cycles",
+     "Her in 4 cycles",
+     "The Pirate \"Bitter Grin\": hull, 117 of 117",
+     "Her weapons, 126 of 126",
+     "Her drive, 34 of 34",
+     "Her lock, 7 of 7",
+     "Her launcher, 10 of 10",
+     "Us at the end of the cycle",
+     "Us, heading 000, 0.50 km/s"
+    ]
+   },
+   {
+    "post": "gunner",
+    "console": "Your post: GunnerShoot her0 to 24% to hit at 8 km, +1 heat a shotShoot down what's comingNothing inboundHold fireheat 0 of 5, coolingUrge the captain to run, about 37% the captain agrees The captain said no.Shooting at: The Pirate \"Bitter Grin\", hull HullWeapons stops her gunsDrive stops her chasing and coming alongsideLock stops her boardingLauncher stops her torpedoes Fire one (2 left) best inside 60 kmClick a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence.",
+    "drawn": [
+     "12.5 km",
+     "25 km",
+     "37.5 km",
+     "50 km",
+     "gun bears",
+     "point defence",
+     "The Pirate \"Bitter Grin\", 8 km",
+     "Closest 8 to 9 km now, and opening",
+     "The point defence's arc: drag to set it",
+     "The point defence's arc: drag to set it",
+     "Us in 1 cycle",
+     "Us in 2 cycles",
+     "Us in 3 cycles",
+     "Us in 4 cycles",
+     "Her in 1 cycle",
+     "Her in 2 cycles",
+     "Her in 3 cycles",
+     "Her in 4 cycles",
+     "The Pirate \"Bitter Grin\": hull, 117 of 117",
+     "Her weapons, 126 of 126",
+     "Her drive, 34 of 34",
+     "Her lock, 7 of 7",
+     "Her launcher, 10 of 10",
+     "Us at the end of the cycle",
+     "Us, heading 000, 0.50 km/s"
+    ]
+   },
+   {
+    "urge": [
+     "The captain: \"Not yet.\"",
+     "The captain: \"Right. We're leaving.\" Break off."
+    ]
+   },
+   {
+    "post": "gunner",
+    "console": "Your post: GunnerShoot herno power to the guns under this orderShoot down what's comingNothing inboundHold fireheat 0 of 5, coolingShooting at: The Pirate \"Bitter Grin\", hull HullWeapons stops her gunsDrive stops her chasing and coming alongsideLock stops her boardingLauncher stops her torpedoes Fire one (2 left) best inside 60 kmClick a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence.",
+    "drawn": [
+     "12.5 km",
+     "25 km",
+     "37.5 km",
+     "50 km",
+     "gun bears",
+     "point defence",
+     "The Pirate \"Bitter Grin\", 8 km",
+     "Closest 8 to 9 km now, and opening",
+     "The point defence's arc: drag to set it",
+     "The point defence's arc: drag to set it",
+     "Us in 1 cycle",
+     "Us in 2 cycles",
+     "Us in 3 cycles",
+     "Us in 4 cycles",
+     "Her in 1 cycle",
+     "Her in 2 cycles",
+     "Her in 3 cycles",
+     "Her in 4 cycles",
+     "The Pirate \"Bitter Grin\": hull, 117 of 117",
+     "Her weapons, 126 of 126",
+     "Her drive, 34 of 34",
+     "Her lock, 7 of 7",
+     "Her launcher, 10 of 10",
+     "Us at the end of the cycle",
+     "Us, heading 000, 0.50 km/s"
+    ]
+   },
+   {
+    "sit": "She's 8 km out and opening. Nothing is coming at us. The guns have no power under this order. Cycle 1, 0 s. Running at 16x. The captain's order: break off."
+   },
+   {
+    "post": "gunner",
+    "console": "Your post: GunnerShoot her0 to 7% to hit at 60 km, +1 heat a shotShoot down what's comingNothing inboundHold fireheat 0 of 5, coolingUrge the captain to run, about 37% the captain agreesShooting at: The Pirate \"Bitter Grin\", drive HullDrive too far to count: a shot there does little Fire one (2 left) best inside 60 kmClick a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence.",
+    "drawn": [
+     "37.5 km",
+     "75 km",
+     "112.5 km",
+     "150 km",
+     "gun bears",
+     "point defence",
+     "The Pirate \"Bitter Grin\", 60 km",
+     "Closest 60 to 61 km now, and opening",
+     "The point defence's arc: drag to set it",
+     "The point defence's arc: drag to set it",
+     "Us in 2 cycles",
+     "Us in 3 cycles",
+     "Us in 4 cycles",
+     "Her in 1 cycle",
+     "Her in 2 cycles",
+     "Her in 3 cycles",
+     "Her in 4 cycles",
+     "The Pirate \"Bitter Grin\": hull, 117 of 117",
+     "Her weapons, 126 of 126",
+     "Her drive, 34 of 34",
+     "Her lock, 7 of 7",
+     "Her launcher, 10 of 10",
+     "Us, heading 000, 0.50 km/s"
+    ]
+   },
+   {
     "post": "pilot",
     "console": "Your post: Pilot When coastingTurn to herHold the heading Burn 005, 100%Heading 000The gun bearsClosest 12 to 13 km in about 0.0 cyclesLands within 8 degrees0.50 km/s Drag on the radar to put the burn inside the wedge. How far out you drag is the throttle.",
     "drawn": [
-     "50 km to the edge",
+     "12.5 km",
+     "25 km",
+     "37.5 km",
+     "50 km",
+     "gun bears",
+     "point defence",
      "The Pirate \"Bitter Grin\", 12 km",
      "Closest 12 to 13 km now, and opening",
      "What the order allows",
@@ -26075,7 +26322,12 @@
     "post": "pilot",
     "console": "Your post: Pilot When coastingTurn to herHold the heading CoastingHeading 000The gun doesn't bearClosest 48 to 60 km in about 1.2 cyclesLands within 8 degrees0.50 km/s Drag on the radar to put the burn inside the wedge. How far out you drag is the throttle.",
     "drawn": [
-     "150 km to the edge",
+     "37.5 km",
+     "75 km",
+     "112.5 km",
+     "150 km",
+     "gun bears",
+     "point defence",
      "The Pirate \"Bitter Grin\", 60 km",
      "Closest 48 to 60 km in about 1.2 cycles",
      "What the order allows",

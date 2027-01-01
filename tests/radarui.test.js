@@ -267,16 +267,16 @@ test('the gunner aims by a mark on her contact or by its button; aimed at her lo
   await done();
 });
 
-test('the gun-or-PDC tile changes what fires from the next cycle, not this one; hold fire and a torpedo are the gunner\'s too', async () => {
+test('shooting down what is coming changes what fires from the next cycle, not this one; hold fire and a torpedo are the gunner\'s too', async () => {
   const { page, ev, done } = await open();
   await ev(helpers);
   await ev(() => { radarGame('raider', 'gunner'); radarBattle(); runQuiet(G.radar, 5 * radarDt()); });
-  await page.click('[data-action="radarFc"][data-arg="pdc"]');
+  await page.click('[data-action="radarGun"][data-arg="down"]');
   const r = await ev(() => { const g = G.radar, before = g.s.state.fc; runQuiet(g, (RADAR.SUB - 6) * radarDt()); const late = g.s.state.fc; runQuiet(g, 2 * radarDt()); return { before, late, next: g.s.state.fc, ordered: g.orders.fc }; });
   assert.deepEqual(r, { before: 'gun', late: 'gun', next: 'pdc', ordered: 'pdc' });
-  await page.click('[data-action="radarFire"][data-arg="hold"]');
+  await page.click('[data-action="radarGun"][data-arg="hold"]');
   assert.equal(await ev(() => G.radar.orders.fire), false);
-  await page.click('[data-action="radarFire"][data-arg="fire"]');
+  await page.click('[data-action="radarGun"][data-arg="shoot"]');
   assert.equal(await ev(() => G.radar.orders.fire), true);
   await ev(() => { const st = G.radar.s.state; st.me.launcher = true; st.me.parts.launcher = st.me.parts.launcher || { hp: 10, max: 10 }; st.me.torps = 2; radarTick(0); });
   await page.click('[data-action="radarTorp"]');
@@ -318,7 +318,7 @@ test('the pilot chooses, when coasting, to turn to her or hold the heading; a po
 test('an aim at a part she has lost moves to her hull at the next cycle, so the gun does not fire at nothing', async () => {
   const { page, ev, done } = await open();
   await ev(helpers);
-  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); });
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(8); radarTick(0); });  // close in, where her drive is offered
   await page.click('[data-action="radarAimPart"][data-arg="0:drive"]');
   const r = await ev(() => { const g = G.radar; g.s.state.foes[0].parts.drive.hp = 0; const before = { ...g.orders.aim }; runQuiet(g, RADAR.TURN_S); return { before, after: g.orders.aim }; });
   assert.deepEqual(r, { before: { foe: 0, part: 'drive' }, after: { foe: 0, part: 'hull' } });
@@ -343,5 +343,216 @@ test('on their own bridge the hand may give the order, from the next cycle, or l
   await page.click('[data-action="radarCall"][data-arg="auto"]');
   const back = await ev(() => { radarPlan(G.radar); const st = G.radar.s.state; return { call: G.radar.call, order: G.radar.crew.order, steady: radarCaptain(st, 3, { torps: radarProject(st, {}, 2).impacts }) }; });
   assert.equal(back.call, null); assert.equal(back.order, back.steady, 'back to the crew\'s steady call');
+  await done();
+});
+
+// ---------- the gunner's urge to run (docs/superpowers/specs/2026-12-31-radar-legibility-design.md) ----------
+
+test('the gunner urges the captain to run: asked once a cycle, rolled at its end, and taken it stands as break off', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); radarTick(0); });
+  assert.match(await page.textContent('[data-action="radarUrge"]'), /about \d+% the captain agrees/);
+  await page.click('[data-action="radarUrge"]');
+  assert.equal(await page.locator('[data-action="radarUrge"]').count(), 0, 'once a cycle');
+  assert.match(await page.textContent('.radar-post'), /Put to the captain/);
+  const r = await ev(() => { const g = G.radar, c = g.s.state.cycle, real = Math.random; Math.random = () => 0; try { runQuiet(g, RADAR.SUB * radarDt()); } finally { Math.random = real; } return { took: g.urge.took, standing: g.standing, order: g.crew.order, rolled: g.urge.cycle === c, said: g.feed.some(e => e.kind === 'urge') }; });
+  assert.deepEqual(r, { took: true, standing: 'break', order: 'break', rolled: true, said: true });
+  await done();
+});
+
+test('refused, the order stands, the fight does not pause for it, and the button is there again beside her answer', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); radarTick(0); });
+  await page.click('[data-action="radarUrge"]');
+  const r = await ev(() => { const g = G.radar, real = Math.random, order = g.crew.order; Math.random = () => 0.999; try { g.running = true; radarRun(g, RADAR.SUB * radarDt()); } finally { Math.random = real; } const out = { took: g.urge.took, standing: g.standing, running: g.running, same: g.crew.order === order }; g.running = false; radarTick(0); return out; });
+  assert.deepEqual(r, { took: false, standing: null, running: true, same: true });
+  assert.match(await page.textContent('.radar-post'), /The captain said no\./);
+  assert.equal(await page.locator('[data-action="radarUrge"]').count(), 1, 'she may be asked again this cycle, the one her answer came in');
+  await ev(() => { runQuiet(G.radar, RADAR.SUB * radarDt()); radarTick(0); });
+  assert.doesNotMatch(await page.textContent('.radar-post'), /The captain said no/, 'her answer shows for the one cycle');
+  await done();
+});
+
+test('asked while paused, the urge is rolled once, at the end of that cycle', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); radarTick(0); });
+  assert.equal(await ev(() => G.radar.running), false);
+  await page.click('[data-action="radarUrge"]');
+  const r = await ev(() => {
+    const g = G.radar, real = Math.random, asked = g.urge.cycle, before = g.urge.took;
+    Math.random = () => 0.999; try { runQuiet(g, RADAR.SUB * radarDt()); } finally { Math.random = real; }
+    const first = g.urge.took;
+    Math.random = () => 0; try { runQuiet(g, RADAR.SUB * radarDt()); } finally { Math.random = real; }
+    return { before, first, after: g.urge.took, cycle: g.urge.cycle === asked, standing: g.standing, said: g.feed.filter(e => e.kind === 'urge').length };
+  });
+  assert.deepEqual(r, { before: null, first: false, after: false, cycle: true, standing: null, said: 1 });
+  await done();
+});
+
+test('on their own bridge the hand gives the order and has no urge to make', async () => {
+  const { ev, done } = await open();
+  await ev(helpers); await ev(require('./coop').helpers); await ev(require('./coop').started);
+  const r = await ev(() => { radarGame(); coopAt(); uatBurn('Ceres Station', 'pallas'); G.transit.times = []; G.transit.event = null; G.dialog = null; window.makeEnemy = window.realMakeEnemy; radarBattle(); radarTick(0);
+    const before = !!G.radar.urge; radarUrgeAsk(G.radar); return { role: role().captain, urge: document.querySelectorAll('[data-action="radarUrge"]').length, calls: document.querySelectorAll('[data-action="radarCall"]').length, asked: !!G.radar.urge || before }; });
+  assert.deepEqual(r, { role: 'you', urge: 0, calls: 6, asked: false });
+  await done();
+});
+
+// ---------- the gunner's console: three choices, and parts close in (the same spec) ----------
+
+// A second ship of hers, `km` out on a bearing off the first, as a pair is met.
+const consort = () => { window.addConsort = km => { const st = G.radar.s.state; st.foes.push(JSON.parse(JSON.stringify(st.foes[0]))); st.types.push(st.types[0]); st.foeOrders.push(st.foeOrders[0] || null);
+  const ship = JSON.parse(JSON.stringify(st.ships[1])); ship.p = { x: km * 0.5, y: km * 0.866 }; ship.v = { x: 0, y: 0 }; st.ships.push(ship); radarPlan(G.radar); radarTick(0); }; };
+
+test('the gunner picks one of three: shoot her, shoot down what is coming, or hold fire, each with its cost beside it', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); runQuiet(G.radar, 5 * radarDt()); radarTick(0); });
+  const rows = await page.$$eval('.radar-post [data-action="radarGun"]', l => l.map(b => [b.dataset.arg, b.classList.contains('on'), b.closest('.radar-choice').textContent]));
+  assert.deepEqual(rows.map(x => x[0]), ['shoot', 'down', 'hold']);
+  assert.deepEqual(rows.map(x => x[1]), [true, false, false], 'shoot her is on at the start');
+  assert.match(rows[0][2], /\d+ to \d+% to hit at \d+ km, \+[\d.]+ heat a shot|the gun (bears by the cycle's end|doesn't bear)/);
+  assert.match(rows[1][2], /\d+ inbound, first in|Nothing inbound/);
+  assert.match(rows[2][2], /heat [\d.]+ of 5, cooling/);
+  await page.click('[data-action="radarGun"][data-arg="down"]');
+  assert.deepEqual(await ev(() => ({ fc: G.radar.orders.fc })), { fc: 'pdc' });
+  await page.click('[data-action="radarGun"][data-arg="hold"]');
+  assert.deepEqual(await ev(() => ({ fc: G.radar.orders.fc, fire: G.radar.orders.fire })), { fc: 'gun', fire: false });
+  await page.click('[data-action="radarGun"][data-arg="shoot"]');
+  assert.deepEqual(await ev(() => ({ fc: G.radar.orders.fc, fire: G.radar.orders.fire })), { fc: 'gun', fire: true });
+  assert.equal(await page.locator('.radar-read').count(), 0, 'the readout row is gone; its numbers sit by the choices');
+  await done();
+});
+
+test('shooting at her hull by default; a part is offered only once she is close enough for it to count, with what it stops', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  const parts = () => page.$$eval('.radar-post [data-action="radarAimPart"]', l => l.map(b => b.dataset.arg));
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(160); radarTick(0); });
+  assert.match(await page.textContent('.radar-at'), /Shooting at: .*hull/i);
+  assert.deepEqual(await parts(), [], 'far out, only her hull');
+  await ev(() => { placeHer(RADAR.GUN_RANGE - 5); radarTick(0); });
+  assert.deepEqual(await parts(), ['0:hull', '0:weapons'], 'inside her gun range, her weapons');
+  assert.match(await page.textContent('.radar-at'), /stops her guns/);
+  await ev(() => { placeHer(RADAR.AIM_BANDS[1][0] - 2); radarTick(0); });
+  assert.deepEqual(await parts(), ['0:hull', '0:weapons', '0:drive', '0:lock'], 'close in, the parts that take full damage there (a raider has no launcher)');
+  const at = await page.textContent('.radar-at');
+  for (const w of ['stops her guns', 'stops her chasing and coming alongside', 'stops her boarding']) assert.match(at, new RegExp(w));
+  await page.click('[data-action="radarAimPart"][data-arg="0:drive"]');
+  assert.deepEqual(await ev(() => G.radar.orders.aim), { foe: 0, part: 'drive' });
+  await done();
+});
+
+test('aimed at a part as she opens the range, the aim stays and still shows', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(8); radarTick(0); });
+  await page.click('[data-action="radarAimPart"][data-arg="0:drive"]');
+  await ev(() => { placeHer(30); radarPlan(G.radar); radarTick(0); });
+  assert.deepEqual(await ev(() => G.radar.orders.aim), { foe: 0, part: 'drive' });
+  assert.match(await page.textContent('.radar-at'), /Shooting at: .*drive/i);
+  await done();
+});
+
+test('with two ships the line names the one aimed at and offers the other; one out, it offers none', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers); await ev(consort);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(160); addConsort(150); });
+  const names = await ev(() => ({ her: theShip(G.radar.s.foe), other: fightSay('consort') }));
+  assert.match(await page.textContent('.radar-at'), new RegExp(`Shooting at: ${names.her.replace(/[.*+?^${}()|[\]\\"]/g, '.')}`));
+  assert.equal(await page.locator('[data-action="radarAimPart"][data-arg="1:hull"]').count(), 1);
+  await page.click('[data-action="radarAimPart"][data-arg="1:hull"]');
+  assert.equal(await ev(() => G.radar.orders.aim.foe), 1);
+  assert.match(await page.textContent('.radar-at'), new RegExp(`Shooting at: ${names.other}`));
+  await ev(() => { G.radar.s.state.foes[0].armor = 0; radarPlan(G.radar); radarTick(0); });
+  assert.equal(await page.locator('[data-action="radarAimPart"][data-arg^="0:"]').count(), 0, 'none for the one that is out');
+  await done();
+});
+
+// ---------- the page says what is happening (the same spec) ----------
+
+test('the page says in a sentence what is happening: her range and way, what is inbound, when the gun bears; then running or paused and the order', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); radarTick(0); });
+  const [now, state] = await page.$$eval('.radar-sit p', l => l.map(p => p.textContent.replace(/\s+/g, ' ').trim()));
+  assert.match(now, /^She's \d+ km out and (closing|opening)\. (Nothing is coming at us|\d+ coming at us, the first in [\d.]+ to [\d.]+ cycles)\. The gun (bears on her|bears on her by the cycle's end|doesn't bear on her)\.$/);
+  assert.match(state, /^Cycle \d+, \d+ s\. Paused\..* The captain's order: hold at 20 km\.$/);
+  assert.match(await page.textContent('.radar-hulls'), /^Ours \d+%\s+Hers \d+%\s+Heat [\d.]+ of 5$/);
+  await done();
+});
+
+test('nothing on the page overlaps: the scene-continues cue does not show over a scene with no choices', async () => {
+  const { page, ev, done } = await open({ viewport: { width: 1280, height: 800 } });
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(28); radarTick(0); UI.moreCue(); });
+  assert.equal(await ev(() => document.getElementById('panel').classList.contains('more')), false, 'the radar fight has no choices for a cue to sit above');
+  const boxes = await page.$$eval('.radar-post button, .radar-hulls', l => l.map(e => { const b = e.getBoundingClientRect(); return { t: e.textContent.trim(), x: b.x, y: b.y, r: b.right, b: b.bottom }; }));
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i], c = boxes[j];
+    assert.ok(a.r <= c.x || c.r <= a.x || a.b <= c.y || c.b <= a.y, `${a.t} overlaps ${c.t}`);
+  }
+  await done();
+});
+
+test('the radar labels its rings, the gun\'s lines and the point defence, with no note of the reach', async () => {
+  const { ev, done } = await open();
+  await ev(helpers);
+  const r = await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(28); radarTick(0); return { says: G.radar.drawn.says, reach: G.radar.drawn.reach }; });
+  const rings = r.says.filter(s => /^\d+(\.\d)? km$/.test(s));
+  assert.deepEqual(rings.map(s => parseFloat(s)), [1, 2, 3, 4].map(n => Math.round(10 * r.reach * n / 4) / 10), 'each ring carries its range');
+  assert.ok(r.says.includes('gun bears'), r.says.join(' | '));
+  assert.ok(r.says.includes('point defence'), r.says.join(' | '));
+  assert.ok(!r.says.some(s => /to the edge/.test(s)));
+  await done();
+});
+
+// ---------- the final review's fixes ----------
+
+test('under an order that gives the guns no power, shoot her says so, in the console and the sentence, and offers no chance', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(20); const g = G.radar; g.standing = 'break'; radarPlan(g); radarTick(0); });
+  assert.equal(await ev(() => G.radar.orders.power.guns), 0);
+  const shoot = await page.textContent('.radar-choice:has([data-arg="shoot"])');
+  assert.doesNotMatch(shoot, /% to hit/);
+  assert.match(shoot, /no power to the guns/);
+  assert.match(await page.textContent('.radar-sit'), /The guns have no power under this order\./);
+  await done();
+});
+
+test('aimed at a part no longer offered, the console still lists it, marked on, with her hull to go back to', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(8); radarTick(0); });
+  await page.click('[data-action="radarAimPart"][data-arg="0:drive"]');
+  await ev(() => { placeHer(60); radarPlan(G.radar); radarTick(0); });
+  assert.equal(await page.locator('[data-action="radarAimPart"][data-arg="0:drive"].on').count(), 1);
+  assert.match(await page.textContent('.radar-at'), /too far to count/);
+  await page.click('[data-action="radarAimPart"][data-arg="0:hull"]');
+  assert.deepEqual(await ev(() => G.radar.orders.aim), { foe: 0, part: 'hull' });
+  await done();
+});
+
+test('the sentence and the console count the same torpedoes coming at us', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(30); const st = G.radar.s.state;
+    st.torps.push({ id: 90, side: 'her', p: { x: 0, y: 25 }, v: { x: 0, y: -0.4 }, target: 0, warned: false }, { id: 91, side: 'her', p: { x: 200, y: 0 }, v: { x: 0, y: 0 }, target: 0, warned: false }); radarTick(0); });
+  const sit = await page.textContent('.radar-sit'), down = await page.textContent('.radar-choice:has([data-arg="down"])');
+  const n = t => (t.match(/(\d+) (coming at us|inbound)/) || [0, 0])[1];
+  assert.equal(n(sit), n(down), `${sit} | ${down}`);
+  await done();
+});
+
+test('no urge to run is offered while the captain is already breaking off', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); const g = G.radar; g.call = null; g.crew = { ...g.crew, order: 'break' }; g.orders = radarCompose(g); radarTick(0); radarUrgeAsk(g); });
+  assert.equal(await page.locator('[data-action="radarUrge"]').count(), 0);
+  assert.equal(await ev(() => G.radar.urge), null);
   await done();
 });

@@ -114,7 +114,7 @@ const UI = {
   // Whether text of the scene remains below the dialog's fold (style.css shows the cue).
   moreCue() {
     const el = this.el, sc = this.scroller();
-    el.classList.toggle('more', el.classList.contains('event') && sc.scrollHeight - sc.clientHeight - sc.scrollTop > 40);
+    el.classList.toggle('more', el.classList.contains('event') && !!el.querySelector('.choices > *') && sc.scrollHeight - sc.clientHeight - sc.scrollTop > 40);  // the cue sits above the choices: none on a scene with none (the radar fight)
     const pinned = el.querySelector('.choices:not(.flow)');  // and more choices than the pinned block shows, until the last is in view (#737)
     if (pinned) pinned.classList.toggle('rest', el.classList.contains('event') && pinned.scrollHeight - pinned.clientHeight - pinned.scrollTop > 8);
   },

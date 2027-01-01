@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { load } = require('./nodecontext');
 
 const api = load(['js/data.js', 'js/range.js', 'js/sheet.js', 'js/handtohand.js', 'js/boarders.js', 'js/shipcombat.js', 'js/fight.js', 'js/radar.js'], { Mods: { register() {} } },
-  ['FIGHT', 'RADAR', 'shipSide', 'radarFight', 'radarRange', 'radarStep', 'radarAdvance', 'radarCycle', 'radarBears', 'radarSpread', 'radarFalloff', 'radarAimMult', 'radarPdcKill', 'radarPdcReach', 'radarError', 'radarNear', 'radarSeen', 'radarProject', 'radarFoe', 'radarCaptain', 'radarCrew', 'radarCost', 'radarAuto', 'radarEnd', 'radarPauses', 'radarCap', 'RADAR_ORDERS', 'radarWedge', 'radarHold', 'radarScatter', 'radarScatterOf', 'radarQuiet']);
+  ['FIGHT', 'RADAR', 'shipSide', 'radarFight', 'radarRange', 'radarStep', 'radarAdvance', 'radarCycle', 'radarBears', 'radarSpread', 'radarFalloff', 'radarAimMult', 'radarPdcKill', 'radarPdcReach', 'radarError', 'radarNear', 'radarSeen', 'radarProject', 'radarFoe', 'radarCaptain', 'radarCrew', 'radarCost', 'radarAuto', 'radarEnd', 'radarPauses', 'radarCap', 'RADAR_ORDERS', 'radarWedge', 'radarHold', 'radarScatter', 'radarScatterOf', 'radarQuiet', 'radarUrgeOdds']);
 const { FIGHT, RADAR, shipSide, radarFight, radarRange, radarStep, radarAdvance, radarCycle, radarBears, radarFalloff, radarAimMult, radarPdcKill } = api;
 const plain = x => JSON.parse(JSON.stringify(x));  // what the vm context made, in this realm
 const LOW = () => 0;
@@ -536,4 +536,29 @@ test('the fight counts its shots and overheats, for the wear on the guns\' trim 
   assert.equal(one.state.shots, one.events.filter(e => e.kind === 'hit' || e.kind === 'miss').length, 'a shot counted for each that flew');
   assert.equal(one.state.overheats, one.events.filter(e => e.kind === 'overheat').length);
   assert.ok(one.state.overheats >= 1);
+});
+
+// ---------- the gunner's urge to run (docs/superpowers/specs/2026-12-31-radar-legibility-design.md) ----------
+
+// A fight with our hull and hers at these fractions of their pools, and her captain's nerve.
+const hulls = (mine, hers, nerve = 3) => { const st = plain(fight({ nerve })); st.me.armor = Math.round(st.me.maxArmor * mine); st.foes[0].armor = Math.round(st.foes[0].maxArmor * hers); return st; };
+
+test('the urge to run: odds rise with level, opinion and a board that supports it, fall with a bold captain, held in 5..95%', () => {
+  const odds = api.radarUrgeOdds, [lo] = RADAR.SUGGEST;
+  assert.ok(odds(hulls(0.5, 0.5), 5, 0) > odds(hulls(0.5, 0.5), 0, 0));
+  assert.ok(odds(hulls(0.5, 0.5), 0, 1) > odds(hulls(0.5, 0.5), 0, 0));
+  assert.ok(odds(hulls(0.3, 0.8), 0, 0) > odds(hulls(0.8, 0.3), 0, 0), 'the board supports a run when we are the more hurt');
+  assert.ok(odds(hulls(0.5, 0.5, 5), 0, 0) < odds(hulls(0.5, 0.5, 1), 0, 0), 'a bold captain is harder to talk round');
+  assert.ok(Math.abs(odds(hulls(0.5, 0.5), 0, 0) - (lo - 0.15)) < 1e-9, 'level 0, no opinion, an even board, a steady captain: the floor less the board');
+  assert.equal(odds(hulls(0.1, 1, 1), 9, 1), 0.95);
+  assert.equal(odds(hulls(1, 0.1, 5), 0, -1), 0.05);
+});
+
+test('a standing order to break off holds against the captain\'s own pick, and gives way to evade while a torpedo is due', () => {
+  const st = hulls(1, 0.2, 5);  // a bold captain ahead would engage
+  assert.equal(api.radarCaptain(st, 5), 'engage');
+  assert.equal(api.radarCaptain(st, 5, { torps: [] }, 'break'), 'break');
+  const due = { torps: [{ side: 'her', hits: 'yes', at: [RADAR.EVADE_SOON, RADAR.EVADE_SOON] }] };
+  assert.equal(api.radarCaptain(st, 5, due, 'break'), 'evade');
+  assert.equal(api.radarAuto(st, {}, () => 0.5, null, 'break').order, 'break');
 });
