@@ -461,12 +461,12 @@ test('with two ships the line names the one aimed at and offers the other; one o
   const { page, ev, done } = await open();
   await ev(helpers); await ev(consort);
   await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(160); addConsort(150); });
-  const names = await ev(() => ({ her: theShip(G.radar.s.foe), other: fightSay('consort') }));
+  const names = await ev(() => ({ her: theShip(G.radar.s.foe) }));
   assert.match(await page.textContent('.radar-at'), new RegExp(`Shooting at: ${names.her.replace(/[.*+?^${}()|[\]\\"]/g, '.')}`));
   assert.equal(await page.locator('[data-action="radarAimPart"][data-arg="1:hull"]').count(), 1);
   await page.click('[data-action="radarAimPart"][data-arg="1:hull"]');
   assert.equal(await ev(() => G.radar.orders.aim.foe), 1);
-  assert.match(await page.textContent('.radar-at'), new RegExp(`Shooting at: ${names.other}`));
+  assert.match(await page.textContent('.radar-at'), /Shooting at: her consort/);  // lower case mid-line (#1477)
   await ev(() => { G.radar.s.state.foes[0].armor = 0; radarPlan(G.radar); radarTick(0); });
   assert.equal(await page.locator('[data-action="radarAimPart"][data-arg^="0:"]').count(), 0, 'none for the one that is out');
   await done();
@@ -554,5 +554,38 @@ test('no urge to run is offered while the captain is already breaking off', asyn
   await ev(() => { radarGame('raider', 'gunner'); radarBattle(); const g = G.radar; g.call = null; g.crew = { ...g.crew, order: 'break' }; g.orders = radarCompose(g); radarTick(0); radarUrgeAsk(g); });
   assert.equal(await page.locator('[data-action="radarUrge"]').count(), 0);
   assert.equal(await ev(() => G.radar.urge), null);
+  await done();
+});
+
+// ---------- the console reads the aimed ship throughout (#1477) ----------
+
+test('the aimed ship put out mid-cycle: the console moves to the nearest of hers still up, as the next plan would (#1477)', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers); await ev(consort);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(40); addConsort(20); });
+  await page.click('[data-action="radarAimPart"][data-arg="1:hull"]');
+  await ev(() => { G.radar.s.state.foes[1].armor = 0; radarTick(0); });  // out, with no plan since
+  const at = await page.textContent('.radar-at'), her = await ev(() => theShip(G.radar.s.foe));
+  assert.ok(at.includes(`Shooting at: ${her}, hull`), at);
+  assert.match(await page.textContent('.radar-choice:has([data-arg="shoot"])'), /at 40 km|bear/);
+  await done();
+});
+
+test('whether the gun bears by the cycle\'s end is for the ship aimed at, not the nearest (#1477)', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers); await ev(consort);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(50); addConsort(30); const st = G.radar.s.state; st.ships[2].p = { x: 0, y: -30 }; st.ships[0].facing = 0; });
+  await page.click('[data-action="radarAimPart"][data-arg="1:hull"]');
+  await ev(() => { G.radar.cost = { endFacing: 0, bears: true, why: null }; radarTick(0); });  // the cost as worked for the nearest: she is dead ahead
+  assert.match(await page.textContent('.radar-choice:has([data-arg="shoot"])'), /the gun doesn't bear/);
+  await done();
+});
+
+test('with her consort aimed, the line reads her consort in lower case mid-line (#1477)', async () => {
+  const { page, ev, done } = await open();
+  await ev(helpers); await ev(consort);
+  await ev(() => { radarGame('raider', 'gunner'); radarBattle(); placeHer(160); addConsort(150); });
+  await page.click('[data-action="radarAimPart"][data-arg="1:hull"]');
+  assert.match(await page.textContent('.radar-at'), /Shooting at: her consort, hull/);
   await done();
 });
