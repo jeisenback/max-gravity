@@ -838,7 +838,7 @@ const SCENE_LINES = {
     'radar.why.call': 'Someone\'s calling you.', 'radar.why.gunRange': 'She\'s in gun range.', 'radar.why.plan': 'The captain\'s changed the plan.',
     'radar.now': 'She\'s {km} km out and {way}.', 'radar.closing': 'closing', 'radar.opening': 'opening', 'radar.arming': 'She\'s arming.',
     'radar.now.inbound': '{n} coming at us, the first in {lo} to {hi} cycles.', 'radar.now.clear': 'Nothing is coming at us.',
-    'radar.now.bears': 'The gun bears on her.', 'radar.now.bearsSoon': 'The gun bears on her by the cycle\'s end.', 'radar.now.nobear': 'The gun doesn\'t bear on her.',
+    'radar.now.bears': 'The gun bears on her.', 'radar.now.bearsSoon': 'The gun bears on her by the cycle\'s end.', 'radar.now.nobear': 'The gun doesn\'t bear on her.', 'radar.now.nopower': 'The guns have no power under this order.',
     'radar.threat': '{n} inbound, first in {lo} to {hi} cycles', 'radar.threat.none': 'Nothing inbound',
     'radar.trim.low': 'The mounts are out of true. The first rounds go wide of where the board puts her.',  // the guns let go (guns.js), said once at the start
     'radar.call': 'Your call, from the next cycle', 'radar.call.auto': 'Leave it to the crew',  // the hand's own bridge (#1376): the order, if they give it
@@ -850,9 +850,9 @@ const SCENE_LINES = {
     'radar.log': 'The whole log',
     // the hand's post on the radar (Task 10): {post} the post's name, {part} a part's word, {hp} of {max} what is left of it, {lo} to {hi} a chance, {km} the spread, {dir} a heading, {pct} a throttle, {deg} the scatter, {v} a speed
     'radar.console': 'Your post: {post}', 'radar.gun.shoot': 'Shoot her', 'radar.gun.down': 'Shoot down what\'s coming', 'radar.gun.hold': 'Hold fire',
-    'radar.gun.shoot.why': '{lo} to {hi}% to hit at {km} km, +{heat} heat a shot', 'radar.gun.shoot.soon': 'the gun bears by the cycle\'s end', 'radar.gun.shoot.away': 'the gun doesn\'t bear: the drive points away from her',
+    'radar.gun.shoot.why': '{lo} to {hi}% to hit at {km} km, +{heat} heat a shot', 'radar.gun.shoot.soon': 'the gun bears by the cycle\'s end', 'radar.gun.shoot.away': 'the gun doesn\'t bear: the drive points away from her', 'radar.gun.shoot.nopower': 'no power to the guns under this order',
     'radar.gun.hold.why': 'heat {heat} of {cap}, cooling',
-    'radar.at': 'Shooting at: {ship}, {part}', 'radar.part.stops.weapons': 'stops her guns', 'radar.part.stops.drive': 'stops her chasing and coming alongside', 'radar.part.stops.lock': 'stops her boarding', 'radar.part.stops.launcher': 'stops her torpedoes',
+    'radar.at': 'Shooting at: {ship}, {part}', 'radar.part.stops.weapons': 'stops her guns', 'radar.part.stops.drive': 'stops her chasing and coming alongside', 'radar.part.stops.lock': 'stops her boarding', 'radar.part.stops.launcher': 'stops her torpedoes', 'radar.part.far': 'too far to count: a shot there does little',
     'radar.torp.best': 'best inside {km} km',
     'radar.urge': 'Urge the captain to run', 'radar.urge.odds': 'about {pct}% the captain agrees', 'radar.urge.asked': 'Put to the captain, who answers at the end of the cycle.',
     'radar.urge.yes': 'The captain: "Right. We\'re leaving." Break off.', 'radar.urge.no': 'The captain: "Not yet."', 'radar.urge.said.no': 'The captain said no.',

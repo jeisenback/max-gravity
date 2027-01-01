@@ -26229,6 +26229,69 @@
     ]
    },
    {
+    "post": "gunner",
+    "console": "Your post: GunnerShoot herno power to the guns under this orderShoot down what's comingNothing inboundHold fireheat 0 of 5, coolingShooting at: The Pirate \"Bitter Grin\", hull HullWeapons stops her gunsDrive stops her chasing and coming alongsideLock stops her boardingLauncher stops her torpedoes Fire one (2 left) best inside 60 kmClick a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence.",
+    "drawn": [
+     "12.5 km",
+     "25 km",
+     "37.5 km",
+     "50 km",
+     "gun bears",
+     "point defence",
+     "The Pirate \"Bitter Grin\", 8 km",
+     "Closest 8 to 9 km now, and opening",
+     "The point defence's arc: drag to set it",
+     "The point defence's arc: drag to set it",
+     "Us in 1 cycle",
+     "Us in 2 cycles",
+     "Us in 3 cycles",
+     "Us in 4 cycles",
+     "Her in 1 cycle",
+     "Her in 2 cycles",
+     "Her in 3 cycles",
+     "Her in 4 cycles",
+     "The Pirate \"Bitter Grin\": hull, 117 of 117",
+     "Her weapons, 126 of 126",
+     "Her drive, 34 of 34",
+     "Her lock, 7 of 7",
+     "Her launcher, 10 of 10",
+     "Us at the end of the cycle",
+     "Us, heading 000, 0.50 km/s"
+    ]
+   },
+   {
+    "sit": "She's 8 km out and opening. Nothing is coming at us. The guns have no power under this order. Cycle 1, 0 s. Running at 16x. The captain's order: break off."
+   },
+   {
+    "post": "gunner",
+    "console": "Your post: GunnerShoot her0 to 7% to hit at 60 km, +1 heat a shotShoot down what's comingNothing inboundHold fireheat 0 of 5, coolingUrge the captain to run, about 37% the captain agreesShooting at: The Pirate \"Bitter Grin\", drive HullDrive too far to count: a shot there does little Fire one (2 left) best inside 60 kmClick a mark on her contact to aim there. Drag the ends of the blue arc to set the point defence.",
+    "drawn": [
+     "37.5 km",
+     "75 km",
+     "112.5 km",
+     "150 km",
+     "gun bears",
+     "point defence",
+     "The Pirate \"Bitter Grin\", 60 km",
+     "Closest 60 to 61 km now, and opening",
+     "The point defence's arc: drag to set it",
+     "The point defence's arc: drag to set it",
+     "Us in 2 cycles",
+     "Us in 3 cycles",
+     "Us in 4 cycles",
+     "Her in 1 cycle",
+     "Her in 2 cycles",
+     "Her in 3 cycles",
+     "Her in 4 cycles",
+     "The Pirate \"Bitter Grin\": hull, 117 of 117",
+     "Her weapons, 126 of 126",
+     "Her drive, 34 of 34",
+     "Her lock, 7 of 7",
+     "Her launcher, 10 of 10",
+     "Us, heading 000, 0.50 km/s"
+    ]
+   },
+   {
     "post": "pilot",
     "console": "Your post: Pilot When coastingTurn to herHold the heading Burn 005, 100%Heading 000The gun bearsClosest 12 to 13 km in about 0.0 cyclesLands within 8 degrees0.50 km/s Drag on the radar to put the burn inside the wedge. How far out you drag is the throttle.",
     "drawn": [
